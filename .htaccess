@@ -1,0 +1,91 @@
+# ============================================================
+#  Momentum Auctions — Apache config
+#  Canonical host · sitemap route · compression · caching
+#  All redirects are guarded so local XAMPP dev is unaffected.
+# ============================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # ── Force HTTPS on the live domain only ──────────────────
+    RewriteCond %{HTTP_HOST} momentumauctions\.co\.za [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://momentumauctions.co.za%{REQUEST_URI} [R=301,L]
+
+    # ── One canonical host: strip www ────────────────────────
+    # Two URLs for the same page splits your ranking signals in half.
+    RewriteCond %{HTTP_HOST} ^www\.momentumauctions\.co\.za$ [NC]
+    RewriteRule ^ https://momentumauctions.co.za%{REQUEST_URI} [R=301,L]
+
+    # ── Sitemap: /sitemap.xml is what Search Console expects ─
+    RewriteRule ^sitemap\.xml$      sitemap.php      [L]
+    RewriteRule ^news-sitemap\.xml$ news-sitemap.php [L]
+
+    # ── Outbound RSS: the URL you give Publisher Center ──────
+    RewriteRule ^feed\.xml$         feed.php         [L]
+    RewriteRule ^rss\.xml$          feed.php         [L]
+
+    # ── Readable article URLs ────────────────────────────────
+    #    /guides/how-to-buy  ->  news-post.php?slug=how-to-buy
+    #    /topic/hilux        ->  tag.php?slug=hilux
+    RewriteRule ^guides/([a-z0-9\-]+)/?$ news-post.php?slug=$1 [L,QSA]
+    RewriteRule ^topic/([a-z0-9\-]+)/?$  tag.php?slug=$1       [L,QSA]
+
+    # ── Readable region URLs (nicer in ads and in the SERP) ──
+    #    /auctions-in/botswana  ->  region.php?r=botswana
+    RewriteRule ^auctions-in/([a-z0-9\-]+)/?$ region.php?r=$1 [L,QSA]
+
+    # ── Drop index.php from the URL ──────────────────────────
+    RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+    RewriteRule ^index\.php$ / [R=301,L]
+</IfModule>
+
+# ── Compression: smaller pages rank better on mobile ─────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+    AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+    AddOutputFilterByType DEFLATE application/json application/xml
+    AddOutputFilterByType DEFLATE application/rss+xml image/svg+xml
+</IfModule>
+
+# ── Browser caching: Core Web Vitals / repeat-visit speed ────
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/jpeg              "access plus 6 months"
+    ExpiresByType image/png               "access plus 6 months"
+    ExpiresByType image/webp              "access plus 6 months"
+    ExpiresByType image/svg+xml           "access plus 6 months"
+    ExpiresByType text/css                "access plus 1 month"
+    ExpiresByType application/javascript  "access plus 1 month"
+    ExpiresByType text/html               "access plus 0 seconds"
+</IfModule>
+
+# ── Security headers (Google treats HTTPS hygiene as a signal) ──
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    # Keep the XML sitemap out of any proxy cache while you iterate
+    <FilesMatch "sitemap\.php$">
+        Header set Cache-Control "max-age=3600, public"
+    </FilesMatch>
+</IfModule>
+
+# ── Keep config and dumps out of the browser ─────────────────
+<FilesMatch "\.(sql|json|md|log|ini)$">
+    Require all denied
+</FilesMatch>
+<Files "config.php">
+    Require all denied
+</Files>
+<Files "auth0_config.php">
+    Require all denied
+</Files>
+<Files "composer.json">
+    Require all denied
+</Files>
+
+
+# ── Custom error pages keep crawlers from seeing a bare 500 ──
+ErrorDocument 404 /index.php

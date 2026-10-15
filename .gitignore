@@ -1,0 +1,92 @@
+# Momentum Auctions - Git Ignore File
+# Add this file to your project root to prevent committing sensitive data
+
+# Auth0 Configuration (CONTAINS SECRETS!)
+auth0_config.php
+
+# Database Configuration (CONTAINS PASSWORDS!)
+config.php
+
+# Composer Dependencies
+# NOTE: vendor/ and composer.lock are intentionally NOT ignored.
+# The live VPS has no Composer, so PHPMailer + Auth0 must travel with
+# the code. Removing this note and re-ignoring vendor/ will break the
+# live site with "Class not found" / "vendor/autoload.php missing".
+
+# Environment Files
+.env
+.env.local
+.env.production
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
+# Log Files
+*.log
+error_log
+debug.log
+
+# Temporary Files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Uploaded Files (if you have uploads directory)
+/uploads/*
+!/uploads/.gitkeep
+
+# Cache Files
+/cache/*
+!/cache/.gitkeep
+
+# Session Files
+/sessions/*
+!/sessions/.gitkeep
+
+# Setup/Test Files (delete after setup)
+verify_setup.php
+
+# OS Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+
+# PHPStorm
+.idea/
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# Backup Files
+*.bak
+*.backup
+*.old
+
+# SQL Dumps
+*.sql
+!schema.sql
+!migration.sql
+# --- Never deploy these (local-only bulk, old copies, secrets) ---
+PythonScripts/
+_deleted_backup/
+_seo_backup_*/
+_sql/
+momentum-auctions/
+momentumauctions/
+.claude/
+config/database.php
+test_*.php
+test_*.html
+*.zip

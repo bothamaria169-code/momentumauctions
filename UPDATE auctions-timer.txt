@@ -1,0 +1,7 @@
+UPDATE auctions
+SET 
+    status     = 'active',
+    start_time = NOW(),
+    end_time   = DATE_ADD(NOW(), INTERVAL 14 DAY),
+    is_sold    = 0
+WHERE is_sold = 0;
