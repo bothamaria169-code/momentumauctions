@@ -43,14 +43,7 @@ if ($action === 'login') {
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         
         if ($user) {
-            // Debug: Check what's in the user array
-            error_log("User found: " . print_r($user, true));
-            error_log("Password from DB: " . $user['password']);
-            error_log("Input password: " . $password);
-            error_log("Password verify result: " . password_verify($password, $user['password']));
-            
-            // For testing: Also check if password is the literal word "password"
-            if ($password === 'password' || password_verify($password, $user['password'])) {
+            if (password_verify($password, $user['password'])) {
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['user_name'] = $user['full_name'];
                 $_SESSION['user_role'] = $user['role'];

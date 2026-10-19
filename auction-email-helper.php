@@ -17,14 +17,18 @@ require_once __DIR__ . '/mailer.php';
 function sendWelcomeEmail($userData) {
     $userEmail = $userData['email'];
     $userName = $userData['name'];
-    
+    $regFee = function_exists('regFeeLabel') ? regFeeLabel() : 'the registration deposit';
+
     $emailTemplate = getWelcomeEmailTemplate();
-    $emailBody = str_replace('[USER_NAME]', $userName, $emailTemplate);
-    
-    $headers = getEmailHeaders();
-    $subject = '🎉 Welcome to Momentum Auctions!';
-    
-    $mailSent = sendMail($userEmail, $subject, $emailBody);
+    $emailBody = str_replace(
+        ['[USER_NAME]', '[REG_FEE]'],
+        [htmlspecialchars($userName), htmlspecialchars($regFee)],
+        $emailTemplate
+    );
+
+    $subject = 'Welcome to Momentum Auctions';
+
+    $mailSent = sendMail($userEmail, $subject, $emailBody, $userName);
     
     if ($mailSent) {
         error_log("Welcome email sent successfully to: $userEmail");
@@ -50,9 +54,12 @@ function sendBidConfirmationEmail($bidData) {
     $bidCount = $bidData['bid_count'];
     $auctionEndTime = $bidData['auction_end_time'];
     $isWinning = $bidData['is_winning'];
-    
+    $auctionUrl = !empty($bidData['auction_id'])
+        ? 'https://momentumauctions.co.za/auction.php?id=' . (int)$bidData['auction_id']
+        : 'https://momentumauctions.co.za/user_dashboard.php';
+
     $emailTemplate = getBidConfirmationEmailTemplate();
-    
+
     $emailBody = str_replace(
         [
             '[USER_NAME]',
@@ -61,30 +68,39 @@ function sendBidConfirmationEmail($bidData) {
             '[CURRENT_HIGH_BID]',
             '[BID_COUNT]',
             '[AUCTION_END_TIME]',
+            '[STATUS_TITLE]',
             '[STATUS_MESSAGE]',
             '[STATUS_COLOR]',
-            '[STATUS_ICON]'
+            '[STATUS_ICON]',
+            '[INTRO_LINE]',
+            '[CTA_URL]',
+            '[CTA_LABEL]'
         ],
         [
-            $userName,
-            $vehicleName,
+            htmlspecialchars($userName),
+            htmlspecialchars($vehicleName),
             $bidAmount,
             $currentHighBid,
             $bidCount,
-            date('M d, Y H:i', strtotime($auctionEndTime)),
-            $isWinning ? 'You are currently the highest bidder!' : 'You have been outbid',
-            $isWinning ? '#28a745' : '#ffc107',
-            $isWinning ? '🏆' : '⚠️'
+            date('d M Y, H:i', strtotime($auctionEndTime)),
+            $isWinning ? 'Bid Received' : 'You Have Been Outbid',
+            $isWinning ? 'You are currently the highest bidder.' : 'Another bidder has placed a higher bid.',
+            $isWinning ? '#28a745' : '#c8102e',
+            $isWinning ? '&#10004;' : '&#9888;',
+            $isWinning
+                ? 'Thank you, your bid has been placed successfully. Here are the details:'
+                : 'Your bid on this vehicle is no longer the highest. If you are still interested, place a higher bid before the auction closes.',
+            $auctionUrl,
+            $isWinning ? 'View Auction' : 'Place a Higher Bid'
         ],
         $emailTemplate
     );
-    
-    $headers = getEmailHeaders();
-    $subject = $isWinning ? 
-        '🏆 You\'re Winning! - ' . $vehicleName : 
-        '⚠️ You\'ve Been Outbid - ' . $vehicleName;
-    
-    $mailSent = sendMail($userEmail, $subject, $emailBody);
+
+    $subject = $isWinning
+        ? 'Bid received: ' . $vehicleName
+        : 'You have been outbid: ' . $vehicleName;
+
+    $mailSent = sendMail($userEmail, $subject, $emailBody, $userName);
     
     if ($mailSent) {
         error_log("Bid confirmation email sent to: $userEmail for vehicle: $vehicleName");
@@ -250,7 +266,7 @@ function getWelcomeEmailTemplate() {
                     <!-- Header with Logo -->
                     <tr>
                         <td style="background-color: #ffffff; padding: 30px 40px; text-align: center; border-bottom: 3px solid #c8102e;">
-                            <img src="https://momentumauctions.co.za/assets/logo.png" alt="Momentum Auctions" style="max-width: 350px; height: auto;">
+                            <img src="https://momentumauctions.co.za/logo.png" alt="Momentum Auctions" style="max-width: 350px; height: auto;">
                         </td>
                     </tr>
                     
@@ -270,7 +286,10 @@ function getWelcomeEmailTemplate() {
                     <tr>
                         <td style="padding: 40px;">
                             <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                                Your account has been successfully created. You\'re now ready to explore our exciting vehicle auctions and start bidding!
+                                Your account has been successfully created. You can browse every live auction right away.
+                            </p>
+                            <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                                <strong>Ready to bid?</strong> Pay the refundable registration deposit of [REG_FEE] first. Request our banking details from your dashboard, then upload your proof of payment. We approve it within 1&ndash;2 business days and you can start bidding.
                             </p>
                             
                             <h2 style="color: #1a1a2e; font-size: 22px; margin: 30px 0 20px 0;">
@@ -401,7 +420,7 @@ function getBidConfirmationEmailTemplate() {
                     <!-- Header -->
                     <tr>
                         <td style="background-color: #ffffff; padding: 30px 40px; text-align: center; border-bottom: 3px solid #c8102e;">
-                            <img src="https://momentumauctions.co.za/assets/logo.png" alt="Momentum Auctions" style="max-width: 350px; height: auto;">
+                            <img src="https://momentumauctions.co.za/logo.png" alt="Momentum Auctions" style="max-width: 350px; height: auto;">
                         </td>
                     </tr>
                     
@@ -410,7 +429,7 @@ function getBidConfirmationEmailTemplate() {
                         <td style="background-color: [STATUS_COLOR]; padding: 30px 40px; text-align: center; color: #ffffff;">
                             <div style="font-size: 48px; margin-bottom: 10px;">[STATUS_ICON]</div>
                             <h1 style="margin: 0; font-size: 28px; font-weight: bold;">
-                                Bid Confirmation
+                                [STATUS_TITLE]
                             </h1>
                             <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.95;">
                                 [STATUS_MESSAGE]
@@ -426,7 +445,7 @@ function getBidConfirmationEmailTemplate() {
                             </p>
                             
                             <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0;">
-                                Your bid has been successfully placed! Here are the details:
+                                [INTRO_LINE]
                             </p>
                             
                             <!-- Vehicle Details Card -->
@@ -498,8 +517,8 @@ function getBidConfirmationEmailTemplate() {
                             <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 30px 0;">
                                 <tr>
                                     <td align="center">
-                                        <a href="https://momentumauctions.co.za/user_dashboard.php" style="display: inline-block; background-color: #c8102e; color: #ffffff; padding: 15px 40px; text-decoration: none; border-radius: 8px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 6px rgba(200, 16, 46, 0.3);">
-                                            📊 View My Dashboard
+                                        <a href="[CTA_URL]" style="display: inline-block; background-color: #c8102e; color: #ffffff; padding: 15px 40px; text-decoration: none; border-radius: 8px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 6px rgba(200, 16, 46, 0.3);">
+                                            [CTA_LABEL]
                                         </a>
                                     </td>
                                 </tr>
@@ -574,7 +593,7 @@ function getCustomEmailTemplate() {
                     <!-- Header -->
                     <tr>
                         <td style="background-color: #ffffff; padding: 30px 40px; text-align: center; border-bottom: 3px solid #c8102e;">
-                            <img src="https://momentumauctions.co.za/assets/logo.png" alt="Momentum Auctions" style="max-width: 350px; height: auto;">
+                            <img src="https://momentumauctions.co.za/logo.png" alt="Momentum Auctions" style="max-width: 350px; height: auto;">
                         </td>
                     </tr>
                     

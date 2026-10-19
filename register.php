@@ -53,6 +53,13 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 if($stmt->execute([$full_name, $email, $phone, $hashed_password])) {
                     $success = 'Registration successful! You can now login.';
+                    // Welcome email; a mail failure must not fail the registration
+                    try {
+                        require_once __DIR__ . '/auction-email-helper.php';
+                        sendWelcomeEmail(['email' => $email, 'name' => $full_name]);
+                    } catch (Throwable $mailError) {
+                        error_log('Welcome email failed: ' . $mailError->getMessage());
+                    }
                     // Clear form
                     $full_name = $email = $phone = '';
                 } else {

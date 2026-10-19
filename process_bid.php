@@ -64,6 +64,11 @@ try {
     $stmt->execute([$auction_id]);
     $highest = $stmt->fetchColumn();
 
+    // Who was leading before this bid, so they can be told they've been outbid
+    $stmt = $pdo->prepare("SELECT user_id, bid_amount FROM bids WHERE auction_id = ? ORDER BY bid_amount DESC, bid_time ASC LIMIT 1");
+    $stmt->execute([$auction_id]);
+    $previousLeader = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
     $start_price = isset($auction['start_price']) ? (float)$auction['start_price'] : 0;
     $current_highest = $highest !== null ? (float)$highest : $start_price;
 
@@ -99,14 +104,60 @@ try {
 
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM bids WHERE auction_id = ?");
     $stmt->execute([$auction_id]);
+    $bidCount = (int)$stmt->fetchColumn();
 
-    jsonResponse(true, 'Bid placed successfully', [
+    // Answer the browser first, then send the emails, so bidding never waits on SMTP
+    $payload = json_encode([
+        'success'         => true,
+        'message'         => 'Bid placed successfully',
         'highest_bid'     => $topBid['bid_amount'],
         'leading_bidder'  => $topBid['full_name'],
-        'bid_count'       => $stmt->fetchColumn(),
+        'bid_count'       => $bidCount,
         'new_min_bid'     => $topBid['bid_amount'] + $min_increment,
         'timestamp'       => time()
     ]);
+    session_write_close();
+    ignore_user_abort(true);
+    header('Content-Length: ' . strlen($payload));
+    header('Connection: close');
+    echo $payload;
+    while (ob_get_level() > 0) {
+        ob_end_flush();
+    }
+    flush();
+
+    try {
+        require_once __DIR__ . '/auction-email-helper.php';
+        $vehicleName = trim(($auction['year'] ?? '') . ' ' . $auction['item_name']);
+        $userStmt = $pdo->prepare("SELECT full_name, email FROM users WHERE id = ? AND role <> 'bot'");
+
+        $userStmt->execute([$user_id]);
+        if ($bidder = $userStmt->fetch(PDO::FETCH_ASSOC)) {
+            sendBidConfirmationEmail([
+                'email' => $bidder['email'], 'name' => $bidder['full_name'],
+                'vehicle_name' => $vehicleName, 'auction_id' => $auction_id,
+                'bid_amount' => $bid_amount, 'current_high_bid' => $topBid['bid_amount'],
+                'bid_count' => $bidCount, 'auction_end_time' => $auction['end_time'],
+                'is_winning' => true,
+            ]);
+        }
+
+        if ($previousLeader && (int)$previousLeader['user_id'] !== $user_id) {
+            $userStmt->execute([(int)$previousLeader['user_id']]);
+            if ($outbid = $userStmt->fetch(PDO::FETCH_ASSOC)) {
+                sendBidConfirmationEmail([
+                    'email' => $outbid['email'], 'name' => $outbid['full_name'],
+                    'vehicle_name' => $vehicleName, 'auction_id' => $auction_id,
+                    'bid_amount' => $previousLeader['bid_amount'], 'current_high_bid' => $topBid['bid_amount'],
+                    'bid_count' => $bidCount, 'auction_end_time' => $auction['end_time'],
+                    'is_winning' => false,
+                ]);
+            }
+        }
+    } catch (Throwable $mailError) {
+        error_log('Bid email failed: ' . $mailError->getMessage());
+    }
+    exit;
 
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {
