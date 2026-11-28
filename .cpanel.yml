@@ -1,6 +1,7 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/momentumauctions/public_html
-    - /usr/bin/rsync -rlptD --exclude='.git' --exclude='.cpanel.yml' --exclude='*.md' --exclude='/_ticket-screenshots' --exclude='/uploads' ./ $DEPLOYPATH/
+    - export DEPLOYPATH=/home/momentumauctions/public_html/
+    - /bin/cp -Rf * $DEPLOYPATH
+    - /bin/cp -f .htaccess $DEPLOYPATH
     - /bin/mkdir -p $DEPLOYPATH/uploads/auctions $DEPLOYPATH/uploads/gallery $DEPLOYPATH/uploads/proof_of_payment $DEPLOYPATH/uploads/proofs
