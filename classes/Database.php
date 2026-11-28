@@ -20,7 +20,7 @@ class Database {
             $password = '';
         } else {
             $username = 'momentumauctions_momentum_user';
-            $password = 'DXi8Dvn*!-qY;uXV';
+            $password = '';
         }
 
         try {
