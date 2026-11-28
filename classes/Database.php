@@ -8,34 +8,21 @@ class Database {
     private $pdo;
     
     private function __construct() {
-        // Local dev if under XAMPP or host is localhost (works for web + CLI)
-        $isLocalDev = (stripos(__DIR__, 'xampp') !== false)
-                   || str_contains($_SERVER['HTTP_HOST'] ?? '', 'localhost')
-                   || str_contains($_SERVER['HTTP_HOST'] ?? '', '127.0.0.1');
-
-        $host   = 'localhost';
-        $dbname = $isLocalDev ? 'momentum_auction' : 'momentumauctions_database';
-        if ($isLocalDev) {
-            $username = 'root';
-            $password = '';
-        } else {
-            $username = 'momentumauctions_momentum_user';
-            $password = '';
+        // Credentials live ONLY in config.php (gitignored, never pushed).
+        // Reuse the connection config.php already opened; if it hasn't been
+        // loaded yet, load it now. config.php itself stops with a JSON error
+        // if the database login fails.
+        if (isset($GLOBALS['pdo']) && $GLOBALS['pdo'] instanceof PDO) {
+            $this->pdo = $GLOBALS['pdo'];
+            return;
         }
-
-        try {
-            $this->pdo = new PDO(
-                "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
-                $username,
-                $password,
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                    PDO::ATTR_EMULATE_PREPARES => false
-                ]
-            );
-        } catch(PDOException $e) {
-            error_log("Database Connection Error: " . $e->getMessage());
+        require_once __DIR__ . '/../config.php';
+        if (isset($pdo) && $pdo instanceof PDO) {
+            $this->pdo = $pdo;
+        } elseif (isset($GLOBALS['pdo']) && $GLOBALS['pdo'] instanceof PDO) {
+            $this->pdo = $GLOBALS['pdo'];
+        } else {
+            error_log('Database Connection Error: config.php did not provide $pdo');
             throw new Exception("Database connection failed");
         }
     }
