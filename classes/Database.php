@@ -14,13 +14,13 @@ class Database {
                    || str_contains($_SERVER['HTTP_HOST'] ?? '', '127.0.0.1');
 
         $host   = 'localhost';
-        $dbname = 'momentum_auction';
+        $dbname = $isLocalDev ? 'momentum_auction' : 'momentumauctions_database';
         if ($isLocalDev) {
             $username = 'root';
             $password = '';
         } else {
-            $username = 'momentum_auction';
-            $password = '2umbmKH3hBn6H9SxD4Xs';
+            $username = 'momentumauctions_momentum_user';
+            $password = 'DXi8Dvn*!-qY;uXV';
         }
 
         try {

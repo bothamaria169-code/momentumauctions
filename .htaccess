@@ -7,6 +7,16 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # ── Let's Encrypt challenge must stay on plain HTTP ──────
+    # Certbot proves we own the domain by fetching
+    #   http://momentumauctions.co.za/.well-known/acme-challenge/<token>
+    # The HTTPS redirect below would bounce that to port 443. Before the
+    # certificate exists there is no HTTPS vhost for this domain, so the
+    # request lands on whichever site Apache lists first and validation
+    # fails. This exception has to stay: the same fetch runs at every
+    # automatic renewal, roughly every 60 days.
+    RewriteRule ^\.well-known/acme-challenge/ - [L]
+
     # ── Force HTTPS on the live domain only ──────────────────
     RewriteCond %{HTTP_HOST} momentumauctions\.co\.za [NC]
     RewriteCond %{HTTPS} !=on
