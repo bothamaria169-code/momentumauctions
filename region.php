@@ -1,286 +1,149 @@
 <?php
-// ============================================================
-// region.php — Momentum Auctions region landing page
-// ------------------------------------------------------------
-// /region.php?r=botswana, ?r=gauteng, ?r=zimbabwe ...
-//
-// One indexable page per market, each carrying its own delivery
-// routes, border posts, paperwork and live inventory. This is
-// what ranks for "car auctions Botswana", "vehicle auctions
-// Durban" and the rest of the long tail.
-// ============================================================
-
+/**
+ * A region landing page: /auctions-in/<slug>, e.g. /auctions-in/botswana.
+ * Each region's text, routes, paperwork and questions live in includes/regions.php.
+ */
 require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/seo.php';
-require_once __DIR__ . '/regions.php';
+require_once __DIR__ . '/includes/regions.php';
 
-$slug   = strtolower(trim($_GET['r'] ?? ''));
+$slug = strtolower(trim(input('r')));
 $region = region_get($slug);
-
-if (!$region) {
+if ($region === null) {
     http_response_code(404);
-    $regionsList = region_all();
-    ?>
-    <!DOCTYPE html>
-    <html lang="en">
-    <head><?php seo_head([
-        'title'       => 'Where We Deliver',
-        'description' => 'Momentum Auctions delivers across all nine South African provinces and into Botswana, Zimbabwe, Namibia, Mozambique, Zambia, Lesotho and Eswatini.',
-        'canonical'   => 'region.php',
-        'noindex'     => true,
-    ]); ?>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    </head>
-    <body>
-    <?php include __DIR__ . '/nav.php'; ?>
-    <section class="page-hero"><div class="container">
-        <h1>Where We Deliver</h1>
-        <p>Pick your province or country to see delivery routes, paperwork and live stock.</p>
-    </div></section>
-    <div class="container" style="padding:40px 0;">
-        <ul style="columns:3;list-style:none;padding:0;line-height:2.2;">
-        <?php foreach ($regionsList as $s => $r): ?>
-            <li><a href="region.php?r=<?= $s ?>"><?= htmlspecialchars($r['name']) ?></a></li>
-        <?php endforeach; ?>
-        </ul>
-    </div>
-    <?php require __DIR__ . '/footer.php'; ?>
-    </body></html>
-    <?php
+    require __DIR__ . '/404.php';
     exit;
 }
 
+close_expired_auctions();
+$name = $region['name'];
 $isCountry = $region['type'] === 'country';
-$rName     = $region['name'];
-$cityList  = implode(', ', $region['cities']);
+$cities = $region['cities'] ?? [];
+$cityList = implode(', ', array_slice($cities, 0, 4));
 
-// ── Live stock, so the page is never thin content ───────────
-$lots = [];
-try {
-    $stmt = $pdo->query("
-        SELECT a.*, m.name AS make_name,
-               COALESCE((SELECT MAX(bid_amount) FROM bids WHERE auction_id = a.id), a.start_price) AS current_bid,
-               COALESCE((SELECT COUNT(*)        FROM bids WHERE auction_id = a.id), 0)             AS bid_count
-        FROM auctions a
-        LEFT JOIN makes m ON m.id = a.make_id
-        WHERE a.status = 'active' AND (a.is_sold IS NULL OR a.is_sold = 0)
-        ORDER BY a.end_time IS NULL, a.end_time ASC
-        LIMIT 12
-    ");
-    $lots = $stmt->fetchAll();
-} catch (PDOException $e) {
-    error_log('region.php stock query failed: ' . $e->getMessage());
-}
-
-$totalLive = 0;
-try {
-    $totalLive = (int)$pdo->query("SELECT COUNT(*) FROM auctions WHERE status = 'active'")->fetchColumn();
-} catch (PDOException $e) { /* non-fatal */ }
-
-// ── SEO ──────────────────────────────────────────────────────
-$metaDesc = $isCountry
-    ? "Buy bank-repossessed cars and bakkies at South African auction and import them to {$rName}. Live online bidding, export paperwork prepared, delivery to {$region['cities'][0]} and across {$rName}."
-    : "Bid on bank-repossessed cars, bakkies and SUVs delivered across {$rName} — {$cityList}. Live online vehicle auctions from R20 000, with transport quoted before you bid.";
+// The stock: open for bids, coming up, or closed without a bid and buyable before the next auction.
+$where = "v.status IN ('active','coming_soon','ended') AND NOT (v.status = 'ended' AND v.bid_count > 0)";
+$lots = fetch_vehicles($where, [], "v.status <> 'active', v.auction_ends_at IS NULL, v.auction_ends_at ASC", 12);
+$totalLive = (int) db()->query("SELECT COUNT(*) FROM vehicles v WHERE {$where}")->fetchColumn();
+$watched = watched_ids(user_id());
 
 $faq = $region['faq'] ?? [];
-// A couple of shared questions every region page can answer honestly.
-$faq[] = ['q' => "How do I register to bid from {$rName}?",
-          'a' => 'Registration is free and online. Create an account, verify your email and mobile number, and you can bid on any live lot immediately.'];
-$faq[] = ['q' => "What condition are the vehicles in?",
-          'a' => 'Most stock is bank-repossessed and sold voetstoots (as-is). Every lot lists year, mileage, fuel type and transmission with photographs, and you are welcome to arrange a pre-bid inspection at our Randfontein warehouse.'];
+$faq[] = ['q' => 'How do I register to bid from ' . $name . '?',
+    'a' => 'Registration is free and online. Open an account, then apply for a bidder number: a refundable registration deposit of ' . registration_deposit_range() . ' activates it, and only a verified bidder\'s bid can take a vehicle home.'];
+$faq[] = ['q' => 'What condition are the vehicles in?',
+    'a' => 'Every vehicle is released to us by a financial institution from a liquidation, insolvency or repossession, and is sold voetstoots (as is). Each lot lists its year, mileage, fuel type and transmission with photographs, and registered bidders may view it at our Randfontein warehouse every ' . VIEWING_DAY . '.'];
+$faq[] = ['q' => 'Can I buy before the auction?',
+    'a' => 'Yes. Any lot without a bid can be secured as a Pre-Auction Cash Deal at its opening price, with a commitment of ' . implode('% to ', buynow_range()) . '% deducted from the price. You inspect and test drive it before you pay the balance.'];
 
-$schema = [
-    seo_breadcrumbs([
-        ['name' => 'Vehicle Auctions', 'url' => 'auctions.php'],
-        ['name' => $rName,             'url' => 'region.php?r=' . $slug],
-    ]),
-    seo_faq_schema($faq),
-    [
-        '@context'   => 'https://schema.org',
-        '@type'      => 'Service',
-        'name'       => "Vehicle auctions serving {$rName}",
-        'provider'   => ['@id' => SEO_SITE_URL . '/#organization'],
-        'serviceType'=> 'Online vehicle auction and delivery',
-        'areaServed' => $isCountry
-            ? ['@type' => 'Country', 'name' => $rName]
-            : ['@type' => 'State',   'name' => $rName],
-        'availableChannel' => [
-            '@type'      => 'ServiceChannel',
-            'serviceUrl' => seo_url('region.php?r=' . $slug),
-        ],
-    ],
+$schemaFaq = '<script type="application/ld+json">' . json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'FAQPage',
+    'mainEntity' => array_map(static fn($q) => [
+        '@type' => 'Question',
+        'name' => $q['q'],
+        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $q['a']],
+    ], $faq),
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+$schemaService = '<script type="application/ld+json">' . json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'Service',
+    'name' => 'Vehicle auctions serving ' . $name,
+    'provider' => ['@type' => 'Organization', 'name' => COMPANY_LEGAL_NAME, 'url' => absolute_link(url('index.php'))],
+    'serviceType' => 'Online vehicle auction and delivery',
+    'areaServed' => $isCountry ? ['@type' => 'Country', 'name' => $name] : ['@type' => 'State', 'name' => $name],
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+
+$page_title = $region['title'];
+$page_description = $isCountry
+    ? 'Buy repossessed and liquidated vehicles on South African auction and import them to ' . $name . '. Online bidding, export paperwork prepared, delivery to ' . ($cities[0] ?? $name) . ' and across ' . $name . '.'
+    : 'Bid on repossessed and liquidated cars, bakkies and SUVs delivered free across ' . $name . ' — ' . $cityList . '. Weekly online vehicle auctions from Momentum Auctions.';
+$page_canonical = absolute_link(url('auctions-in/' . $slug));
+$page_schema = [
+    breadcrumb_structured_data([['Home', url('index.php')], ['Auctions', url('auctions.php')], [$name, url('auctions-in/' . $slug)]]),
+    $schemaFaq,
+    $schemaService,
 ];
+$active_nav = 'auctions';
+require __DIR__ . '/includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php seo_head([
-    'title'       => $region['title'],
-    'title_raw'   => true,
-    'description' => $metaDesc,
-    'canonical'   => 'region.php?r=' . $slug,
-    'schema'      => $schema,
-]); ?>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-<style>
-  .rg-section { padding: 48px 0; }
-  .rg-grid    { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px; }
-  .rg-card    { background:var(--surface,#fff); border:1px solid rgba(0,0,0,.08);
-                border-radius:14px; padding:24px; }
-  .rg-card h3 { margin:0 0 10px; font-size:1.05rem; }
-  .rg-list    { margin:0; padding-left:1.1rem; line-height:1.9; }
-  .rg-faq     { border-bottom:1px solid rgba(0,0,0,.08); padding:16px 0; }
-  .rg-faq summary { cursor:pointer; font-weight:700; }
-  .rg-faq p   { margin:10px 0 0; color:var(--text-muted,#5a5a5a); }
-  .rg-cities  { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-  .rg-cities span { background:rgba(0,0,0,.05); border-radius:999px; padding:5px 13px; font-size:.85rem; }
-  .rg-cta     { text-align:center; padding:56px 0; }
-</style>
-</head>
-<body>
-<?php include __DIR__ . '/nav.php'; ?>
 
-<section class="page-hero">
-  <div class="container">
-    <span class="eyebrow"><?= $isCountry ? 'Cross-border' : 'South Africa' ?></span>
-    <h1><?= htmlspecialchars($isCountry
-            ? "Car Auctions for {$rName} Buyers"
-            : "Vehicle Auctions in {$rName}") ?></h1>
-    <p><?= htmlspecialchars($region['intro']) ?></p>
-    <div class="rg-cities">
-      <?php foreach ($region['cities'] as $c): ?>
-        <span><?= htmlspecialchars($c) ?></span>
-      <?php endforeach; ?>
+<section class="page-banner page-banner-image" style="background-image:url('<?= asset('img/hero-trucks-dark.jpg') ?>')">
+    <div class="container">
+        <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><a href="<?= url('auctions.php') ?>">Auctions</a><span><?= e($name) ?></span></div>
+        <span class="eyebrow"><i class="fa-solid fa-location-dot"></i> <?= $isCountry ? 'Cross-border buyers' : 'South Africa' ?></span>
+        <h1><?= $isCountry ? 'Vehicle auctions for buyers in ' . e($name) : 'Vehicle auctions in ' . e($name) ?></h1>
+        <p><?= e($region['intro']) ?></p>
+        <div class="row mt-1">
+            <a class="btn btn-accent" href="<?= url('auctions.php') ?>"><i class="fa-solid fa-gavel"></i> View current auctions</a>
+            <a class="btn btn-outline-light" href="<?= url('register.php') ?>">Register to bid</a>
+        </div>
     </div>
-    <p style="margin-top:22px;">
-      <a class="btn btn-primary" href="auctions.php">
-        Browse <?= $totalLive ?: '' ?> live lots
-      </a>
-      <a class="btn" href="register.php" style="margin-left:10px;">Register free to bid</a>
-    </p>
-  </div>
 </section>
 
-<!-- ── Getting the vehicle to you ── -->
-<section class="rg-section">
-  <div class="container">
-    <h2>Getting your vehicle to <?= htmlspecialchars($rName) ?></h2>
-    <p><?= htmlspecialchars($region['logistics']) ?></p>
-
-    <div class="rg-grid" style="margin-top:28px;">
-      <div class="rg-card">
-        <h3><i class="fas fa-gavel"></i> 1. Bid online</h3>
-        <p>Register free, verify your details and bid on any live lot from
-           <?= htmlspecialchars($region['cities'][0]) ?> — no need to travel.
-           Read the <a href="auction-guide.php">bidding guide</a> first if it is your first auction.</p>
-      </div>
-      <div class="rg-card">
-        <h3><i class="fas fa-file-invoice"></i> 2. Pay and get documents</h3>
-        <p>Win the lot, settle the invoice, and we release the registration papers
-           <?= $isCountry ? 'along with the full export pack' : 'and roadworthy documentation' ?>.
-           <a href="financing.php">Finance options</a> are available on qualifying vehicles.</p>
-      </div>
-      <div class="rg-card">
-        <h3><i class="fas fa-truck"></i> 3. Collect or have it delivered</h3>
-        <p>Collection from our Randfontein warehouse is free.
-           <?= $isCountry
-                ? 'For cross-border buyers we can stage the vehicle at your preferred border post.'
-                : "Insured road transport into {$rName} is quoted per lot before you bid." ?></p>
-      </div>
+<section class="section">
+    <div class="container content-grid" style="align-items:start">
+        <div>
+            <h2><?= $isCountry ? 'Getting your vehicle to ' . e($name) : 'Delivery and collection in ' . e($name) ?></h2>
+            <p><?= e($region['logistics']) ?></p>
+            <?php if ($cities): ?>
+                <p><strong><?= $isCountry ? 'Buyers we deliver to:' : 'Towns we serve:' ?></strong> <?= e(implode(', ', $cities)) ?>.</p>
+            <?php endif; ?>
+            <?php if (!empty($region['export'])): ?>
+                <h3 class="mt-2">Export paperwork</h3>
+                <ul class="check-list">
+                    <?php foreach ($region['export'] as $line): ?><li><?= e($line) ?></li><?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
+        <div class="panel">
+            <div class="panel-head">Buying from <?= e($name) ?></div>
+            <div class="panel-body">
+                <ul class="spec-list mb-0">
+                    <li><span>Lots on offer now</span><span><?= number_format($totalLive) ?></span></li>
+                    <li><span>Bidding</span><span>Online, from anywhere</span></li>
+                    <li><span>Viewing</span><span><?= e(VIEWING_DAY_LABEL) ?></span></li>
+                    <li><span>Delivery</span><span><?= $isCountry ? 'Quoted per vehicle' : 'Free in South Africa' ?></span></li>
+                    <li><span>Finance</span><span>In-house, no ITC checks</span></li>
+                </ul>
+                <a class="btn btn-whatsapp btn-block mt-1" href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I am in ' . $name . ' and would like to buy a vehicle.')) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Ask us on WhatsApp</a>
+            </div>
+        </div>
     </div>
-  </div>
 </section>
 
-<?php if ($isCountry && !empty($region['export'])): ?>
-<!-- ── Export paperwork ── -->
-<section class="rg-section" style="background:rgba(0,0,0,.03);">
-  <div class="container">
-    <h2>What you need to import a car from South Africa to <?= htmlspecialchars($rName) ?></h2>
-    <p>Have these ready before the vehicle reaches the border. Missing paperwork is the single
-       most common reason a cross-border collection gets held up.</p>
-    <ul class="rg-list" style="margin-top:16px;">
-      <?php foreach ($region['export'] as $item): ?>
-        <li><?= htmlspecialchars($item) ?></li>
-      <?php endforeach; ?>
-    </ul>
-    <p style="margin-top:18px;"><strong>Budget the landed cost, not the hammer price.</strong>
-       Add transport, border duties and clearing fees to your maximum bid before the auction
-       starts, so you know exactly where to stop.</p>
-  </div>
-</section>
-<?php endif; ?>
-
-<!-- ── Live stock ── -->
 <?php if ($lots): ?>
-<section class="rg-section">
-  <div class="container">
-    <h2>Vehicles on auction now</h2>
-    <p>Live lots available to <?= htmlspecialchars($rName) ?> buyers right now.</p>
-    <div class="v-grid" style="margin-top:26px;">
-      <?php foreach ($lots as $v) { include __DIR__ . '/includes/vehicle-card.php'; } ?>
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-head">
+            <div><h2>On auction now</h2><p>The next lots to close. Every one can be delivered <?= $isCountry ? 'to ' . e($name) : 'free across ' . e($name) ?>.</p></div>
+            <a class="view-all" href="<?= url('inventory.php') ?>">All <?= number_format($totalLive) ?> lots</a>
+        </div>
+        <div class="vehicle-grid">
+            <?php foreach ($lots as $v) { include __DIR__ . '/includes/vehicle-card.php'; } ?>
+        </div>
     </div>
-    <p style="margin-top:28px;text-align:center;">
-      <a class="btn btn-primary" href="auctions.php">See every live auction</a>
-    </p>
-  </div>
 </section>
 <?php endif; ?>
 
-<!-- ── FAQ (matches the FAQPage schema in the head) ── -->
-<section class="rg-section" style="background:rgba(0,0,0,.03);">
-  <div class="container" style="max-width:820px;">
-    <h2><?= htmlspecialchars($rName) ?> buyers ask</h2>
-    <?php foreach ($faq as $item): ?>
-      <details class="rg-faq">
-        <summary><?= htmlspecialchars($item['q']) ?></summary>
-        <p><?= htmlspecialchars($item['a']) ?></p>
-      </details>
-    <?php endforeach; ?>
-    <p style="margin-top:24px;">
-      More answers on the <a href="faq.php">general FAQ</a>, or
-      <a href="contact.php">contact the team</a> directly.
-    </p>
-  </div>
-</section>
-
-<!-- ── Other regions: internal linking, spreads crawl equity ── -->
-<section class="rg-section">
-  <div class="container">
-    <h2>We also deliver to</h2>
-    <div class="rg-grid" style="margin-top:20px;">
-      <div class="rg-card">
-        <h3>South African provinces</h3>
-        <p style="line-height:2;">
-        <?php foreach (region_provinces() as $s => $r):
-            if ($s === $slug) continue; ?>
-          <a href="region.php?r=<?= $s ?>"><?= htmlspecialchars($r['name']) ?></a> &nbsp;
-        <?php endforeach; ?>
-        </p>
-      </div>
-      <div class="rg-card">
-        <h3>Cross-border markets</h3>
-        <p style="line-height:2;">
-        <?php foreach (region_countries() as $s => $r):
-            if ($s === $slug) continue; ?>
-          <a href="region.php?r=<?= $s ?>"><?= htmlspecialchars($r['name']) ?></a> &nbsp;
-        <?php endforeach; ?>
-        </p>
-      </div>
+<section class="section">
+    <div class="container" style="max-width:900px">
+        <h2>Questions from buyers in <?= e($name) ?></h2>
+        <div class="faq-list">
+            <?php foreach ($faq as $q): ?>
+                <details class="faq-item"><summary><?= e($q['q']) ?></summary><div><?= e($q['a']) ?></div></details>
+            <?php endforeach; ?>
+        </div>
     </div>
-  </div>
 </section>
 
-<section class="rg-cta">
-  <div class="container">
-    <h2>Ready to bid from <?= htmlspecialchars($rName) ?>?</h2>
-    <p>Registration is free and takes a few minutes.</p>
-    <p style="margin-top:18px;">
-      <a class="btn btn-primary" href="register.php">Create your bidder account</a>
-      <a class="btn" href="auctions.php" style="margin-left:10px;">Browse live auctions</a>
-    </p>
-  </div>
+<section class="section section-alt">
+    <div class="container">
+        <h2>Other areas we serve</h2>
+        <p class="chips-row">
+            <?php foreach (region_all() as $otherSlug => $other): if ($otherSlug === $slug) { continue; } ?>
+                <a class="chip" href="<?= url('auctions-in/' . $otherSlug) ?>"><?= e($other['name']) ?></a>
+            <?php endforeach; ?>
+        </p>
+    </div>
 </section>
 
-<?php require __DIR__ . '/footer.php'; ?>
-</body>
-</html>
+<?php require __DIR__ . '/includes/footer.php'; ?>

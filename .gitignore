@@ -1,92 +1,32 @@
-# Momentum Auctions - Git Ignore File
-# Add this file to your project root to prevent committing sensitive data
+# Momentum Auctions
+# config.php holds no passwords and IS committed. Passwords live in .env.
 
-# Auth0 Configuration (CONTAINS SECRETS!)
-auth0_config.php
-
-# Database Configuration (CONTAINS PASSWORDS!)
-config.php
-
-# Composer Dependencies
-# NOTE: vendor/ and composer.lock are intentionally NOT ignored.
-# The live VPS has no Composer, so PHPMailer + Auth0 must travel with
-# the code. Removing this note and re-ignoring vendor/ will break the
-# live site with "Class not found" / "vendor/autoload.php missing".
-
-# Environment Files
+# Secrets
 .env
-.env.local
-.env.production
+*.env
+!.env.example
+DB_ADMIN*
+ADMIN-LOGIN*
 
-# IDE and Editor Files
-.vscode/
-.idea/
-*.sublime-project
-*.sublime-workspace
-.DS_Store
-Thumbs.db
-
-# Log Files
-*.log
-error_log
-debug.log
-
-# Temporary Files
-*.tmp
-*.temp
-*.swp
-*.swo
-*~
-
-# Uploaded Files (if you have uploads directory)
-/uploads/*
-!/uploads/.gitkeep
-
-# Cache Files
-/cache/*
-!/cache/.gitkeep
-
-# Session Files
-/sessions/*
-!/sessions/.gitkeep
-
-# Setup/Test Files (delete after setup)
-verify_setup.php
-
-# OS Files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Desktop.ini
-
-# PHPStorm
-.idea/
-
-# VSCode
-.vscode/
-*.code-workspace
-
-# Backup Files
-*.bak
-*.backup
-*.old
-
-# SQL Dumps
+# Database copies (schema.sql is the only SQL that belongs here)
 *.sql
-!schema.sql
-!migration.sql
-# --- Never deploy these (local-only bulk, old copies, secrets) ---
-PythonScripts/
-_deleted_backup/
-_seo_backup_*/
-_sql/
-momentum-auctions/
-momentumauctions/
-.claude/
-config/database.php
-test_*.php
-test_*.html
+*.sql.gz
+!database/schema.sql
+
+# Photos, uploads and server working files
+uploads/
+storage/
+
+# Logs and junk
+error_log
+*.log
+Thumbs.db
+.DS_Store
+Desktop.ini
+*.bak
 *.zip
+.vscode/
+.idea/
+
+# Local tools
+.claude/

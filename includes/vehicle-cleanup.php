@@ -1,0 +1,238 @@
+<?php
+/**
+ * Duplicate vehicles and deleting vehicles.
+ *
+ * The same vehicle can come in twice: from two dealer links, from a dealer and our own stock,
+ * or from a spreadsheet loaded again. Two lots are the same vehicle when they share photos
+ * (the photo's original web address) or have the same year, make, model and kilometres.
+ * Those are "exact" and are removed automatically (Admin → Duplicates, and every night).
+ * Lots that only match on year, make, model and price — no kilometres to compare — are
+ * "possible" duplicates, listed for an admin to check.
+ *
+ * Sold lots are history and never touched; a lot with bids is never removed automatically.
+ */
+
+/**
+ * @return list<array{exact: bool, reason: string, ids: list<int>}> each group with the lot to keep first
+ */
+function vehicle_duplicate_groups(): array
+{
+    $pdo = db();
+    $parent = [];
+    $find = static function (int $id) use (&$parent, &$find): int {
+        return ($parent[$id] ?? $id) === $id ? $id : ($parent[$id] = $find($parent[$id]));
+    };
+    $join = static function (int $a, int $b) use (&$parent, $find): void {
+        [$a, $b] = [$find($a), $find($b)];
+        if ($a !== $b) {
+            $parent[max($a, $b)] = min($a, $b);
+        }
+    };
+    $reasons = [];
+
+    // Shared photos: two lots that share two photos, or both open on the same one.
+    $byPhoto = [];
+    foreach ($pdo->query("SELECT i.vehicle_id, i.source_url, i.sort_order FROM vehicle_images i JOIN vehicles v ON v.id = i.vehicle_id
+        WHERE v.status <> 'sold' AND i.source_url IS NOT NULL AND i.source_url <> ''") as $row) {
+        $byPhoto[(string) $row['source_url']][(int) $row['vehicle_id']] = (int) $row['sort_order'];
+    }
+    $shared = [];
+    foreach ($byPhoto as $owners) {
+        if (count($owners) < 2 || count($owners) > 6) {
+            continue;   // one lot, or a stock picture ("photo coming soon") many lots use
+        }
+        $ids = array_keys($owners);
+        sort($ids);
+        foreach ($ids as $i => $a) {
+            foreach (array_slice($ids, $i + 1) as $b) {
+                $shared["{$a}-{$b}"] = ($shared["{$a}-{$b}"] ?? 0) + ($owners[$a] === 0 && $owners[$b] === 0 ? 2 : 1);
+            }
+        }
+    }
+    // Shared photos alone are not enough — some sites reuse brochure pictures for every car of a
+    // model — so the year and make must match too, and the km (unless one has none).
+    $facts = [];
+    if ($shared) {
+        $pairIds = array_unique(array_merge(...array_map(static fn($p) => explode('-', $p), array_keys($shared))));
+        foreach ($pdo->query('SELECT id, year, UPPER(TRIM(make)) AS make, COALESCE(mileage, 0) AS km FROM vehicles WHERE id IN (' . implode(',', array_map('intval', $pairIds)) . ')') as $row) {
+            $facts[(int) $row['id']] = $row;
+        }
+    }
+    $sameVehicle = static function (int $a, int $b) use ($facts): bool {
+        [$x, $y] = [$facts[$a] ?? null, $facts[$b] ?? null];
+        return $x && $y && (int) $x['year'] === (int) $y['year'] && $x['make'] === $y['make']
+            && ((int) $x['km'] === (int) $y['km'] || (int) $x['km'] === 0 || (int) $y['km'] === 0);
+    };
+    foreach ($shared as $pair => $score) {
+        [$a, $b] = array_map('intval', explode('-', $pair));
+        if ($score >= 2 && $sameVehicle($a, $b)) {
+            $join($a, $b);
+            $reasons[$a] ??= 'same photos';
+            $reasons[$b] ??= 'same photos';
+        }
+    }
+
+    // Same year, make, model and kilometres.
+    $same = $pdo->query("SELECT GROUP_CONCAT(id ORDER BY id) FROM vehicles
+        WHERE status <> 'sold' AND mileage > 1000 AND year IS NOT NULL
+        GROUP BY year, UPPER(TRIM(make)), UPPER(TRIM(model)), mileage HAVING COUNT(*) > 1")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($same as $list) {
+        $ids = array_map('intval', explode(',', (string) $list));
+        foreach (array_slice($ids, 1) as $id) {
+            $join($ids[0], $id);
+            $reasons[$ids[0]] ??= 'same year, model and km';
+            $reasons[$id] ??= 'same year, model and km';
+        }
+    }
+
+    $groups = [];
+    foreach (array_keys($parent) as $id) {
+        $groups[$find($id)][] = $id;
+    }
+    foreach ($groups as $root => $ids) {
+        $groups[$root] = ['exact' => true, 'reason' => '', 'ids' => array_values(array_unique(array_merge([$root], $ids)))];
+    }
+
+    // Possible: same year, make, model and price, no kilometres to tell them apart.
+    $inExact = array_fill_keys(array_merge([], ...array_column($groups, 'ids')), true);
+    $maybe = $pdo->query("SELECT GROUP_CONCAT(id ORDER BY id) FROM vehicles
+        WHERE status NOT IN ('sold','withdrawn') AND (mileage IS NULL OR mileage <= 1000) AND year IS NOT NULL
+        GROUP BY year, UPPER(TRIM(make)), UPPER(TRIM(model)), COALESCE(NULLIF(market_value, 0), NULLIF(price, 0), starting_bid) HAVING COUNT(*) > 1")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($maybe as $list) {
+        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $list)), static fn($id) => !isset($inExact[$id])));
+        if (count($ids) > 1) {
+            $groups['m' . $ids[0]] = ['exact' => false, 'reason' => 'same year, model and price — no km to compare', 'ids' => $ids];
+        }
+    }
+
+    // The lot to keep goes first: bids, then live, then price-checked, then most photos, then oldest.
+    $all = array_merge([], ...array_column($groups, 'ids'));
+    if (!$all) {
+        return [];
+    }
+    $rank = [];
+    $in = implode(',', array_map('intval', $all));
+    foreach ($pdo->query("SELECT v.id, v.bid_count, v.status, v.price_checked_at, (SELECT COUNT(*) FROM vehicle_images i WHERE i.vehicle_id = v.id) AS photos
+        FROM vehicles v WHERE v.id IN ({$in})") as $row) {
+        $rank[(int) $row['id']] = [(int) $row['bid_count'], (int) in_array($row['status'], ['active', 'coming_soon', 'ended'], true),
+            (int) ($row['price_checked_at'] !== null), (int) $row['photos'], -(int) $row['id']];
+    }
+    foreach ($groups as &$group) {
+        $group['ids'] = array_values(array_filter($group['ids'], static fn($id) => isset($rank[$id])));
+        usort($group['ids'], static fn($a, $b) => $rank[$b] <=> $rank[$a]);
+        if ($group['exact']) {
+            $group['reason'] = implode(' / ', array_unique(array_filter(array_map(static fn($id) => $reasons[$id] ?? '', $group['ids'])))) ?: 'same vehicle';
+        }
+    }
+    unset($group);
+    return array_values(array_filter($groups, static fn($g) => count($g['ids']) > 1));
+}
+
+/**
+ * Removes duplicates automatically, at most once an hour (the every-15-minutes cron, and
+ * "Run database update"). Returns how many were removed, or null when it was not time yet.
+ */
+function vehicle_duplicates_maybe(bool $now = false): ?int
+{
+    if (!has_tables('vehicles', 'vehicle_images', 'settings')) {
+        return null;
+    }
+    $hour = date('Y-m-d H');
+    if (!$now && setting('duplicates_checked_hour') === $hour) {
+        return null;
+    }
+    set_setting('duplicates_checked_hour', $hour);
+    return vehicle_remove_duplicates();
+}
+
+/** Removes the exact duplicates (never sold lots or lots with bids). Returns how many were removed. */
+function vehicle_remove_duplicates(): int
+{
+    $remove = [];
+    foreach (vehicle_duplicate_groups() as $group) {
+        if ($group['exact']) {
+            array_push($remove, ...array_slice($group['ids'], 1));
+        }
+    }
+    if (!$remove) {
+        return 0;
+    }
+    $in = implode(',', array_map('intval', $remove));
+    $safe = db()->query("SELECT id FROM vehicles WHERE id IN ({$in}) AND status <> 'sold' AND bid_count = 0")->fetchAll(PDO::FETCH_COLUMN);
+    return vehicle_delete(array_map('intval', $safe));
+}
+
+/**
+ * Deletes vehicles for good: the lot, its photos on this server, and — for a dealer's
+ * vehicle — a note so the nightly sync does not bring it back.
+ *
+ * @param list<int> $ids
+ */
+function vehicle_delete(array $ids): int
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+    if (!$ids) {
+        return 0;
+    }
+    $pdo = db();
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    if (has_tables('dealer_skips') && has_column('vehicles', 'dealer_id')) {
+        $refs = $pdo->prepare("SELECT dealer_id, dealer_ref FROM vehicles WHERE id IN ({$in}) AND dealer_id IS NOT NULL AND dealer_ref IS NOT NULL");
+        $refs->execute($ids);
+        $skip = $pdo->prepare('INSERT IGNORE INTO dealer_skips (dealer_id, dealer_ref) VALUES (?, ?)');
+        foreach ($refs as $row) {
+            $skip->execute([(int) $row['dealer_id'], (string) $row['dealer_ref']]);
+        }
+    }
+    $stmt = $pdo->prepare("DELETE FROM vehicles WHERE id IN ({$in})");
+    $stmt->execute($ids);
+    foreach ($ids as $id) {
+        foreach (glob(APP_ROOT . "/uploads/vehicles/{$id}/*") ?: [] as $file) {
+            @unlink($file);
+        }
+        @rmdir(APP_ROOT . "/uploads/vehicles/{$id}");
+    }
+    return $stmt->rowCount();
+}
+
+/**
+ * Whether a dealer's vehicle is already on the site (shares photos with a lot, or has the same
+ * year, make, model and km), so it is not brought in twice. Returns that lot's id, or 0.
+ *
+ * @param array<string, mixed> $v a normalised dealer row
+ */
+function vehicle_already_listed(array $v): int
+{
+    $pdo = db();
+    $photos = array_slice(array_values(array_filter((array) ($v['images'] ?? []))), 0, 6);
+    if ($photos) {
+        $in = implode(',', array_fill(0, count($photos), '?'));
+        $stmt = $pdo->prepare("SELECT i.vehicle_id FROM vehicle_images i JOIN vehicles v ON v.id = i.vehicle_id
+            WHERE i.source_url IN ({$in}) AND v.status <> 'sold' AND v.year = ? AND UPPER(TRIM(v.make)) = UPPER(TRIM(?))
+              AND (COALESCE(v.mileage, 0) = 0 OR ? = 0 OR v.mileage = ?)
+            GROUP BY i.vehicle_id HAVING COUNT(*) >= LEAST(2, ?) LIMIT 1");
+        $km = (int) ($v['mileage'] ?? 0);
+        $stmt->execute([...$photos, (int) ($v['year'] ?? 0), (string) ($v['make'] ?? ''), $km, $km, count($photos)]);
+        if ($id = (int) $stmt->fetchColumn()) {
+            return $id;
+        }
+    }
+    if ((int) ($v['mileage'] ?? 0) > 1000 && (int) ($v['year'] ?? 0) > 0) {
+        $stmt = $pdo->prepare("SELECT id FROM vehicles WHERE status <> 'sold' AND year = ? AND mileage = ?
+            AND UPPER(TRIM(make)) = UPPER(TRIM(?)) AND UPPER(TRIM(model)) = UPPER(TRIM(?)) LIMIT 1");
+        $stmt->execute([(int) $v['year'], (int) $v['mileage'], (string) $v['make'], (string) $v['model']]);
+        return (int) $stmt->fetchColumn();
+    }
+    return 0;
+}
+
+/** The dealer vehicles an admin deleted, so they are not brought in again: ref => true. */
+function dealer_skipped_refs(int $dealerId): array
+{
+    if (!has_tables('dealer_skips')) {
+        return [];
+    }
+    $stmt = db()->prepare('SELECT dealer_ref FROM dealer_skips WHERE dealer_id = ?');
+    $stmt->execute([$dealerId]);
+    return array_fill_keys(array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN)), true);
+}
