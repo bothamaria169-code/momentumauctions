@@ -84,7 +84,8 @@ $admin_sections = [
         'email'     => ['Email', 'fa-envelope-open-text', 'admin/email.php', 0],
         'marketing' => ['Tracking', 'fa-bullseye', 'admin/marketing.php', 0],
         'tools'     => ['Bulk tools', 'fa-toolbox', 'admin/tools.php', 0],
-        'system'    => ['System check', 'fa-stethoscope', 'admin/system.php', 0],
+        'system'    => ['System check & database update', 'fa-stethoscope', 'admin/system.php', 0],
+        'oldsite'   => ['Old site data', 'fa-clock-rotate-left', 'admin/old-site.php', 0],
     ]],
 ];
 // Pages not in the menu: each is opened from its parent page, and lights up the parent's tab.

@@ -40,43 +40,38 @@ The system is **BidCo Auctions' system** (bidcotrucks.co.za, `origin/main` of 30
 5. Run the site: `C:\xampp\php\php.exe -S localhost:8291 router.php`, then open http://localhost:8291.
 6. **Test:** `C:\xampp\php\php.exe scripts\selftest.php http://localhost:8291 --admin=you@… --password=…` should end with **92 checks passed**.
 
-## Go live — the cut-over (45 min)
+## Go live — the cut-over (30 min, all in the browser)
 
-This replaces the old site's code **and database layout**, so it is done once, on purpose. The old database is never changed: it is the way back.
+Shared hosting has no Terminal, so every step is a click. The old database is never changed: it is the way back.
 
 ### 🟧 CPANEL 1. A new database (5 min)
-1. **MySQL® Databases** → *Create New Database* → `momentumauctions_v2` → **Create Database**.
-2. *Add User To Database*: user `momentumauctions_momentum_user`, database `momentumauctions_v2` → **Add** → tick **ALL PRIVILEGES** → **Make Changes**.
-3. **phpMyAdmin** → click `momentumauctions_v2` → **Import** → choose `database/schema.sql` from the repo → **Import**.
-> Test: the database now shows about 40 tables.
+1. **MySQL® Databases** → *Create New Database* → e.g. `momentumauctions_v2` → **Create Database**.
+2. *Current Users* → your database user → **Change Password** → **Password Generator** → copy it → **Change Password**.
+3. *Add User To Database*: that user + the new database → **ALL PRIVILEGES** → **Make Changes**. Do the same for the **old** database (`momentumauctions_database`), so the old data can be read.
 
 ### 🟧 CPANEL 2. The `.env` file (5 min)
 1. **File Manager** → `public_html` → **Settings** → tick *Show Hidden Files* → **Save**.
-2. **+ File** → name it `.env` → **Create New File** → right-click → **Edit**.
-3. Paste `.env.example` from the repo and fill in: `DB_HOST=localhost`, `DB_NAME=momentumauctions_v2`, `DB_USER=momentumauctions_momentum_user`, `DB_PASS=` (the database password, the same one the old `config.php` uses), `APP_DEBUG=0`, `MAIL_ENABLED=1`, `MAIL_PASSWORD=` (the admin@ mailbox password) and `BANK_ACCOUNT_NUMBER=`. → **Save Changes**.
-> The new `config.php` replaces the old one on deploy and holds no passwords. Everything secret is in `.env`.
+2. **+ File** → `.env` → **Create New File** → right-click → **Edit** → paste `.env.example`, fill in `DB_NAME`, `DB_USER`, `DB_PASS` (the password you copied), `APP_DEBUG=0`, `MAIL_ENABLED=1`, `MAIL_PASSWORD`, `BANK_ACCOUNT_NUMBER` → **Save Changes**.
 
-### 🟧 CPANEL 3. Deploy (5 min)
-1. **Git™ Version Control** → *Manage* → **Pull or Deploy** → **Update from Remote** → **Deploy HEAD Commit**.
-> Test: https://momentumauctions.co.za/admin/system.php asks you to log in (it does not show a PHP error).
+### 🟧 CPANEL 3. Deploy (2 min)
+**Git™ Version Control** → **Manage** → **Pull or Deploy** → **Update from Remote** → **Deploy HEAD Commit**.
 
-### 🟧 CPANEL 4. Move the data across (5 min)
-1. **Terminal** (or SSH):
-   ```bash
-   cd ~/public_html && php scripts/migrate_momentum.php --from=momentumauctions_database --pretend
-   php scripts/migrate_momentum.php --from=momentumauctions_database --relist-at="YYYY-MM-DD 10:00"
-   php scripts/install.php --admin-email=admin@momentumauctions.co.za --admin-password='choose-one'
-   ```
-2. The first line only counts. The second copies lots, photos (ImageKit links), users (their passwords still work), bids, testimonials, guides and open requests.
-> Test: the home page shows the lots and their photos.
+### 🟩 SITE 4. Tables and admin login (2 min)
+1. Open **https://momentumauctions.co.za/setup.php** → **Create the tables**.
+2. Type the admin email (`admin@momentumauctions.co.za`) → **Create my admin login**. **Copy the password it shows**: it appears once. The page then locks itself.
+> Test: you are logged in, and setup.php now says "Setup is finished".
 
-### 🟩 ADMIN 5. Check and set up (15 min)
-1. Log in → **Settings & reports → System check** → everything green except the keys you have not added yet. Press **Run database update** if it offers.
-2. **Company & banking**, **Fees & terms** (buyer's premium, admin fee, VAT), **Email** → **Send test email**.
-3. **Announcements** and **Home page figures**: check the wording.
-> Test: register a test bidder in a private window, bid on a lot, and see the bid on **Bid desk**.
+### 🟩 ADMIN 5. The old site's data (2 min)
+1. **Admin → Settings & reports → Old site data**.
+2. Old database `momentumauctions_database`, tick *new weekly auction* and pick the closing time → **Bring the data across**.
+> Test: it lists users, vehicles and photos copied, and the home page shows the lots with photos.
 
-### 🟧 CPANEL 6. Cron jobs (5 min)
+### 🟩 ADMIN 6. Check and set up (10 min)
+1. **System check & database update** → everything green except keys you have not added yet. After every later deploy, press **Run database update** here.
+2. **Company & banking**, **Fees & terms**, **Email** → **Send test email**.
+> Test: register a test bidder in a private window, bid on a lot, see the bid on **Bid desk**.
+
+### 🟧 CPANEL 7. Cron jobs (5 min)
 **Cron Jobs** → add each line:
 
 | When | Command |

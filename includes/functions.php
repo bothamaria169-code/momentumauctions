@@ -1736,7 +1736,7 @@ function handle_uncaught_exception(Throwable $e): void
     if ($e instanceof PDOException && (int) ($e->errorInfo[1] ?? 0) === 1146) {
         render_setup_page(
             'The database is empty',
-            'The website reached its database, but the Momentum tables are missing. Open <strong>phpMyAdmin</strong>, click the database named in the <code>.env</code> file, then use <strong>Import</strong> to load <code>momentum-database.sql</code>.',
+            'The website reached its database, but the tables have not been created yet. Open <a href="' . url('setup.php') . '"><strong>setup.php</strong></a> and press <strong>Create the tables</strong>, then create your admin login.',
             APP_DEBUG ? $e->getMessage() : null
         );
     }
