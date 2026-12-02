@@ -54,7 +54,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Reviews</span></div>
-        <h1>What our buyers say</h1>
+        <h1>Client testimonials</h1>
         <p>Reviews from people who have registered, bid and driven away. Every one is checked by our team before it
            appears here.</p>
     </div>
@@ -148,7 +148,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section<?= $google && $google['reviews'] ? '' : ' section-alt' ?>" id="write">
     <div class="container content-grid" style="align-items:start">
         <div>
-            <h2>Write a review</h2>
+            <h2>Share your experience</h2>
             <p>Bought a car, bakkie, truck or piece of plant from us? Tell the next buyer how it went — the registration,
                the bidding, the test drive, the handover, whatever stood out.</p>
             <ul class="check-list">

@@ -58,7 +58,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Vehicle alerts</span></div>
-        <h1>Tell us what you are looking for</h1>
+        <h1>Vehicle alerts: tell us what you need</h1>
         <p>Stock comes in every week and the good lots go quickly. Leave us the make, the model and your budget, and
            we will email you the day one opens for bids — before you have to go looking for it.</p>
     </div>

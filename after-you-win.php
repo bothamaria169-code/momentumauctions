@@ -12,7 +12,7 @@ $collectionDays = auction_term_int('collection_days');
 $storage = auction_term('storage_per_day');
 $vat = (int) round(VAT_RATE * 100);
 
-$page_title = 'After you win — what happens next';
+$page_title = 'After your winning bid';
 $page_description = 'What happens after you win a vehicle on ' . SITE_NAME . ': your invoice, paying by EFT, the documents you need, collection or delivery, and the laws that protect you.';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -20,15 +20,15 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><a href="<?= url('how-it-works.php') ?>">How to bid</a><span>After you win</span></div>
-        <h1>You won — what happens next</h1>
-        <p>Six simple steps from the fall of the hammer to driving away, and the laws that guide each one.</p>
+        <h1>Congratulations on your winning bid</h1>
+        <p>What happens between the fall of the hammer and handover, step by step, and the laws that apply.</p>
     </div>
 </section>
 
 <section class="section">
     <div class="container legal">
 
-        <h2 id="steps">1. From winning bid to driving away</h2>
+        <h2 id="steps">1. From the hammer to handover</h2>
         <ol>
             <li><strong>You win.</strong> When the lot closes with your bid on top, we email you "You won" with the price and the full cost.
                 If the lot had a reserve that was not met, your bid goes to the seller for approval first and we tell you the outcome.
@@ -46,7 +46,7 @@ require __DIR__ . '/includes/header.php';
                 We help you with the change of ownership paperwork (see section 5).</li>
         </ol>
 
-        <h2 id="payment">2. Paying — the rules that keep you safe</h2>
+        <h2 id="payment">2. Paying safely</h2>
         <ul>
             <li>Pay the <strong>full invoice amount</strong>, by EFT only, within <?= e(payment_window_label()) ?>. Use the reference on your invoice.</li>
             <li>Only pay into the account on your <strong>official Momentum invoice</strong>. Our staff and sales associates never ask you to pay into any other account,
@@ -56,7 +56,7 @@ require __DIR__ . '/includes/header.php';
             <li>Buying from outside South Africa? Pay by EFT from your own bank; an international transfer can take a few days to reflect, so send your proof of payment.</li>
         </ul>
 
-        <h2 id="documents">3. Documents to have ready</h2>
+        <h2 id="documents">3. Documents to bring</h2>
         <ul>
             <li>Your South African ID, or passport for buyers from other countries.</li>
             <li>Proof of residential address, not older than 3 months.</li>
@@ -65,7 +65,7 @@ require __DIR__ . '/includes/header.php';
         </ul>
         <p class="help">We ask for these to confirm who you are before a vehicle is released (FICA) and to register the vehicle in your name (see section 6).</p>
 
-        <h2 id="collection">4. On collection day</h2>
+        <h2 id="collection">4. Collection day</h2>
         <ul>
             <li>Bring your original ID, passport or driver's licence. The vehicle is released only to you, or to someone with your signed letter of authority and a copy of your ID.</li>
             <li>Check the vehicle and sign the delivery (release) note.</li>
@@ -79,7 +79,7 @@ require __DIR__ . '/includes/header.php';
            registering authority (licensing department) within 21 days. Licensing, registration and roadworthy costs are for your account unless your invoice says otherwise.
            Our office gives you the documents you need and helps with the process — ask us for the details on your vehicle.</p>
 
-        <h2 id="before">6. Know this before you bid</h2>
+        <h2 id="before">6. Before you bid again</h2>
         <ul>
             <li>Vehicles are <strong>sold voetstoots</strong> (as they stand), and many come from liquidations and repossessions. Inspect before you bid:
                 come to the viewing for registered bidders (<?= e(viewing_day_name()) ?>, <?= e(VIEWING_HOURS) ?>) and bring a mechanic if you like.</li>
@@ -88,7 +88,7 @@ require __DIR__ . '/includes/header.php';
             <li>Your accepted bid is a binding contract. Only bid what you can pay within <?= e(payment_window_label()) ?>.</li>
         </ul>
 
-        <h2 id="laws">7. The laws that guide your purchase</h2>
+        <h2 id="laws">7. The laws that apply</h2>
         <ul>
             <li><strong>Consumer Protection Act, 2008 (section 45 and its auction regulations)</strong> — sets the rules for auctions: the rules of the auction must be
                 available before it starts, a sale is complete when the auctioneer announces it (the fall of the hammer or the lot closing online), and any reserve

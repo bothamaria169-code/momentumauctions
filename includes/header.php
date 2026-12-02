@@ -65,9 +65,10 @@ $flashes = array_filter(['success' => flash('success'), 'error' => flash('error'
 <link rel="apple-touch-icon" href="<?= asset('img/apple-touch-icon.png') ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="<?= asset('css/style.css') ?>">
+<link rel="stylesheet" href="<?= asset('css/momentum.css') ?>">
 </head>
 <body class="<?= e($body_class ?? '') ?>" data-base="<?= e(BASE_PATH) ?>" data-logged-in="<?= $user ? '1' : '0' ?>" data-server-time="<?= time() * 1000 ?>">
 <a class="skip-link" href="#main">Skip to content</a>

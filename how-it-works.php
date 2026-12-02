@@ -20,7 +20,7 @@ $increments = [
     ['Trucks, trailers, plant & farm equipment', 5000],
 ];
 
-$page_title = 'How to bid & FAQ';
+$page_title = 'Bidder guide & FAQ';
 $page_description = 'How Momentum Auctions timed online auctions work: registration and deposits, which bids count at the hammer, bid increments, reserve prices, anti-sniping, Wednesday viewing, in-house finance and collection.';
 $active_nav = 'how';
 require __DIR__ . '/includes/header.php';
@@ -29,8 +29,8 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>How to bid</span></div>
-        <h1>Auction guide</h1>
-        <p>Register, bid, drive — everything you need to know before your first bid.</p>
+        <h1>The Momentum bidder's guide</h1>
+        <p>From opening an account to collecting your keys: what to know before you place a bid with Momentum Auctions.</p>
     </div>
 </section>
 
@@ -66,7 +66,7 @@ require __DIR__ . '/includes/header.php';
             </div>
         </div>
         <div>
-            <h2>Frequently asked questions</h2>
+            <h2>Questions bidders ask us</h2>
             <div class="faq-list">
                 <?php foreach ($faqs as $question => $answer): ?>
                     <details class="faq-item">
@@ -83,7 +83,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container">
         <div class="section-head">
-            <div><h2>Three ways to buy</h2><p>Bid against the clock, reserve a lot before the bidding starts, or finance it in-house.</p></div>
+            <div><h2>Ways to buy from Momentum</h2><p>Bid against the clock, reserve a lot before the bidding starts, or finance it in-house.</p></div>
         </div>
         <div class="buy-options">
             <a class="buy-option" href="<?= url('live-auction.php') ?>">

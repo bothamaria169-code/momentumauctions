@@ -63,7 +63,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Our stock</span></div>
-        <h1>Search for your next vehicle</h1>
+        <h1>Vehicles on the auction floor</h1>
         <p>Cars, bakkies, trucks, trailers, farm and heavy equipment — every lot is sold on a timed online auction, and any lot that has not taken a bid yet can be bought outright at its opening bid.</p>
     </div>
 </section>

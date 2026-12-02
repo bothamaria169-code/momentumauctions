@@ -70,7 +70,7 @@ $steps = [
     ['Pay and get your number', 'The day the deposit reflects, your bidder number is issued and every bid you place counts at the hammer. Come and see the stock on a ' . VIEWING_DAY . '.'],
 ];
 
-$page_title = 'Get a bidder number';
+$page_title = 'Apply for a bidder number';
 $page_description = 'How to get a bidder number at ' . SITE_NAME . ': open an account, send a motivation with what you '
     . 'are looking for and what you can put down, and we quote you the registration deposit and in-house finance.';
 $page_canonical = absolute_link(url('bidder-number.php'));
@@ -81,7 +81,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Bidder number</span></div>
-        <h1>Get a bidder number</h1>
+        <h1>Apply for your bidder number</h1>
         <p>Anybody may register and bid on this site. A bidder number is the next step, and it is what turns a bid
            into a vehicle you can drive away: it says your registration deposit is with us, so your bid stands when
            the hammer falls.</p>
@@ -105,7 +105,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section-alt">
     <div class="container content-grid" style="align-items:start">
         <div>
-            <h2>What a motivation is</h2>
+            <h2>What to put in your motivation</h2>
             <p>Nothing formal. We are not a bank and there is no credit check — we are lending against the vehicle itself, so we
                work on what you tell us and what you can put down. Two or three honest lines is all it takes:</p>
             <ul class="check-list">

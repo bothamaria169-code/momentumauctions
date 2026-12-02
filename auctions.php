@@ -23,7 +23,7 @@ $groupLots = $group !== '' ? fetch_vehicles("v.status = 'active' AND v.auction_e
 $watched = watched_ids(user_id());
 $closedEvents = array_slice(array_values(array_filter($allEvents, static fn($e) => (int) $e['open_lots'] === 0 && (int) $e['lot_count'] > 0)), 0, 6);
 
-$page_title = 'Current auctions';
+$page_title = 'Auction calendar';
 $page_description = 'Timed online auctions of cars, bakkies, trucks, trailers and plant equipment. Browse the catalogues and pre-bid before the lots start closing.';
 $active_nav = 'auctions';
 $show_ticker = true;
@@ -33,8 +33,8 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner page-banner-image" style="background-image:url('<?= asset('img/hero-trucks-dark.jpg') ?>')">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Auctions</span></div>
-        <h1>Current auctions</h1>
-        <p>Timed online auctions straight from our Randfontein warehouse. Open a catalogue, place pre-bids and follow every lot as it closes.</p>
+        <h1>Auction calendar</h1>
+        <p>This week's timed online auctions from our Randfontein warehouse. Open a catalogue, bid early and watch each lot as it closes.</p>
     </div>
 </section>
 
@@ -71,7 +71,7 @@ require __DIR__ . '/includes/header.php';
         <?php else: ?>
             <div class="empty-state">
                 <i class="fa-solid fa-calendar-days"></i>
-                <h2>No auctions are open right now</h2>
+                <h2>The next auction is being prepared</h2>
                 <p class="text-muted">New stock arrives regularly. Register to bid and we'll have your bidder number ready for the next auction.</p>
                 <div class="row" style="justify-content:center">
                     <a class="btn btn-brand" href="<?= url('register.php') ?>">Register to bid</a>
@@ -85,7 +85,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section" id="guide">
     <div class="container">
         <div class="section-head">
-            <div><h2>From registration to winning bid</h2><p>Every step, in order — and the law that sits behind it.</p></div>
+            <div><h2>Your path to a winning bid</h2><p>Every step, in order — and the law that sits behind it.</p></div>
             <a class="view-all" href="<?= url('how-it-works.php') ?>">Full auction guide &amp; FAQ</a>
         </div>
         <div class="content-grid" style="align-items:start">
@@ -111,7 +111,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section-alt">
     <div class="container">
         <div class="section-head">
-            <div><h2>How our timed auctions work</h2><p>Simple rules, applied to every lot.</p></div>
+            <div><h2>How a Momentum timed auction runs</h2><p>Simple rules, applied to every lot.</p></div>
             <a class="view-all" href="<?= url('how-it-works.php') ?>">Full auction guide</a>
         </div>
         <div class="info-cards">
@@ -126,7 +126,7 @@ require __DIR__ . '/includes/header.php';
 <?php if ($closedEvents): ?>
 <section class="section">
     <div class="container">
-        <div class="section-head"><div><h2>Recently closed</h2><p>Results from our previous auctions.</p></div><a class="view-all" href="<?= url('inventory.php', ['show' => 'closed']) ?>">Closed lots</a></div>
+        <div class="section-head"><div><h2>Just closed</h2><p>Results from our previous auctions.</p></div><a class="view-all" href="<?= url('inventory.php', ['show' => 'closed']) ?>">Closed lots</a></div>
         <div class="event-grid">
             <?php foreach ($closedEvents as $event) { include __DIR__ . '/includes/event-card.php'; } ?>
         </div>

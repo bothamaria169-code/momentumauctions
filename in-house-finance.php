@@ -99,8 +99,8 @@ require __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><a href="<?= url('finance.php') ?>">Finance</a><span>In-house finance</span></div>
         <span class="eyebrow"><i class="fa-solid fa-handshake"></i> Finance from us, not a bank &middot; Your credit record is not checked</span>
-        <h1>In-house vehicle finance</h1>
-        <p>Own your next vehicle without a bank. We look at the vehicle and your deposit, not your credit record.</p>
+        <h1>Momentum in-house finance</h1>
+        <p>Finance your auction vehicle directly with Momentum Auctions. Approval rests on the vehicle and your deposit rather than your credit history.</p>
     </div>
 </section>
 
@@ -123,7 +123,7 @@ require __DIR__ . '/includes/header.php';
     <div class="container content-grid" style="align-items:start">
         <form class="form-card" method="post" novalidate>
             <?= csrf_field() ?><?= honeypot_field() ?>
-            <h2 class="form-section-title">Apply for in-house finance</h2>
+            <h2 class="form-section-title">Request your finance quotation</h2>
             <p class="help">Choose the vehicle from those on auction and enter the start-up deposit you can put down. Your quotation, with the
                monthly payment for every term, is ready the moment you send this — and emailed to you as a PDF.</p>
             <?php if ($vehicleNotEligible): ?>

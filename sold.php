@@ -61,7 +61,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Sold vehicles</span></div>
-        <h1>Sold vehicles</h1>
+        <h1>Recently sold at Momentum</h1>
         <?php if (SHOW_SOLD_PRICES): ?>
         <p>Every lot we have sold stays on the site with the price it fetched. Use it to see what the market is paying
            before you bid on something similar — or open the <a href="<?= url('price-guide.php') ?>">sold price
@@ -132,7 +132,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section-alt">
     <div class="container content-grid" style="align-items:center">
         <div>
-            <h2>Bought from us?</h2>
+            <h2>Did you buy from Momentum?</h2>
             <p>Tell the next buyer how it went. Reviews are checked by our team before they appear on the site, and you
                can keep it to a sentence if that is all you have time for.</p>
             <a class="btn btn-brand" href="<?= url('testimonials.php') ?>#write"><i class="fa-solid fa-star"></i> Write a review</a>

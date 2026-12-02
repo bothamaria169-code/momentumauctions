@@ -31,15 +31,15 @@ require __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><a href="<?= url('how-it-works.php') ?>">How to bid</a><span>Live &amp; online auctions</span></div>
         <span class="eyebrow"><i class="fa-solid fa-gavel"></i> Register &middot; Bid &middot; Win</span>
-        <h1>How live &amp; online auctions work</h1>
-        <p>One registration, two ways to bid — in the room or from anywhere.</p>
+        <h1>Live and online auctions at Momentum</h1>
+        <p>Register once, then bid on the auction floor in Randfontein or online from wherever you are.</p>
     </div>
 </section>
 
 <section class="section">
     <div class="container content-grid" style="align-items:start">
         <div>
-            <h2>One registration, two ways to bid</h2>
+            <h2>One bidder number, two auction rooms</h2>
             <p>Momentum Auctions holds live and online auctions every week. Online bidding gives you first pick of fresh stock,
                the flexibility to bid from anywhere and a lot that closes on a published schedule. Register once and you can bid
                online any week, or join us on the auction floor in Randfontein for the live sale.</p>
@@ -66,7 +66,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section-alt">
     <div class="container content-grid" style="align-items:start">
         <div>
-            <h2>Why online is the smarter way to bid</h2>
+            <h2>The advantages of bidding online</h2>
             <ul class="check-list">
                 <li><strong>Four times the opportunities.</strong> A new online auction every week against two live sales a month means far more chances to find and win the right vehicle.</li>
                 <li><strong>Fresh stock, every week.</strong> Online catalogues turn over weekly, so you always see the newest arrivals.</li>
@@ -96,7 +96,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container">
         <div class="section-head">
-            <div><h2>From registration to driveway in 5 steps</h2><p>Clear and documented at every stage.</p></div>
+            <div><h2>Five steps from account to keys</h2><p>Clear and documented at every stage.</p></div>
             <a class="view-all" href="<?= url('how-it-works.php') ?>">Bidding rules &amp; FAQ</a>
         </div>
         <ol class="step-list">
@@ -132,7 +132,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section-alt">
     <div class="container">
         <div class="section-head">
-            <div><h2>Understanding the online bidding platform</h2><p>Online bidders take part in the same auction as the floor, not a separate sale.</p></div>
+            <div><h2>Inside our online bidding system</h2><p>Online bidders take part in the same auction as the floor, not a separate sale.</p></div>
         </div>
         <p>Every bid placed online appears to the auctioneer and the floor in real time, and every floor bid appears to
            online bidders just as fast.</p>
@@ -175,7 +175,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container">
         <div class="section-head">
-            <div><h2>Auctions open now</h2><p>Browse a catalogue and pre-bid before the lots start closing.</p></div>
+            <div><h2>Open for bidding</h2><p>Browse a catalogue and pre-bid before the lots start closing.</p></div>
             <a class="view-all" href="<?= url('auctions.php') ?>">All auctions</a>
         </div>
         <div class="event-grid">
@@ -188,7 +188,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section-alt">
     <div class="container content-grid" style="align-items:start">
         <div>
-            <h2>Quick questions</h2>
+            <h2>Short answers</h2>
             <div class="faq-list">
                 <?php foreach ($faqs as $question => $answer): ?>
                     <details class="faq-item"><summary><?= e($question) ?></summary><div><?= e($answer) ?></div></details>

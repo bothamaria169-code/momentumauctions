@@ -18,7 +18,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Buying from outside South Africa</span></div>
-        <h1>Buy from South Africa, delivered to you</h1>
+        <h1>Cross-border buyers: South African auctions, delivered</h1>
         <p>Cars, bakkies, trucks, trailers and plant on auction in Randfontein, bought online from anywhere in the SADC.
            We deliver to your country at a cost we quote per vehicle.</p>
         <div class="mt-2" style="display:flex;gap:.6rem;flex-wrap:wrap">
@@ -31,7 +31,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container content-grid" style="align-items:start">
         <div>
-            <h2>How it works</h2>
+            <h2>Buying from outside South Africa</h2>
             <ol class="check-list">
                 <li><strong>Choose a vehicle.</strong> Every lot has photos, specifications, the opening bid and the closing time.
                     <a class="view-all" href="<?= url('inventory.php', ['group' => 'cars-bakkies']) ?>">Cars &amp; bakkies</a> ·
