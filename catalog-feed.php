@@ -36,7 +36,7 @@ foreach ($lots as $v) {
     $description = trim(($facts !== '' ? $facts . '. ' : '')
         . ($about !== '' ? $about . ' ' : '')
         . 'On auction at ' . SITE_NAME . ', closes ' . format_datetime($v['auction_ends_at'], 'j M Y H:i')
-        . '. Free delivery anywhere in South Africa; delivery to every SADC country.');
+        . '. Free delivery anywhere in South Africa.');
 
     fputcsv($out, [
         (string) ($v['stock_code'] ?: $v['id']),

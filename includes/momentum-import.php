@@ -223,7 +223,7 @@ foreach ($old->query('SELECT * FROM auctions ORDER BY id') as $a) {
         $buyNow > 0 ? $buyNow : null,
         ($a['allow_buy_now'] ?? 1) && ($a['auction_type'] ?? 'both') !== 'live' && $buyNow > 0 ? 1 : 0,
         (float) $a['start_price'],
-        $buyNow > 0 ? $buyNow : null,                    // reserve: the listed price, as for BidCo's own lots
+        $buyNow > 0 ? $buyNow : null,                    // reserve: the listed price
         $buyNow > 0 ? $buyNow : null,
         $a['start_time'] ?: null, $a['end_time'] ?: null,
         $status,

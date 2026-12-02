@@ -241,7 +241,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
         <div class="gallery" data-gallery="<?= e(json_encode($photos, JSON_UNESCAPED_SLASHES)) ?>">
             <div class="gallery-main">
                 <img src="<?= e($photos[0]['src']) ?>" alt="<?= e($title) ?>" width="1280" height="960">
-                <?php if ($state === 'sold'): ?><img class="sold-sticker sold-sticker-lg" src="<?= asset('img/sold-sticker.webp') ?>" alt="Sold" width="480" height="480"><?php endif; ?>
+                <?php if ($state === 'sold'): ?><img class="sold-sticker sold-sticker-lg" src="<?= asset('img/momentum-sold.svg') ?>" alt="Sold" width="480" height="480"><?php endif; ?>
                 <span class="badge <?= $badgeClass ?>" style="position:absolute;top:12px;left:12px"><i class="fa-solid <?= $badgeIcon ?>"></i> <?= e($badgeLabel) ?></span>
                 <?php if (count($photos) > 1): ?>
                     <button class="gallery-nav prev" type="button" aria-label="Previous photo"><i class="fa-solid fa-chevron-left"></i></button>

@@ -46,7 +46,7 @@ function career_academy_modules(): array
             ]],
         'buy_finance' => ['Cash Deal & in-house finance', 'fa-handshake', 2,
             '<p><strong>Cash Deal:</strong> a lot that has not taken a bid yet can be bought outright at its opening bid. The buyer presses Cash Deal and our team confirms it is still unbid. Once a lot has a bid, it can only be won on the auction.</p>'
-            . '<p><strong>In-house finance:</strong> we finance the vehicles on our auctions ourselves — <strong>no bank, no credit check, no ITC, no bureau inquiry</strong>. Deposits from R10 500 and terms up to 72 months. The buyer tells us what they can put down and pay a month, and we send a quote.</p>'
+            . '<p><strong>In-house finance:</strong> we finance the vehicles on our auctions ourselves — <strong>no bank, no credit check, no ITC, no bureau inquiry</strong>. Deposits from R10 000 and terms up to 96 months. The buyer tells us what they can put down and pay a month, and we send a quote.</p>'
             . '<p>This is a big selling point for buyers who were turned down by a bank. Explain it — but never promise approval; our finance team decides.</p>',
             [
                 ['When can a lot be bought with Cash Deal?', ['Any time', 'Only while it has no bids', 'Only after it closes'], 1, 'Cash Deal is only possible while the lot has taken no bids.'],

@@ -219,7 +219,7 @@ require APP_ROOT . '/includes/admin-header.php';
                 <p class="help">Emails our saved banking details to <?= e($detail['email'] ?: 'this client (no email on the enquiry)') ?>, with the fraud warning.</p>
                 <div class="form-grid">
                     <div class="field"><label>Payment reference</label><input class="input" name="reference" value="<?= e(payment_reference((string) $detail['name']) ?: 'ENQ-' . (int) $detail['id']) ?>"></div>
-                    <div class="field field-full"><label>Note (optional)</label><textarea class="textarea" name="note" rows="2" placeholder="e.g. Please pay the R10 500 registration deposit"></textarea></div>
+                    <div class="field field-full"><label>Note (optional)</label><textarea class="textarea" name="note" rows="2" placeholder="e.g. Please pay the R10 000 registration deposit"></textarea></div>
                 </div>
                 <button class="btn btn-dark mt-1" type="submit"<?= $detail['email'] ? '' : ' disabled' ?>><i class="fa-solid fa-paper-plane"></i> Email banking details</button>
             </form>

@@ -27,8 +27,8 @@ function company_email(): string
 (static function (): void {
     $env = static fn(string $k, string $d = ''): string => function_exists('env') ? env($k, $d) : ((string) (getenv($k) ?: $d));
     $fallbacks = [
-        'BIDDER_DEPOSIT'        => (float) $env('BIDDER_DEPOSIT', '10500'),
-        'BIDDER_DEPOSIT_HEAVY'  => (float) $env('BIDDER_DEPOSIT_HEAVY', '20000'),
+        'BIDDER_DEPOSIT'        => (float) $env('BIDDER_DEPOSIT', '10000'),
+        'BIDDER_DEPOSIT_HEAVY'  => (float) $env('BIDDER_DEPOSIT_HEAVY', '10000'),
         'COMPANY_EMAIL'         => $env('COMPANY_EMAIL', 'info@momentumauctions.co.za'),
         'MAIL_ENABLED'          => $env('MAIL_ENABLED', '1') === '1',
         'MAIL_FINANCE'          => $env('MAIL_FINANCE', ''),

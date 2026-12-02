@@ -9,7 +9,7 @@ $page = min(max(1, (int) input('page', '1')), $pages);
 $guides = articles_latest($perPage, ($page - 1) * $perPage);
 
 $page_title = 'Vehicle auction buying guides';
-$page_description = 'Practical guides to buying cars, bakkies, trucks, trailers and plant on auction in South Africa: inspections, finance, bidding and delivery across SADC.';
+$page_description = 'Practical guides to buying cars, bakkies, trucks, trailers and plant on auction in South Africa: inspections, finance, bidding and delivery.';
 $page_canonical = absolute_link(url('guides'));
 $active_nav = 'news';
 require __DIR__ . '/includes/header.php';

@@ -133,8 +133,8 @@ define('VIEWING_DAY_LABEL', VIEWING_DAY . 's, ' . VIEWING_HOURS . ', registered 
 define('REQUIRE_BIDDER_APPROVAL', env('REQUIRE_BIDDER_APPROVAL', '0') === '1');
 // A truck, a trailer or a plant machine is worth more and costs more to hold, so its
 // registration deposit is higher than a car's. registration_deposit() picks the right one.
-define('BIDDER_DEPOSIT', (float) env('BIDDER_DEPOSIT', '10500'));
-define('BIDDER_DEPOSIT_HEAVY', (float) env('BIDDER_DEPOSIT_HEAVY', '20000'));
+define('BIDDER_DEPOSIT', (float) env('BIDDER_DEPOSIT', '10000'));
+define('BIDDER_DEPOSIT_HEAVY', (float) env('BIDDER_DEPOSIT_HEAVY', '10000'));
 
 // ── Banking details ───────────────────────────────────────────
 // Shown only to a bidder whose request an admin has approved. Fill these in .env.
@@ -148,7 +148,7 @@ define('BANK_SWIFT', env('BANK_SWIFT', ''));
 // ── Finance calculator (estimates only — change these to match your lender) ──
 define('FINANCE_DEFAULT_RATE', (float) env('FINANCE_DEFAULT_RATE', '13'));   // annual interest rate, %
 define('FINANCE_DEFAULT_TERM', (int) env('FINANCE_DEFAULT_TERM', '60'));     // months
-define('FINANCE_MIN_DEPOSIT', (float) env('FINANCE_MIN_DEPOSIT', '10500'));  // in-house minimum, standard vehicles
+define('FINANCE_MIN_DEPOSIT', (float) env('FINANCE_MIN_DEPOSIT', '10000'));  // in-house minimum, standard vehicles
 
 // ── ImageKit (stored for later; photos are served from this server) ──
 define('IMAGEKIT_PUBLIC_KEY', env('IMAGEKIT_PUBLIC_KEY', ''));

@@ -23,7 +23,6 @@ foreach (['inventory.php' => ['daily', '0.9'], 'auctions.php' => ['daily', '0.9'
           'alerts.php' => ['monthly', '0.5'],
           'news.php' => ['daily', '0.6'], 'testimonials.php' => ['weekly', '0.5'],
           'how-it-works.php' => ['monthly', '0.6'], 'live-auction.php' => ['monthly', '0.6'],
-          'buy-from-south-africa.php' => ['monthly', '0.6'],
           'pre-auction.php' => ['monthly', '0.7'], 'in-house-finance.php' => ['monthly', '0.7'],
           'bidder-number.php' => ['monthly', '0.6'],
           'about.php' => ['monthly', '0.4'], 'careers.php' => ['weekly', '0.5'], 'contact.php' => ['monthly', '0.5'],

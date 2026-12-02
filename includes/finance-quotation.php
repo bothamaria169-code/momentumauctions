@@ -9,8 +9,8 @@
  * office prepare the deposit invoice (Admin → Enquiries → Draft an invoice), checked before it goes.
  *
  *   finance_inhouse_lots()          vehicles that can be financed right now
- *   finance_inhouse_min_deposit()   R10 500 standard, R50 000 trucks/trailers, R90 000 plant/farm
- *   finance_inhouse_terms()         6–48 months standard, 6–72 months heavy
+ *   finance_inhouse_min_deposit()   R10 000 standard, R50 000 trucks/trailers, R90 000 plant/farm
+ *   finance_inhouse_terms()         6–96 months (Momentum's terms)
  *   finance_inhouse_issue()         works it out and stores it on the application
  *   finance_quotation_pdf()         the PDF itself (FPDF, no server software needed)
  */
@@ -32,7 +32,7 @@ function finance_inhouse_class(array|string|null $vehicleOrCategory): string
 /** The smallest start-up deposit for this vehicle, as the in-house finance page states it. */
 function finance_inhouse_min_deposit(array|string|null $vehicleOrCategory = null): float
 {
-    $standard = defined('FINANCE_MIN_DEPOSIT') ? (float) FINANCE_MIN_DEPOSIT : 10500.0;
+    $standard = defined('FINANCE_MIN_DEPOSIT') ? (float) FINANCE_MIN_DEPOSIT : 10000.0;
     return match (finance_inhouse_class($vehicleOrCategory)) {
         'truck' => (float) (setting('finance_min_deposit_truck', '') ?: 50000),
         'plant' => (float) (setting('finance_min_deposit_plant', '') ?: 90000),
@@ -40,12 +40,10 @@ function finance_inhouse_min_deposit(array|string|null $vehicleOrCategory = null
     };
 }
 
-/** @return list<int> the terms offered: up to 48 months standard, up to 72 for trucks, machinery and plant. */
+/** @return list<int> the terms offered: Momentum finances from 6 to 96 months on every vehicle. */
 function finance_inhouse_terms(array|string|null $vehicleOrCategory = null): array
 {
-    return finance_inhouse_class($vehicleOrCategory) === 'standard'
-        ? [6, 12, 24, 36, 48]
-        : [6, 12, 24, 36, 48, 60, 72];
+    return [6, 12, 24, 36, 48, 60, 72, 84, 96];
 }
 
 /** How long a finance quotation holds, in days (and only while the vehicle has no bid). */

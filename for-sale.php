@@ -15,7 +15,7 @@ $second = strtolower(trim((string) input('place')));
 if ($typeSlug === '') {
     $page_title = 'Vehicles for sale on auction — by area and budget';
     $page_description = 'Cars, bakkies, trucks, trailers, heavy and farm equipment on auction at ' . SITE_NAME
-        . ' — for buyers on the West Rand, in Gauteng, all of South Africa and SADC. Browse by area or by budget.';
+        . ' — for buyers on the West Rand, in Gauteng and across South Africa. Browse by area or by budget.';
     $page_canonical = absolute_link(url('for-sale'));
     $active_nav = 'inventory';
     require __DIR__ . '/includes/header.php';
@@ -23,7 +23,7 @@ if ($typeSlug === '') {
 <section class="page-banner"><div class="container">
     <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>For sale</span></div>
     <h1>Vehicles for sale — by area and budget</h1>
-    <p>Everything stands in our auction warehouse in Randfontein. Bid online from anywhere; delivery is free in South Africa and quoted to SADC countries.</p>
+    <p>Everything stands in our auction warehouse in Randfontein. Bid online from anywhere; delivery is free anywhere in South Africa.</p>
 </div></section>
 <section class="section"><div class="container seo-hub">
     <?php foreach (SEO_TYPES as $type => [, $plural, , $budgets]): ?>
@@ -102,7 +102,7 @@ $lede = match (true) {
     $kind === 'near' => strtolower($plural) === 'vehicles' ? 'Vehicles on auction every week, a short drive from ' . $placeName . '. View them at our warehouse in Randfontein and bid from your phone.'
         : $plural . ' on auction every week, a short drive from ' . $placeName . '. View them at our warehouse in Randfontein every ' . VIEWING_DAY . ' and bid from your phone.',
     $kind === 'sa' => $plural . ' on auction every week for buyers in ' . $placeName . ' and ' . $place[2] . '. Bid online, and we deliver to ' . $placeName . ' for free.',
-    default => $plural . ' on auction every week at ' . SITE_NAME . ' — inspected, sold on timed online auctions, delivered free anywhere in South Africa and to SADC at a quoted cost.',
+    default => $plural . ' on auction every week at ' . SITE_NAME . ' — inspected, sold on timed online auctions, delivered free anywhere in South Africa.',
 };
 $faq = seo_faq($plural, $singular, $place);
 $canonical = seo_page_url($typeSlug, $place ? $second : null, $under);

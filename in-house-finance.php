@@ -4,6 +4,7 @@
  * with no credit, ITC or bureau checks. Stored as a "finance" enquiry.
  */
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/finance-check.php';
 
 $user = current_user();
 $lots = finance_inhouse_lots();
@@ -72,7 +73,7 @@ $fieldError = static fn(string $field): string => isset($errors[$field]) ? '<spa
 
 $steps = [
     ['Choose a vehicle and your deposit', 'Pick any vehicle that has no bids yet and enter the start-up deposit you can put down. Your personalised quotation is ready immediately and emailed to you as a PDF.'],
-    ['Choose your monthly payment', 'On your quotation, pick the term that suits you — 6 to 48 months for standard vehicles, up to 72 months for trucks, machinery and plant. We confirm the vehicle and send your deposit invoice.'],
+    ['Choose your monthly payment', 'On your quotation, pick the term that suits you — 6 to 96 months for every vehicle, up to 96 months for trucks, machinery and plant. We confirm the vehicle and send your deposit invoice.'],
     ['Submit your documents', 'Provide a copy of your SA ID, proof of residential address no older than three months, three months\' bank statements, and a recent payslip or proof of income.'],
     ['Pay your deposit', 'Your minimum deposit secures the asset in your name and activates your finance agreement with immediate effect — no credit checks, no ITC, no bureau inquiries. It is deducted from the total price, not an extra cost, and paying more than the minimum lowers your monthly instalment.'],
     ['Get your Buyer\'s Code and test drive', 'Once your deposit clears we send a six-digit Buyer\'s Code to your phone and book your test drive at our head office, ' . COMPANY_HEAD_OFFICE . ' — or we deliver it to you and you test drive it on delivery. Not at the auction warehouse — keep your code ready.'],
@@ -89,7 +90,7 @@ $faqs = [
 ];
 
 $page_title = 'In-house finance';
-$page_description = 'Momentum Auctions in-house vehicle finance: no credit checks, no ITC, no bureau inquiries. Deposits from R10 500, terms from 6 to 72 months, blacklisted and debt-review clients welcome.';
+$page_description = 'Momentum Auctions in-house vehicle finance: no credit checks, no ITC, no bureau inquiries. Deposits from R10 000, terms from 6 to 96 months, blacklisted and debt-review clients welcome.';
 $page_image = absolute_link(asset('img/band-quarry.jpg'));
 $active_nav = 'finance';
 require __DIR__ . '/includes/header.php';
@@ -98,9 +99,10 @@ require __DIR__ . '/includes/header.php';
 <section class="page-banner page-banner-image" style="background-image:url('<?= asset('img/band-quarry.jpg') ?>')">
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><a href="<?= url('finance.php') ?>">Finance</a><span>In-house finance</span></div>
-        <span class="eyebrow"><i class="fa-solid fa-handshake"></i> Finance from us, not a bank &middot; Your credit record is not checked</span>
+        <span class="eyebrow"><i class="fa-solid fa-handshake"></i> Finance from Momentum, not a bank &middot; Blacklisted or under debt review? You are welcome</span>
         <h1>Momentum in-house finance</h1>
-        <p>Finance your auction vehicle directly with Momentum Auctions. Approval rests on the vehicle and your deposit rather than your credit history.</p>
+        <p>Finance your auction vehicle directly with Momentum Auctions, from 6 to 96 months, at a fixed or linked rate. Check your score in two minutes, then apply.</p>
+        <div class="row mt-1"><a class="btn btn-accent" href="#qualify"><i class="fa-solid fa-gauge-high"></i> Do I qualify?</a> <a class="btn btn-outline-light" href="#apply">Apply now</a></div>
     </div>
 </section>
 
@@ -119,7 +121,122 @@ require __DIR__ . '/includes/header.php';
     </div>
 </div>
 
-<section class="section section-alt" id="apply">
+<section class="section" id="options">
+    <div class="container">
+        <div class="section-head"><div><h2>Finance your vehicle with Momentum</h2><p>There are a number of ways to finance your vehicle through <?= e(COMPANY_LEGAL_NAME) ?>. The option you choose depends on your financial goals and your lifestyle.</p></div></div>
+        <div class="mf-options">
+            <?php foreach ([
+                ['fa-file-contract', 'In-house finance agreement', 'The vehicle of your choice is financed by Momentum directly, over a negotiated period and at an agreed interest rate.'],
+                ['fa-coins', 'Deposit', 'Clients with a low credit score, blacklisted or under debt review are welcome. The deposit is negotiable on the price, make and model of the vehicle.'],
+                ['fa-calendar-days', 'Period', 'From 6 months to a maximum of 96 months, to suit your budget and needs.'],
+                ['fa-percent', 'Interest rate', 'Market-related rates apply. Choose between a fixed or a linked interest rate.'],
+                ['fa-id-card', 'Ownership', 'When the vehicle is paid up, Momentum Auctions hands you the documents. No need to visit the traffic department: we handle everything.'],
+                ['fa-briefcase', 'Tax benefits', 'For business use, SARS sets out travel allowances, tax rebates and tax benefits.'],
+                ['fa-flag-checkered', 'Settlement', 'Settle early whenever you choose, with no penalty on small and intermediate agreements.'],
+                ['fa-scale-unbalanced', 'Balloon payment', 'Lower monthly repayments, with a lump sum at the end. Up to 35% of the price, subject to year, make, model and term.'],
+            ] as [$icon, $head, $text]): ?>
+                <div class="mf-option"><i class="fa-solid <?= e($icon) ?>"></i><h3><?= e($head) ?></h3><p><?= e($text) ?></p></div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+
+<?php
+$fr = mom_fin_rules();
+$checkLots = finance_inhouse_lots();
+$chk = null;
+if (input('check') === '1') {
+    $chkVehicle = input('cv') !== '' ? find_vehicle(input('cv')) : null;
+    $chkPrice = $chkVehicle ? finance_inhouse_price($chkVehicle) : (float) preg_replace('/[^\d.]/', '', input('cprice'));
+    $chkDeposit = (float) preg_replace('/[^\d.]/', '', input('cdeposit'));
+    if ($chkPrice > 0) {
+        $chk = mom_fin_check($_GET, $chkPrice, $chkDeposit, $chkVehicle);
+    }
+}
+$cv = static fn(string $k, string $d = ''): string => e(input($k, $d));
+?>
+<section class="section section-alt" id="qualify">
+    <div class="container">
+        <div class="section-head"><div><h2>How approval works</h2><p>Every application is assessed for affordability and credit, as responsible lending requires, and scored out of 100 the same way every time. Your score decides the deposit you need.</p></div></div>
+        <div class="mf-weights">
+            <?php foreach ([['30', 'Affordability'], ['25', 'Credit profile'], ['20', 'Employment'], ['15', 'Deposit'], ['10', 'Stability']] as [$w, $l]): ?>
+                <div><b><?= $w ?></b><span><?= e($l) ?></span></div>
+            <?php endforeach; ?>
+        </div>
+        <div class="mf-grades">
+            <?php foreach ([
+                ['A', (int) $fr['score_a'] . ' – 100', 'Approved in principle', 'At the normal minimum deposit of ' . format_rand(finance_inhouse_min_deposit('car')) . '. Needs a credit score of ' . (int) $fr['min_credit'] . ' or more.'],
+                ['B', (int) $fr['score_b'] . ' – ' . ((int) $fr['score_a'] - 1), 'Start-up deposit', 'Approved with a start-up deposit from ' . (int) $fr['startup_b'] . '% of the price.'],
+                ['C', (int) $fr['score_c'] . ' – ' . ((int) $fr['score_b'] - 1), 'Start-up deposit', 'Approved with a start-up deposit from ' . (int) $fr['startup_c'] . '% of the price.'],
+                ['D', '0 – ' . ((int) $fr['score_c'] - 1), 'Larger start-up deposit', 'Approved with a start-up deposit from ' . (int) $fr['startup_d'] . '% of the price.'],
+            ] as [$g, $range, $head, $text]): ?>
+                <div class="mf-grade mf-grade-<?= strtolower($g) ?>"><b><?= $g ?></b><div><strong><?= e($head) ?></strong><small><?= e($range) ?> points · <?= e($text) ?></small></div></div>
+            <?php endforeach; ?>
+        </div>
+        <p class="help mt-1">Every grade must also be affordable: the instalment may be at most <?= (int) $fr['afford_pct'] ?>% of your take-home pay and must fit what is left after your expenses. If it does not, the start-up deposit is raised until it does.</p>
+
+        <div class="mf-check">
+            <form class="form-card" method="get" action="<?= url('in-house-finance.php') ?>#qualify">
+                <input type="hidden" name="check" value="1">
+                <h2 class="form-section-title"><i class="fa-solid fa-gauge-high"></i> Do I qualify? 2-minute pre-check</h2>
+                <p class="help">The same rules our finance team uses. Nothing is saved and there is no credit enquiry: it only uses your figures.</p>
+                <div class="form-grid">
+                    <div class="field field-full"><label for="cv">Vehicle</label>
+                        <select class="select" id="cv" name="cv"><option value="">Any vehicle: I will type a price</option>
+                            <?php foreach ($checkLots as $lot): ?><option value="<?= e($lot['slug']) ?>"<?= input('cv') === $lot['slug'] ? ' selected' : '' ?>><?= e(vehicle_title($lot)) ?> — <?= e(format_rand(finance_inhouse_price($lot))) ?></option><?php endforeach; ?>
+                        </select></div>
+                    <div class="field"><label for="cprice">Vehicle price (R)</label><input class="input" id="cprice" name="cprice" inputmode="numeric" value="<?= $cv('cprice') ?>"></div>
+                    <div class="field"><label for="cdeposit">Deposit you can pay (R)</label><input class="input" id="cdeposit" name="cdeposit" inputmode="numeric" value="<?= $cv('cdeposit', '10000') ?>"></div>
+                    <div class="field"><label for="net_income">Take-home pay (R / month)</label><input class="input" id="net_income" name="net_income" inputmode="numeric" value="<?= $cv('net_income') ?>" required></div>
+                    <div class="field"><label for="other_income">Other income (R / month)</label><input class="input" id="other_income" name="other_income" inputmode="numeric" value="<?= $cv('other_income', '0') ?>"></div>
+                    <div class="field"><label for="exp_housing">Rent or bond</label><input class="input" id="exp_housing" name="exp_housing" inputmode="numeric" value="<?= $cv('exp_housing', '0') ?>"></div>
+                    <div class="field"><label for="exp_living">Living costs</label><input class="input" id="exp_living" name="exp_living" inputmode="numeric" value="<?= $cv('exp_living', '0') ?>"></div>
+                    <div class="field"><label for="exp_debt">Loan and account repayments</label><input class="input" id="exp_debt" name="exp_debt" inputmode="numeric" value="<?= $cv('exp_debt', '0') ?>"></div>
+                    <div class="field"><label for="dependants">Dependants</label><input class="input" id="dependants" name="dependants" inputmode="numeric" value="<?= $cv('dependants', '0') ?>"></div>
+                    <div class="field"><label for="employment">Employment</label><select class="select" id="employment" name="employment"><?php foreach (MOM_EMPLOYMENT as $k => $l): ?><option value="<?= e($k) ?>"<?= input('employment') === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+                    <div class="field"><label for="months_employed">Months in this work</label><input class="input" id="months_employed" name="months_employed" inputmode="numeric" value="<?= $cv('months_employed', '12') ?>"></div>
+                    <div class="field"><label for="credit_band">Credit score</label><select class="select" id="credit_band" name="credit_band"><?php foreach (MOM_CREDIT_BANDS as $k => $b): ?><option value="<?= e($k) ?>"<?= input('credit_band', 'unknown') === $k ? ' selected' : '' ?>><?= e($b[0]) ?></option><?php endforeach; ?></select>
+                        <span class="help">Check yours free: <?php foreach (MOM_SCORE_CHECKS as $i => [$n, $u]): ?><?= $i ? ' · ' : '' ?><a href="<?= e($u) ?>" target="_blank" rel="noopener nofollow"><?= e($n) ?></a><?php endforeach; ?></span></div>
+                    <div class="field"><label for="residence">Where you live</label><select class="select" id="residence" name="residence"><?php foreach (MOM_RESIDENCE as $k => $l): ?><option value="<?= e($k) ?>"<?= input('residence') === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+                    <div class="field"><label for="years_address">Years at your address</label><input class="input" id="years_address" name="years_address" inputmode="decimal" value="<?= $cv('years_address', '2') ?>"></div>
+                    <div class="field"><label for="bank_years">Years with your bank</label><input class="input" id="bank_years" name="bank_years" inputmode="decimal" value="<?= $cv('bank_years', '2') ?>"></div>
+                    <div class="field field-full">
+                        <label class="check"><input type="checkbox" name="debt_review" value="1"<?= input('debt_review') ? ' checked' : '' ?>> <span>I am under debt review</span></label>
+                        <label class="check"><input type="checkbox" name="judgments" value="1"<?= input('judgments') ? ' checked' : '' ?>> <span>I have judgments or adverse listings</span></label>
+                    </div>
+                </div>
+                <button class="btn btn-brand btn-lg mt-1" type="submit"><i class="fa-solid fa-calculator"></i> Check my score</button>
+            </form>
+
+            <div class="mf-result<?= $chk ? ' is-' . strtolower($chk['grade']) : '' ?>">
+                <?php if (!$chk): ?>
+                    <i class="fa-solid fa-gauge-high mf-result-icon"></i>
+                    <h3>Your score appears here</h3>
+                    <p>Fill in your figures and press <strong>Check my score</strong>. You will see your grade, the deposit you would need and what your budget allows each month.</p>
+                <?php else: ?>
+                    <div class="mf-score"><b><?= (int) $chk['score'] ?></b><span>/ 100</span></div>
+                    <h3>Grade <?= e($chk['grade']) ?>: <?= e($chk['label']) ?></h3>
+                    <?php if ($chk['reasons']): ?>
+                        <ul><?php foreach ($chk['reasons'] as $why): ?><li><?= e($why) ?></li><?php endforeach; ?></ul>
+                        <p>Our finance team looks at every referred application personally. Send it anyway, or call us on <?= e(COMPANY_PHONE) ?>.</p>
+                    <?php else: ?>
+                        <ul class="spec-list">
+                            <li><span>Deposit you need</span><span><strong><?= e(format_rand((float) $chk['required_deposit'])) ?></strong></span></li>
+                            <li><span>Your budget allows</span><span><?= e(format_rand((float) $chk['max_instalment'])) ?> a month</span></li>
+                            <li><span>Instalment over <?= (int) $chk['longest'] ?> months</span><span>about <?= e(format_rand((float) $chk['monthly'])) ?></span></li>
+                        </ul>
+                    <?php endif; ?>
+                    <table class="mf-points"><?php foreach ($chk['points'] as [$label, $got, $of, $note]): ?>
+                        <tr><td><?= e($label) ?><small><?= e($note) ?></small></td><td><?= (int) $got ?> / <?= (int) $of ?></td></tr>
+                    <?php endforeach; ?></table>
+                    <a class="btn btn-accent btn-block" href="#apply"><i class="fa-solid fa-file-signature"></i> Apply with this deposit</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="apply">
     <div class="container content-grid" style="align-items:start">
         <form class="form-card" method="post" novalidate>
             <?= csrf_field() ?><?= honeypot_field() ?>
@@ -151,7 +268,7 @@ require __DIR__ . '/includes/header.php';
                 <div class="<?= $fieldClass('deposit') ?>"><label for="deposit">Start-up deposit (R)</label>
                     <input class="input" id="deposit" name="deposit" inputmode="decimal" required
                            value="<?= e(old('deposit', $vehicle ? (string) (int) finance_inhouse_min_deposit($vehicle) : '')) ?>" placeholder="<?= (int) FINANCE_MIN_DEPOSIT ?>"><?= $fieldError('deposit') ?>
-                    <span class="help" id="fin-deposit-help">Minimum R10 500 (cars &amp; bakkies), R50 000 (trucks), R90 000 (plant). You may put down more — it lowers your instalment.</span></div>
+                    <span class="help" id="fin-deposit-help">Minimum R10 000 (cars &amp; bakkies), R50 000 (trucks), R90 000 (plant). You may put down more — it lowers your instalment.</span></div>
                 <div class="<?= $fieldClass('name') ?>"><label for="name">Full name</label><input class="input" id="name" name="name" autocomplete="name" value="<?= e(old('name', $user ? trim($user['first_name'] . ' ' . $user['last_name']) : '')) ?>" required><?= $fieldError('name') ?></div>
                 <div class="<?= $fieldClass('phone') ?>"><label for="phone">Contact number</label><input class="input" id="phone" type="tel" name="phone" autocomplete="tel" value="<?= e(old('phone', (string) ($user['phone'] ?? ''))) ?>" required><?= $fieldError('phone') ?></div>
                 <div class="<?= $fieldClass('email') ?>"><label for="email">Email</label><input class="input" id="email" type="email" name="email" autocomplete="email" value="<?= e(old('email', $user['email'] ?? '')) ?>" required><?= $fieldError('email') ?></div>
@@ -220,148 +337,20 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<section class="section">
+<section class="section section-alt" id="balloon">
     <div class="container content-grid" style="align-items:start">
         <div>
-            <h2>Drive away without the bank</h2>
-            <p>In-house finance lets you buy your auction vehicle on your own terms. We do not run a credit,
-               ITC or bureau check of any kind. If a bank has turned you down, you are listed with a bureau or you are
-               under debt review, you can still apply.</p>
-            <p>A single minimum deposit secures your vehicle and activates your finance agreement on the spot. It is not an
-               extra cost — it is deducted from the total price, so it counts directly toward what you owe. From there you
-               choose a repayment term that suits your budget, sign your agreement, and drive away — the same day, if you
-               are ready.</p>
-            <div class="row mt-2">
-                <a class="btn btn-brand" href="#apply"><i class="fa-solid fa-arrow-up"></i> Back to the application form</a>
-                <a class="btn btn-outline" href="<?= url('finance.php') ?>">Bank finance instead</a>
-            </div>
-        </div>
-        <div class="guide-stats">
-            <div class="guide-stat"><strong>From R10 500</strong><span>Deposit, deducted from the price — varies by asset</span></div>
-            <div class="guide-stat"><strong>0</strong><span>Credit, ITC or bureau checks run</span></div>
-            <div class="guide-stat"><strong>6&ndash;72</strong><span>Months to choose a repayment term over</span></div>
-        </div>
-    </div>
-</section>
-
-<section class="section section-alt">
-    <div class="container content-grid" style="align-items:start">
-        <div>
-            <h2>Why buyers choose in-house finance</h2>
+            <h2>At the end of a balloon agreement</h2>
+            <p>The balloon payment option offers reduced monthly repayments, with a lump sum (the balloon) at the end of the agreement. The maximum balloon is 35%, subject to year, make, model and finance period. Terms and conditions apply.</p>
             <ul class="check-list">
-                <li><strong>Your credit record is not checked.</strong> No ITC, no bureau inquiries — your credit history plays no part in the decision.</li>
-                <li><strong>A bureau listing or debt review does not count against you.</strong> Nor does having no credit record at all.</li>
-                <li><strong>One deposit, agreement signed the same visit.</strong> Your minimum deposit secures the asset immediately, and it is deducted from the price.</li>
-                <li><strong>Flexible terms.</strong> 6, 12, 24, 36 or 48 months on standard vehicles, or up to 72 months on trucks, machinery and plant.</li>
-                <li><strong>Pay more, owe less.</strong> Any amount above your minimum deposit reduces your monthly instalment.</li>
+                <li><strong>Refinance:</strong> apply to refinance the balloon amount over a further period.</li>
+                <li><strong>Sell:</strong> sell the vehicle and settle the balloon from the proceeds.</li>
+                <li><strong>Pay:</strong> pay the full balloon and take ownership of the vehicle.</li>
             </ul>
         </div>
-        <div class="panel">
-            <div class="panel-head">In-house finance vs. bank finance</div>
-            <div class="panel-body table-wrap">
-                <table class="table">
-                    <thead><tr><th></th><th>Bank finance</th><th>Momentum in-house</th></tr></thead>
-                    <tbody>
-                        <tr><td>Credit check</td><td>Required</td><td>None</td></tr>
-                        <tr><td>ITC / bureau check</td><td>Required</td><td>None</td></tr>
-                        <tr><td>Blacklisted or debt review</td><td>Usually declined</td><td>Welcome</td></tr>
-                        <tr><td>Deposit</td><td>Varies by lender</td><td>From R10 500, by asset</td></tr>
-                        <tr><td>Repayment term</td><td>Set by the bank</td><td>Your choice, up to 72 months</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="section">
-    <div class="container">
-        <div class="section-head">
-            <div><h2>From enquiry to driveway in 4 steps</h2><p>Clear and documented at every stage.</p></div>
-        </div>
-        <ol class="step-list">
-            <?php foreach ($steps as $i => [$title, $body]): ?>
-                <li>
-                    <span class="step-num"><?= $i + 1 ?></span>
-                    <div><h3><?= e($title) ?></h3><p><?= e($body) ?></p></div>
-                </li>
-            <?php endforeach; ?>
-        </ol>
-
-        <div class="callout callout-warn mt-3">
-            <div class="callout-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
-            <div>
-                <h3>Eligibility — no bids yet</h3>
-                <p>Just like Cash Deal purchase, in-house finance only applies to vehicles that have not received a bid.
-                   If a lot has no bids at all you can apply at any time. The moment a lot receives its first bid it moves
-                   fully into competitive auction and can no longer be financed this way.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="section section-alt">
-    <div class="container">
-        <div class="section-head">
-            <div><h2>Understanding your deposit</h2><p>Your deposit counts toward the vehicle&rsquo;s price and is what activates the agreement.</p></div>
-        </div>
-        <div class="content-grid" style="align-items:start">
-            <div class="panel">
-                <div class="panel-head">Minimum deposit by asset</div>
-                <div class="panel-body">
-                    <ul class="spec-list">
-                        <li><span>Standard vehicles (cars, bakkies)</span><span>R10 500</span></li>
-                        <li><span>Trucks</span><span>R50 000</span></li>
-                        <li><span>Machinery &amp; plant</span><span>R90 000</span></li>
-                    </ul>
-                    <p class="help mt-1 mb-0">These are minimums. Pay more on any asset to reduce your monthly instalment —
-                       every deposit is deducted from the total price and is never an added cost.</p>
-                </div>
-            </div>
-            <div class="panel">
-                <div class="panel-head">Repayment terms</div>
-                <div class="panel-body">
-                    <ul class="spec-list">
-                        <li><span>Standard vehicles</span><span>6, 12, 24, 36 or 48 months</span></li>
-                        <li><span>Trucks, machinery &amp; plant</span><span>Up to 72 months</span></li>
-                        <li><span>Approval basis</span><span>No credit, ITC or bureau checks</span></li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="content-grid mt-3" style="align-items:start">
-            <div class="panel">
-                <div class="panel-head">Worked example</div>
-                <div class="panel-body">
-                    <ul class="spec-list">
-                        <li><span>Vehicle</span><span>2021 Suzuki Ertiga 1.5 GA</span></li>
-                        <li><span>Total purchase price</span><span>R66 000</span></li>
-                        <li><span>Minimum deposit</span><span>R10 500</span></li>
-                        <li><span>Amount financed</span><span>R55 500, over your chosen term</span></li>
-                    </ul>
-                    <p class="help mt-1 mb-0">Illustrative example only. Your instalment depends on the vehicle price, the
-                       deposit paid and the term selected, and is confirmed on your personalised quote.</p>
-                </div>
-            </div>
-            <div class="panel">
-                <div class="panel-head">Documents required</div>
-                <div class="panel-body">
-                    <ul class="check-list mb-0">
-                        <li>Copy of your valid South African ID document</li>
-                        <li>Proof of residential address, not older than three months</li>
-                        <li>Three months&rsquo; bank statements</li>
-                        <li>A recent payslip or proof of income</li>
-                    </ul>
-                    <p class="help mt-1 mb-0">Upload these securely on your finance page once you have chosen your plan — the link is in your quotation email.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="info-cards mt-3">
-            <div class="info-card"><i class="fa-solid fa-bolt"></i><div><h3>A quick answer</h3><p>No waiting on a credit bureau. Our finance team looks at the vehicle and your deposit, and comes back to you.</p></div></div>
-            <div class="info-card"><i class="fa-solid fa-file-contract"></i><div><h3>A fixed agreement</h3><p>Your deposit, term and instalment are set out in writing before you sign.</p></div></div>
-            <div class="info-card"><i class="fa-solid fa-key"></i><div><h3>A vehicle that is already yours</h3><p>Once your deposit clears and your agreement is signed, the vehicle is registered in your name.</p></div></div>
+        <div class="mf-rates">
+            <div><h3><i class="fa-solid fa-chart-line"></i> Linked-rate option</h3><p>Your rate moves with market conditions: repayments rise when rates rise, and you benefit from lower repayments when rates fall.</p></div>
+            <div><h3><i class="fa-solid fa-lock"></i> Fixed-rate option</h3><p>Peace of mind: your rate stays the same for the whole agreement, so repayments never change and budgeting is easy.</p></div>
         </div>
     </div>
 </section>
@@ -405,55 +394,5 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<section class="section" id="afford">
-    <div class="container content-grid" style="align-items:start">
-        <div>
-            <h2>What can I comfortably afford?</h2>
-            <p>A quick guide before you apply. Put in what you take home and what goes out each month, and we show an
-               instalment that leaves you room to breathe, and the vehicle price it can cover.</p>
-            <p class="help mb-0">Nothing is saved or sent, and nothing is checked. It is a guide only: your quotation confirms the figures,
-               and every application is subject to approval.</p>
-        </div>
-        <form class="panel" data-afford onsubmit="return false">
-            <div class="panel-head">Affordability guide</div>
-            <div class="panel-body">
-                <div class="form-grid">
-                    <div class="field"><label for="af-pay">Take-home pay (per month)</label><input class="input" id="af-pay" type="number" min="0" step="100" inputmode="numeric" placeholder="e.g. 18000"></div>
-                    <div class="field"><label for="af-out">Monthly expenses <span class="help">(rent, food, transport, accounts)</span></label><input class="input" id="af-out" type="number" min="0" step="100" inputmode="numeric" placeholder="e.g. 9000"></div>
-                    <div class="field"><label for="af-dep">Deposit you can put down</label><input class="input" id="af-dep" type="number" min="0" step="500" inputmode="numeric" value="<?= (int) FINANCE_MIN_DEPOSIT ?>"></div>
-                    <div class="field"><label for="af-term">Term</label><select class="select" id="af-term"><?php foreach (finance_inhouse_terms('car') as $t): ?><option value="<?= $t ?>"<?= $t === 36 ? ' selected' : '' ?>><?= $t ?> months</option><?php endforeach; ?></select></div>
-                </div>
-                <div class="afford-out" data-afford-out hidden>
-                    <div><span>A comfortable instalment</span><strong data-af-inst>—</strong></div>
-                    <div><span>Vehicle price it can cover</span><strong data-af-price>—</strong></div>
-                    <p class="help mb-0" data-af-note></p>
-                </div>
-            </div>
-        </form>
-    </div>
-</section>
-<script>
-(function () {
-    // Instalment at most 30% of take-home pay, and never more than what is left after expenses.
-    // Price covered = deposit + what that instalment repays over the term at our usual rate.
-    var box = document.querySelector('[data-afford]'); if (!box) return;
-    var rate = <?= json_encode(finance_inhouse_rate()) ?> / 100 / 12, minDep = <?= (int) FINANCE_MIN_DEPOSIT ?>;
-    var rand = function (v) { return 'R' + Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
-    var num = function (id) { return Math.max(0, parseFloat(document.getElementById(id).value) || 0); };
-    var run = function () {
-        var pay = num('af-pay'), out = num('af-out'), dep = num('af-dep'), n = parseInt(document.getElementById('af-term').value, 10);
-        var res = box.querySelector('[data-afford-out]'), note = box.querySelector('[data-af-note]');
-        if (!pay) { res.hidden = true; return; }
-        res.hidden = false;
-        var inst = Math.max(0, Math.min(pay * 0.30, pay - out));
-        var financed = rate > 0 ? inst * (1 - Math.pow(1 + rate, -n)) / rate : inst * n;
-        box.querySelector('[data-af-inst]').textContent = inst > 0 ? rand(inst) + ' a month' : 'R0';
-        box.querySelector('[data-af-price]').textContent = inst > 0 ? 'up to about ' + rand(dep + financed) : '—';
-        note.textContent = inst <= 0 ? 'Your expenses use up your take-home pay, so a monthly instalment would be a strain. A bigger deposit, or buying for cash at auction, may suit you better.'
-            : (dep < minDep ? 'Our minimum deposit is ' + rand(minDep) + '. ' : '') + 'Based on our usual rate. A bigger deposit or a longer term covers a dearer vehicle.';
-    };
-    box.addEventListener('input', run); box.addEventListener('change', run);
-})();
-</script>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

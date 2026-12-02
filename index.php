@@ -23,7 +23,7 @@ $stats = site_stats();
 $showCounters = (int) $stats['sold'] >= 100 && (int) $stats['open_lots'] >= 10;
 $options = filter_options();
 
-$page_description = 'Online vehicle auctions for cars, bakkies, trucks, trailers, farm and heavy equipment, with free delivery in South Africa and delivery to Namibia, Botswana, Zimbabwe, Zambia, Mozambique and all of SADC. Bid online from anywhere.';
+$page_description = 'Momentum Auctions (Pty) Ltd: weekly live and online vehicle auctions since 2010. Quality vehicles released by financial institutions, Pre-Auction Cash Deals and in-house finance. Free delivery in South Africa.';
 $page_image = absolute_link(asset('img/hero-trucks-dark.jpg'));
 $page_schema = [organization_schema()];
 $active_nav = 'home';
@@ -192,12 +192,12 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
             <a class="buy-option" href="<?= url('in-house-finance.php') ?>">
                 <i class="fa-solid fa-handshake"></i>
                 <h3>In-house finance</h3>
-                <p>Momentum finances its own auction vehicles. We look at the vehicle and your deposit rather than your credit record. Deposits start at R10 500 and terms run to 72 months.</p>
+                <p>Momentum finances its own auction vehicles. We look at the vehicle and your deposit rather than your credit record. Deposits start at R10 000 and terms run to 96 months.</p>
                 <span class="view-all">About our finance</span>
             </a>
         </div>
         <div class="steps mt-3">
-            <div class="step"><div class="step-icon"><i class="fa-solid fa-user-plus"></i></div><h3>Open an account</h3><p>Sign up online in a minute. A refundable deposit of R10 500 activates your bidder number.</p></div>
+            <div class="step"><div class="step-icon"><i class="fa-solid fa-user-plus"></i></div><h3>Open an account</h3><p>Sign up online in a minute. A refundable deposit of R10 000 activates your bidder number.</p></div>
             <div class="step"><div class="step-icon"><i class="fa-solid fa-car-side"></i></div><h3>View the vehicle</h3><p>Go through the photos and specifications, then see it in person on a <?= e(VIEWING_DAY) ?> viewing day.</p></div>
             <div class="step"><div class="step-icon"><i class="fa-solid fa-gavel"></i></div><h3>Place your bids</h3><p>Bid from your phone or computer. A bid in the final two minutes adds two minutes, so every bidder can respond.</p></div>
             <div class="step"><div class="step-icon"><i class="fa-solid fa-key"></i></div><h3>Pay and collect</h3><p>Pay the balance, sign for your documents and drive off, or let us deliver free anywhere in South Africa.</p></div>

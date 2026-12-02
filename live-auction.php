@@ -21,7 +21,7 @@ $faqs = [
 ];
 
 $page_title = 'Live & online auctions';
-$page_description = 'How Momentum Auctions live and online auctions work: one registration, one bidder number, a refundable R10 500 registration deposit, weekly online sales and live floor auctions every week in Randfontein.';
+$page_description = 'How Momentum Auctions live and online auctions work: one registration, one bidder number, a refundable R10 000 registration deposit, weekly online sales and live floor auctions every week in Randfontein.';
 $page_image = absolute_link(asset('img/hero-trucks-dark.jpg'));
 $active_nav = 'how';
 require __DIR__ . '/includes/header.php';
@@ -58,7 +58,7 @@ require __DIR__ . '/includes/header.php';
         <div class="guide-stats">
             <div class="guide-stat"><strong>Weekly</strong><span>Online auctions — new stock every week</span></div>
             <div class="guide-stat"><strong>Every week</strong><span>Live floor auctions in Randfontein</span></div>
-            <div class="guide-stat"><strong>R10 500</strong><span>Minimum registration deposit, either way</span></div>
+            <div class="guide-stat"><strong>R10 000</strong><span>Minimum registration deposit, either way</span></div>
         </div>
     </div>
 </section>
@@ -112,7 +112,7 @@ require __DIR__ . '/includes/header.php';
             <div class="callout-icon"><i class="fa-solid fa-wallet"></i></div>
             <div>
                 <h3>Your registration deposit</h3>
-                <p>A minimum of R10 500 is required to register as a bidder, whether you bid from the floor or online. It is
+                <p>A minimum of R10 000 is required to register as a bidder, whether you bid from the floor or online. It is
                    refunded in full if you do not win a lot at that auction. If you win and do not complete payment, the
                    deposit may be forfeited.</p>
             </div>

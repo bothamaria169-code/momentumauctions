@@ -31,6 +31,7 @@ $admin_sections = [
     ]],
     'Stock' => ['fa-truck', [
         'vehicles'   => ['Vehicles & lots', 'fa-truck', 'admin/vehicles.php', (int) $admin_counts['awaiting']],
+        'quickedit'  => ['Quick edit (bulk)', 'fa-table-list', 'admin/quick-edit.php', 0],
         'assist'     => ['Add stock', 'fa-camera', 'admin/stock-assist.php', 0],
         'pricecheck' => ['Approve new stock', 'fa-user-check', 'admin/price-check.php', price_check_pending_count()],
         'dealers'    => ['Dealer stock', 'fa-store', 'admin/dealers.php', function_exists('dealer_new_waiting') ? dealer_new_waiting() : 0],
@@ -67,6 +68,7 @@ $admin_sections = [
         'referrals'     => ['Bring a buyer', 'fa-user-plus', 'admin/referrals.php', function_exists('referrals_due') ? referrals_due() : 0],
     ]],
     'Marketing & website' => ['fa-bullhorn', [
+        'traffic'       => ['Traffic', 'fa-chart-column', 'admin/traffic.php', 0],
         'social'        => ['Social media', 'fa-share-nodes', 'admin/social.php', 0],
         'promos'        => ['Promo pictures', 'fa-images', 'admin/social-promos.php', 0],
         'newsletter'    => ['Newsletter', 'fa-paper-plane', 'admin/newsletter.php', 0],

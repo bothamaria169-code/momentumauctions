@@ -101,7 +101,7 @@ require __DIR__ . '/includes/header.php';
             <a class="buy-option" href="<?= url('in-house-finance.php') ?>">
                 <i class="fa-solid fa-handshake"></i>
                 <h3>In-house finance</h3>
-                <p>No credit checks, no ITC, no bureau inquiries. Deposits from R10 500, terms up to 72 months.</p>
+                <p>No credit checks, no ITC, no bureau inquiries. Deposits from R10 000, terms up to 96 months.</p>
                 <span class="view-all">How in-house finance works</span>
             </a>
         </div>

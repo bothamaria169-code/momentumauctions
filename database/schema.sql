@@ -707,3 +707,20 @@ CREATE TABLE IF NOT EXISTS viewing_bookings (
     KEY idx_viewing_date (visit_date, status),
     KEY idx_viewing_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Visits to the public pages (Admin → Traffic). No names and no IP addresses are stored:
+-- `visitor` is a one-way daily fingerprint, so the same person counts once a day.
+CREATE TABLE IF NOT EXISTS page_views (
+    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    viewed_on   DATE         NOT NULL,
+    viewed_at   DATETIME     NOT NULL,
+    path        VARCHAR(190) NOT NULL,
+    vehicle_id  INT UNSIGNED NULL,
+    source      VARCHAR(40)  NOT NULL DEFAULT 'direct' COMMENT 'google, facebook, instagram, tiktok, whatsapp, other site, direct, or a utm_source',
+    ref_host    VARCHAR(120) NULL,
+    device      VARCHAR(10)  NOT NULL DEFAULT 'desktop',
+    visitor     CHAR(16)     NOT NULL,
+    KEY idx_views_day (viewed_on),
+    KEY idx_views_path (path),
+    KEY idx_views_vehicle (vehicle_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

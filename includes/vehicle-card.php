@@ -30,7 +30,7 @@ $card_title = vehicle_title($v);
         <?php if ($v['lot_number']): ?><span class="vc-lot">Lot <?= (int) $v['lot_number'] ?></span><?php endif; ?>
         <span class="vc-photos"><i class="fa-solid fa-camera"></i> <?= (int) $v['image_count'] ?></span>
         <?= report_seal(dekra_status($v)) ?>
-        <?php if ($card_state === 'sold'): ?><img class="sold-sticker" src="<?= asset('img/sold-sticker.webp') ?>" alt="Sold" width="480" height="480"><?php endif; ?>
+        <?php if ($card_state === 'sold'): ?><img class="sold-sticker" src="<?= asset('img/momentum-sold.svg') ?>" alt="Sold" width="480" height="480"><?php endif; ?>
     </a>
     <div class="vc-icons">
         <span class="vc-chip" title="Bids placed"><i class="fa-solid fa-gavel"></i> <span data-bid-count><?= (int) $v['bid_count'] ?></span></span>

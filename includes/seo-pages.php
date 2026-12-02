@@ -48,14 +48,6 @@ const SEO_PLACES = [
     'cape-town'     => ['Cape Town', 'sa', 'Western Cape'],
     'gqeberha'      => ['Gqeberha (Port Elizabeth)', 'sa', 'Eastern Cape'],
     'kimberley'     => ['Kimberley', 'sa', 'Northern Cape'],
-    'botswana'      => ['Botswana', 'sadc', 'SADC'],
-    'zimbabwe'      => ['Zimbabwe', 'sadc', 'SADC'],
-    'namibia'       => ['Namibia', 'sadc', 'SADC'],
-    'mozambique'    => ['Mozambique', 'sadc', 'SADC'],
-    'zambia'        => ['Zambia', 'sadc', 'SADC'],
-    'lesotho'       => ['Lesotho', 'sadc', 'SADC'],
-    'eswatini'      => ['Eswatini', 'sadc', 'SADC'],
-    'malawi'        => ['Malawi', 'sadc', 'SADC'],
 ];
 
 function seo_page_url(string $type, ?string $place = null, ?int $under = null): string

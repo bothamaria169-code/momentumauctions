@@ -87,7 +87,7 @@ require __DIR__ . '/includes/header.php';
 
         <h2 id="finance">8. In-house finance</h2>
         <p>Lots that have not received a bid can also be bought on our in-house finance, with no credit or ITC checks. The deposit, repayment
-           term (6 to 48 months for standard vehicles, up to 72 months for trucks, machinery and plant) and instalments are set out in a separate
+           term (6 to 96 months for every vehicle, up to 96 months for trucks, machinery and plant) and instalments are set out in a separate
            written finance agreement. Where that agreement differs from these terms, the finance agreement applies.</p>
 
         <h2 id="fees">9. Fees and your invoice</h2>

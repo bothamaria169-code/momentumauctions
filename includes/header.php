@@ -7,6 +7,8 @@
  *   $page_canonical (the address this page should be indexed under)
  */
 close_expired_auctions();
+require_once APP_ROOT . '/includes/traffic.php';
+traffic_log(basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'vehicle.php' && isset($v) && is_array($v) ? $v : null);   // Admin → Traffic
 autopilot_run();          // the next weekly auction opens as soon as this one closes (at most once a minute)
 buyer_messages_maybe();   // closing reminders and review requests, if the cron has not sent them
 

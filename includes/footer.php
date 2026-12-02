@@ -5,7 +5,7 @@
     <div class="container footer-main">
         <div class="footer-brand">
             <img src="<?= asset('img/momentum-logo-white.png') ?>" alt="<?= e(SITE_NAME) ?>" width="165" height="58" loading="lazy">
-            <p><?= e(COMPANY_LEGAL_NAME) ?> has auctioned vehicles, trucks and equipment since <?= COMPANY_FOUNDED ?>, with excellence, honesty and integrity. Every vehicle is released to us by a financial institution from a liquidation, insolvency or repossession; we do not buy or keep stock of our own, so only what is advertised is available. Register once, bid from anywhere, view the vehicles on a <?= e(VIEWING_DAY) ?> and collect at our auction warehouse in Randfontein. Free delivery anywhere in South Africa, and we deliver to every other SADC country at a cost we quote per vehicle — Namibia, Botswana, Zimbabwe, Zambia, Mozambique, Malawi, Eswatini, Lesotho, Angola, Tanzania, the DRC, Madagascar, Mauritius, the Seychelles and Comoros.</p>
+            <p>South Africa's leading vehicle auction house since <?= COMPANY_FOUNDED ?>. Quality, transparency, and excellence in every transaction.</p>
             <div class="footer-buttons">
                 <a class="btn btn-outline-light btn-sm" href="<?= url('contact.php') ?>">Contact</a>
                 <a class="btn btn-outline-accent btn-sm" href="<?= url('how-it-works.php') ?>">How to bid</a>
@@ -36,7 +36,6 @@
             <h4>Company</h4>
             <ul class="footer-links">
                 <li><a href="<?= url('in-house-finance.php') ?>">In-house finance</a></li>
-                <li><a href="<?= url('buy-from-south-africa.php') ?>">Buying from outside SA</a></li>
                 <li><a href="<?= url('bidder-number.php') ?>">Get a bidder number</a></li>
                 <?php if (referrals_on()): ?><li><a href="<?= url('refer.php') ?>">Bring a buyer, earn <?= e(referral_reward()) ?></a></li><?php endif; ?>
                 <li><a href="<?= url('live-auction.php') ?>">Live &amp; online auctions</a></li>

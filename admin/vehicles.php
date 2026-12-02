@@ -546,7 +546,7 @@ if ($vehicles) {
                     <?php else: ?>
                         <a href="<?= e($editUrl) ?>"><img src="<?= e(media($v['cover'])) ?>" alt="" loading="lazy"></a>
                     <?php endif; ?>
-                    <?php if ($v['status'] === 'sold'): ?><img class="sold-sticker" src="<?= asset('img/sold-sticker.webp') ?>" alt="Sold" width="480" height="480"><?php endif; ?>
+                    <?php if ($v['status'] === 'sold'): ?><img class="sold-sticker" src="<?= asset('img/momentum-sold.svg') ?>" alt="Sold" width="480" height="480"><?php endif; ?>
                     <label class="approve-tick"><input type="checkbox" name="ids[]" value="<?= (int) $v['id'] ?>" data-tick> <span>Tick</span></label>
                     <span class="status-tag <?= $stateTag($state) ?>"><?= e($state === 'ended' ? 'below reserve' : str_replace('_', ' ', $state)) ?></span>
                     <?php if ($v['featured']): ?><i class="fa-solid fa-fire admin-vcard-star" title="On the homepage Hot list"></i><?php endif; ?>

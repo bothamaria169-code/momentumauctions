@@ -60,7 +60,7 @@ const ARTICLE_TOPICS = [
 /** Momentum's real terms: the only facts about the business a guide may state. */
 const ARTICLE_FACTS = <<<'TXT'
 - Momentum Auctions runs timed online auctions for cars, bakkies, trucks, trailers and plant from its auction warehouse in Randfontein (1 Leyland Road, Aureus, Randfontein). Head office: 53 Sterling Road, Samrand Business Park, Centurion. Founded in 2010 as Momentum Auctions (Pty) Ltd. Vehicles come from financial institutions: liquidated, insolvent and repossessed estates.
-- Anyone can browse and register free. A refundable registration deposit (R10 500, or R20 000 for trucks, trailers and plant) activates a bidder number; without it a bid cannot take the vehicle home.
+- Anyone can browse and register free. A refundable registration deposit (R10 000) activates a bidder number; without it a bid cannot take the vehicle home.
 - Lots close one after another; a bid in the last two minutes extends that lot by two minutes (anti-sniping).
 - A lot with no bids yet can be bought outright before the auction at its opening bid (Cash Deal). The option ends at the first bid.
 - Viewing at the auction warehouse every Wednesday, for registered bidders only (bring your bidder number). Cash Deal and in-house finance buyers test drive at the head office in Centurion once they have their six-digit Buyer's Code, not at the auction warehouse.

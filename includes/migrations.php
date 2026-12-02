@@ -601,6 +601,7 @@ function migrations(): array
                 COMMENT 'When the autopilot handled this auction closing' AFTER is_featured");
             return true;
         },
+        'page_views table — Admin → Traffic' => static fn(PDO $pdo): bool => migration_create($pdo, 'page_views'),
     ];
 }
 
