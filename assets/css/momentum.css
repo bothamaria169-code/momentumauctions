@@ -26,30 +26,34 @@ img { height: auto; }
 .btn { border-radius: 999px; font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; }
 .btn-lg { padding: .95rem 1.9rem; }
 
-/* ── Announcement bar & header: navy, white links, red underline ── */
-.announce-bar { background: #c8102e; color: #fff; }
-.announce-track span::before { color: #fff; }
-.site-header { background: var(--mom-gradient); border-bottom: 3px solid var(--accent); box-shadow: 0 6px 20px rgba(5, 5, 58, .25); }
-.site-header .brand { background: #fff; border-radius: 12px; padding: .3rem .6rem; }
-.site-header .brand img { height: 46px; }
-.main-nav a { color: #fff; font-family: var(--font-display); font-weight: 600; font-size: .88rem; text-transform: uppercase; letter-spacing: .04em; }
-.main-nav a:hover, .main-nav a.active { color: #fff; border-color: var(--accent); }
-.header-help small { color: #c9cbe8; }
-.header-help strong { color: #fff; }
-.header-help { border-left-color: rgba(255, 255, 255, .2); }
-.nav-toggle { color: #fff; }
-.user-chip { background: rgba(255, 255, 255, .14); color: #fff; }
-.site-header .btn-outline { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
+/* ── Announcement bar & header: white, navy links, a red underline ── */
+.announce-bar { background: var(--brand-deep); color: #e7e7f1; }
+.site-header { background: #fff; border-top: 4px solid var(--accent); border-bottom: 1px solid #e3e5f1; box-shadow: 0 4px 18px rgba(13, 18, 112, .08); }
+.site-header .brand img { height: 52px; }
+.main-nav a { color: var(--brand-deep); font-family: var(--font-display); font-weight: 600; font-size: .86rem; text-transform: uppercase; letter-spacing: .04em; border-bottom-width: 3px; }
+.main-nav a:hover, .main-nav a.active { color: var(--accent); border-color: var(--accent); }
+.site-header .btn-outline { background: transparent; color: var(--brand-deep); border-color: var(--brand-deep); }
+.site-header .btn-outline:hover { background: var(--brand-deep); color: #fff; }
 .site-header .btn-brand { background: var(--accent); border-color: var(--accent); color: #fff; }
 .site-header .btn-brand:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
-.site-header .btn-outline:hover { background: #fff; color: var(--brand-deep); }
 @media (max-width: 1260px) {
-    .site-header.open .main-nav a { border-bottom-color: rgba(255, 255, 255, .14); }
     .site-header.open .main-nav a.active { border-left-color: var(--accent); }
 }
 
 /* ── Hero: centred headline, the search as one bar underneath ── */
-.hero::before { background: linear-gradient(180deg, rgba(5, 5, 58, .88) 0%, rgba(13, 18, 112, .78) 55%, rgba(5, 5, 58, .92) 100%) !important; }
+/* A light hero: white over the photo, navy words, red highlight. */
+.hero { color: var(--brand-deep); }
+.hero::before { background: linear-gradient(180deg, rgba(255, 255, 255, .95) 0%, rgba(244, 245, 251, .9) 60%, rgba(233, 234, 246, .96) 100%) !important; }
+.hero h1 { color: var(--brand-deep); }
+.hero .eyebrow { color: var(--accent); }
+.hero-lead { color: #3a3d63; }
+.hero .btn-outline-light { color: var(--brand-deep); border-color: var(--brand-deep); background: transparent; }
+.hero .btn-outline-light:hover { background: var(--brand-deep); color: #fff; }
+.hero-stats { background: #e3e5f1; border-color: #e3e5f1; }
+.hero-stat { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hero-stat strong { color: var(--brand-deep); }
+.hero-stat span { color: var(--muted); }
+.search-card { box-shadow: 0 16px 40px rgba(13, 18, 112, .14); border: 1px solid #e3e5f1; }
 .hero-inner { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 2rem; padding-block: 4.2rem 3.4rem; }
 .hero h1 { text-transform: none; font-weight: 800; }
 .hero-lead { margin-inline: auto; max-width: 720px; }
@@ -97,7 +101,7 @@ img { height: auto; }
     .hero-inner { padding-block: 3rem 2.6rem; }
 }
 @media (max-width: 720px) {
-    .site-header .brand img { height: 38px; }
+    .site-header .brand img { height: 40px; }
     .hero h1 { font-size: clamp(1.9rem, 8vw, 2.6rem); }
     .hero-lead { font-size: 1rem; }
     .hero-actions .btn { width: 100%; }
