@@ -316,7 +316,7 @@ if (is_post()) {
     redirect($back);
 }
 
-$filters = ['q' => input('q'), 'status' => input('status'), 'group' => isset(CATEGORY_GROUPS[input('group')]) ? input('group') : '', 'category' => input('category'), 'event' => input('event')];
+$filters = ['q' => input('q'), 'view' => isset(VEHICLE_VIEWS[input('view')]) ? input('view') : '', 'status' => input('status'), 'group' => isset(CATEGORY_GROUPS[input('group')]) ? input('group') : '', 'category' => input('category'), 'event' => input('event')];
 $editMode = input('mode') === 'edit';
 $listMode = input('mode') === 'list';
 $cardMode = !$editMode && !$listMode;
@@ -327,7 +327,9 @@ if ($filters['q'] !== '') {
     $where[] = "(CONCAT_WS(' ', v.year, v.make, v.model) LIKE ? OR v.stock_code LIKE ? OR v.body_type LIKE ?)";
     array_push($params, $like, $like, $like);
 }
-if (in_array($filters['status'], ['draft', 'coming_soon', 'active', 'ended', 'sold', 'withdrawn'], true)) {
+if ($filters['view'] !== '' && !$soldPage) {
+    $where[] = '(' . VEHICLE_VIEWS[$filters['view']][1] . ')';
+} elseif (in_array($filters['status'], ['draft', 'coming_soon', 'active', 'ended', 'sold', 'withdrawn'], true)) {
     $where[] = 'v.status = ?';
     $params[] = $filters['status'];
 } else {
@@ -414,10 +416,13 @@ $stateTag = static fn(string $state): string => match ($state) {
 </form>
 <?php endif; ?>
 
-<div class="tabs-row mb-1">
-    <a class="btn btn-sm <?= !$soldPage ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/vehicles.php') ?>"><i class="fa-solid fa-truck"></i> For sale <small>(<?= number_format((int) $tabCounts['listed']) ?>)</small></a>
+<?php $viewCounts = []; foreach (VEHICLE_VIEWS as $vk => [, $vsql]) { $viewCounts[$vk] = (int) $pdo->query("SELECT COUNT(*) FROM vehicles v WHERE {$vsql}")->fetchColumn(); } ?>
+<div class="tabs-row mb-1 status-views">
+    <a class="btn btn-sm <?= !$soldPage && $filters['view'] === '' ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/vehicles.php') ?>"><i class="fa-solid fa-truck"></i> All for sale <small>(<?= number_format((int) $tabCounts['listed']) ?>)</small></a>
+    <?php foreach (VEHICLE_VIEWS as $vk => [$vlabel, , $vicon]): ?>
+        <a class="btn btn-sm <?= ($vk === 'sold' ? $soldPage : (!$soldPage && $filters['view'] === $vk)) ? 'btn-brand' : 'btn-outline' ?>" href="<?= $vk === 'sold' ? url('admin/sold.php') : url('admin/vehicles.php', ['view' => $vk] + ($listMode ? ['mode' => 'list'] : [])) ?>"><i class="fa-solid <?= e($vicon) ?>"></i> <?= e($vlabel) ?> <small>(<?= number_format($viewCounts[$vk]) ?>)</small></a>
+    <?php endforeach; ?>
     <a class="btn btn-sm btn-outline" href="<?= url('admin/price-check.php') ?>"><i class="fa-solid fa-user-check"></i> Waiting approval <small>(<?= price_check_pending_count() ?>)</small></a>
-    <a class="btn btn-sm <?= $soldPage ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/sold.php') ?>"><i class="fa-solid fa-tag"></i> Sold <small>(<?= number_format((int) $tabCounts['sold']) ?>)</small></a>
 </div>
 <div class="tabs-row mb-1">
     <a class="btn btn-sm <?= $filters['group'] === '' ? 'btn-dark' : 'btn-outline' ?>" href="<?= url($self, ['group' => null, 'category' => null, 'page' => null] + $tabFilters + ($listMode ? ['mode' => 'list'] : []) + ($editMode ? ['mode' => 'edit'] : [])) ?>"><i class="fa-solid fa-layer-group"></i> All types</a>
@@ -438,7 +443,7 @@ $stateTag = static fn(string $state): string => match ($state) {
     <div class="field"><label for="status">Status</label>
         <select class="select" id="status" name="status">
             <option value=""><?= $soldPage ? 'Sold' : 'All for sale (not sold)' ?></option>
-            <?php foreach ($soldPage ? [] : ['active' => 'Active', 'ended' => 'Closed below reserve', 'coming_soon' => 'Coming soon', 'withdrawn' => 'Withdrawn', 'draft' => 'Draft (waiting approval, hidden)'] as $key => $label): ?>
+            <?php foreach ($soldPage ? [] : ['active' => 'Live', 'coming_soon' => 'Upcoming', 'ended' => 'Not sold', 'withdrawn' => 'Withdrawn', 'draft' => 'Draft (waiting approval, hidden)'] as $key => $label): ?>
                 <option value="<?= $key ?>"<?= $filters['status'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
         </select>
@@ -485,7 +490,7 @@ $stateTag = static fn(string $state): string => match ($state) {
                     <td><input class="input" name="<?= $n('starting_bid') ?>" value="<?= e((string) (float) $v['starting_bid']) ?>" inputmode="numeric" style="width:100px"<?= (int) $v['bid_count'] > 0 ? ' title="This lot already has bids"' : '' ?>></td>
                     <td><input class="input" name="<?= $n('reserve_price') ?>" value="<?= e($v['reserve_price'] !== null ? (string) (float) $v['reserve_price'] : '') ?>" inputmode="numeric" style="width:100px"></td>
                     <td><input class="input" type="datetime-local" name="<?= $n('auction_ends_at') ?>" value="<?= $v['auction_ends_at'] ? e(date('Y-m-d\TH:i', strtotime((string) $v['auction_ends_at']))) : '' ?>"></td>
-                    <td><select class="select" name="<?= $n('status') ?>"><?php foreach (['active' => 'Active', 'coming_soon' => 'Coming soon', 'ended' => 'Closed', 'sold' => 'Sold', 'withdrawn' => 'Withdrawn', 'draft' => 'Draft'] as $key => $label): ?><option value="<?= $key ?>"<?= $v['status'] === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></td>
+                    <td><select class="select" name="<?= $n('status') ?>"><?php foreach (VEHICLE_STATUS_LABELS as $key => $label): ?><option value="<?= $key ?>"<?= $v['status'] === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></td>
                     <td><input class="input" name="<?= $n('location') ?>" value="<?= e((string) $v['location']) ?>" style="width:120px"></td>
                     <td><input type="checkbox" name="<?= $n('featured') ?>" value="1"<?= $v['featured'] ? ' checked' : '' ?> aria-label="On the Hot list"></td>
                 </tr>

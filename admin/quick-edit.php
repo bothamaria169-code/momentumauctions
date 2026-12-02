@@ -9,7 +9,7 @@ require_once dirname(__DIR__) . '/config.php';
 require_admin();
 
 $pdo = db();
-const QE_STATUSES = ['draft' => 'Draft', 'coming_soon' => 'Coming soon', 'active' => 'On auction', 'ended' => 'Closed', 'sold' => 'Sold', 'withdrawn' => 'Withdrawn'];
+const QE_STATUSES = VEHICLE_STATUS_LABELS;
 
 if (is_post()) {
     require_csrf();
@@ -36,17 +36,21 @@ if (is_post()) {
         $saved += $update->rowCount();
     }
     flash('success', $saved ? $saved . ' vehicle' . ($saved === 1 ? '' : 's') . ' saved.' : 'Nothing was changed.');
-    redirect(url('admin/quick-edit.php', array_filter(['q' => input('q'), 'status' => input('fstatus'), 'category' => input('fcategory'), 'page' => input('page')])));
+    redirect(url('admin/quick-edit.php', array_filter(['q' => input('q'), 'view' => input('fview'), 'status' => input('fstatus'), 'category' => input('fcategory'), 'page' => input('page')])));
 }
 
 $q = trim(input('q'));
 $fStatus = isset(QE_STATUSES[input('status')]) ? input('status') : '';
+$fView = isset(VEHICLE_VIEWS[input('view')]) ? input('view') : '';
 $fCategory = isset(CATEGORIES[input('category')]) ? input('category') : '';
 $where = ['1=1'];
 $params = [];
 if ($q !== '') {
     $where[] = '(v.make LIKE ? OR v.model LIKE ? OR v.stock_code LIKE ? OR CONCAT(v.year, " ", v.make, " ", v.model) LIKE ?)';
     array_push($params, "%$q%", "%$q%", "%$q%", "%$q%");
+}
+if ($fView !== '') {
+    $where[] = '(' . VEHICLE_VIEWS[$fView][1] . ')';
 }
 if ($fStatus !== '') {
     $where[] = 'v.status = ?';
@@ -69,8 +73,15 @@ $admin_title = 'Quick edit (bulk)';
 $admin_nav = 'quickedit';
 require APP_ROOT . '/includes/admin-header.php';
 ?>
+<div class="tabs-row mb-1 status-views">
+    <a class="btn btn-sm <?= $fView === '' ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/quick-edit.php') ?>"><i class="fa-solid fa-layer-group"></i> Everything</a>
+    <?php foreach (VEHICLE_VIEWS as $vk => [$vlabel, $vsql, $vicon]): ?>
+        <a class="btn btn-sm <?= $fView === $vk ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/quick-edit.php', ['view' => $vk]) ?>"><i class="fa-solid <?= e($vicon) ?>"></i> <?= e($vlabel) ?> <small>(<?= number_format((int) $pdo->query("SELECT COUNT(*) FROM vehicles v WHERE {$vsql}")->fetchColumn()) ?>)</small></a>
+    <?php endforeach; ?>
+</div>
 <div class="admin-card">
     <form method="get" class="row" style="gap:.6rem;align-items:flex-end">
+        <?php if ($fView !== ''): ?><input type="hidden" name="view" value="<?= e($fView) ?>"><?php endif; ?>
         <div class="field" style="flex:1;min-width:200px"><label for="q">Search</label><input class="input" id="q" name="q" value="<?= e($q) ?>" placeholder="Make, model or stock number"></div>
         <div class="field"><label for="fs">Status</label><select class="select" id="fs" name="status"><option value="">All</option><?php foreach (QE_STATUSES as $k => $l): ?><option value="<?= e($k) ?>"<?= $fStatus === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
         <div class="field"><label for="fc">Category</label><select class="select" id="fc" name="category"><option value="">All</option><?php foreach (CATEGORIES as $k => $l): ?><option value="<?= e($k) ?>"<?= $fCategory === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
@@ -81,7 +92,7 @@ require APP_ROOT . '/includes/admin-header.php';
 
 <form method="post" id="qe-form">
     <?= csrf_field() ?>
-    <input type="hidden" name="q" value="<?= e($q) ?>"><input type="hidden" name="fstatus" value="<?= e($fStatus) ?>"><input type="hidden" name="fcategory" value="<?= e($fCategory) ?>"><input type="hidden" name="page" value="<?= $page ?>">
+    <input type="hidden" name="q" value="<?= e($q) ?>"><input type="hidden" name="fview" value="<?= e($fView) ?>"><input type="hidden" name="fstatus" value="<?= e($fStatus) ?>"><input type="hidden" name="fcategory" value="<?= e($fCategory) ?>"><input type="hidden" name="page" value="<?= $page ?>">
     <div class="admin-card" style="padding:0;overflow-x:auto">
         <table class="table qe-table">
             <thead><tr><th>Photo</th><th>Vehicle</th><th>Opening bid (R)</th><th>Reserve (R)</th><th>Cash Deal price (R)</th><th>Status</th><th>Category</th><th>Location</th><th>Featured</th></tr></thead>
@@ -107,7 +118,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <div class="qe-bar">
         <span class="help" data-qe-count>No changes yet.</span>
         <span class="row" style="gap:.5rem">
-            <?= pagination_links($page, $pages, array_filter(['q' => $q, 'status' => $fStatus, 'category' => $fCategory])) ?>
+            <?= pagination_links($page, $pages, array_filter(['q' => $q, 'view' => $fView, 'status' => $fStatus, 'category' => $fCategory])) ?>
             <button class="btn btn-brand" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
         </span>
     </div>

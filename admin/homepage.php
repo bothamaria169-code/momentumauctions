@@ -87,7 +87,7 @@ require APP_ROOT . '/includes/admin-header.php';
         <div class="field">
             <label for="stats_past_vehicles_sold">Vehicles sold before this website</label>
             <input class="input" id="stats_past_vehicles_sold" name="stats_past_vehicles_sold" inputmode="numeric"
-                   value="<?= e($value('stats_past_vehicles_sold')) ?>" placeholder="2961">
+                   value="<?= e($value('stats_past_vehicles_sold')) ?>" placeholder="25000 (Momentum since 2010)">
             <span class="help">
                 Showing <strong><?= number_format($stats['sold']) ?></strong> —
                 this number plus the <?= number_format($stats['sold_here']) ?> lot<?= $stats['sold_here'] === 1 ? '' : 's' ?>

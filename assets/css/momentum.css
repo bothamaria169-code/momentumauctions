@@ -301,3 +301,23 @@ img.sold-sticker { aspect-ratio: auto !important; width: 42% !important; max-wid
 .qe-table input[type=number] { width: 120px; }
 .qe-table tr.is-changed td { background: #fff8e5; }
 .qe-bar { position: sticky; bottom: 0; z-index: 5; background: #fff; border-top: 3px solid var(--accent); padding: .8rem 1rem; display: flex; gap: .8rem; align-items: center; justify-content: space-between; box-shadow: 0 -6px 18px rgba(5, 5, 58, .08); }
+
+/* ── Readability: light text on every dark layer (checked with a contrast scan, 3:1 minimum) ── */
+.page-banner .eyebrow, .cta-dark .eyebrow, .trust-strip .eyebrow, .site-footer .eyebrow { color: #fff; }
+.page-banner .eyebrow i, .cta-dark .eyebrow i { color: #ff6b81; }
+.page-banner .crumbs, .page-banner .crumbs a, .page-banner .crumbs span { color: #dfe1f5; }
+.page-banner .help, .page-banner small { color: #dfe1f5; }
+.bn-rules div.hot h3, .bn-rules div.hot strong { color: #fff; }
+.btn-whatsapp { background: #128c4b; border-color: #128c4b; color: #fff; }
+.btn-whatsapp:hover { background: #0e6f3b; border-color: #0e6f3b; color: #fff; }
+.bid-amount.muted { color: #5b5f80; }
+.reserve-bar { background: #dfe1f0; }
+.reserve-fill { background: #b9bde0; }
+.reserve-label { color: var(--brand-deep); text-shadow: none; }
+.reserve-bar.met .reserve-label { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+
+/* Admin vehicle cards: a real grid (BidCo's rule had an invalid minmax, so it fell back to one huge column). */
+.admin-vehicle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+@media (max-width: 560px) { .admin-vehicle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } }
+.status-views { display: flex; flex-wrap: wrap; gap: .4rem; }
+.status-views .btn small { opacity: .8; }

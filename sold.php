@@ -74,7 +74,7 @@ require __DIR__ . '/includes/header.php';
 
 <div class="trust-strip">
     <div class="container trust-items">
-        <div class="trust-item"><i class="fa-solid fa-circle-check"></i><div><strong><?= number_format((int) $summary['lots']) ?> sold</strong><span>Lots that found a buyer</span></div></div>
+        <div class="trust-item"><i class="fa-solid fa-circle-check"></i><div><strong><?= number_format((int) site_stats()['sold']) ?> sold</strong><span>Vehicles sold since <?= COMPANY_FOUNDED ?></span></div></div>
         <div class="trust-item"><i class="fa-solid fa-tags"></i><div><strong><?= number_format((int) $summary['makes']) ?> makes</strong><span>From hatchbacks to plant</span></div></div>
         <div class="trust-item"><i class="fa-solid fa-calendar-check"></i><div><strong><?= number_format((int) $summary['recent']) ?></strong><span>Sold in the last 30 days</span></div></div>
         <div class="trust-item"><i class="fa-solid fa-award"></i><div><strong>Since <?= COMPANY_FOUNDED ?></strong><span><?= (int) date('Y') - COMPANY_FOUNDED ?> years on the floor</span></div></div>

@@ -62,6 +62,22 @@ const CATEGORIES = [
  * The lists the site shows separately — on the stock page, the sold page, the home page and in
  * the admin: group key => [name, its categories, icon].
  */
+/**
+ * The five ways the office looks at stock: key => [label, SQL on vehicles v, icon].
+ * Cash Deals: any lot without a bid that is open, upcoming or closed (and not kept closed),
+ * the same rule as pre_auction_offer().
+ */
+const VEHICLE_VIEWS = [
+    'live'      => ['Live', "v.status = 'active'", 'fa-gavel'],
+    'upcoming'  => ['Upcoming', "v.status = 'coming_soon'", 'fa-calendar-days'],
+    'sold'      => ['Sold', "v.status = 'sold'", 'fa-tag'],
+    'not_sold'  => ['Not sold', "v.status = 'ended'", 'fa-circle-xmark'],
+    'cash_deal' => ['Cash Deals', "v.status IN ('active','coming_soon','ended') AND v.bid_count = 0 AND v.starting_bid > 0 AND NOT (v.status = 'ended' AND v.relist_after_event_id <=> 0)", 'fa-hand-holding-dollar'],
+];
+
+/** Plain names for the statuses, in the office's words. */
+const VEHICLE_STATUS_LABELS = ['active' => 'Live', 'coming_soon' => 'Upcoming', 'ended' => 'Not sold', 'sold' => 'Sold', 'withdrawn' => 'Withdrawn', 'draft' => 'Draft (hidden)'];
+
 const CATEGORY_GROUPS = [
     'cars-bakkies'    => ['Cars & Bakkies', ['car', 'bakkie'], 'fa-car-side'],
     'trucks-trailers' => ['Trucks & Trailers', ['truck', 'trailer'], 'fa-truck'],
@@ -1328,7 +1344,7 @@ function site_stats(): array
         WHERE is_published = 1 AND ends_at < NOW()")->fetchColumn();
 
     // Everything sold and every auction run before this website went up.
-    $pastSold = (int) setting('stats_past_vehicles_sold', '0');
+    $pastSold = (int) (setting('stats_past_vehicles_sold', '') !== '' ? setting('stats_past_vehicles_sold', '') : '25000');   // Momentum: 25 000 sold since 2010
     $pastAuctions = (int) setting('stats_past_auctions', '0');
 
     $stats['sold'] = $pastSold + $stats['sold_here'];
