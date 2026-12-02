@@ -60,14 +60,15 @@ function invoice_pdf_data(array $invoice): array
 
 class InvoicePdf extends FPDF
 {
-    private const DEEP = [14, 51, 32];
-    private const GREEN = [33, 96, 59];
-    private const GOLD = [201, 162, 75];
-    private const SOFT = [242, 244, 243];
-    private const INK = [23, 32, 27];
-    private const MUTED = [77, 88, 82];
-    private const GREY = [95, 107, 100];
-    private const RULE = [217, 223, 219];
+    // Momentum: navy, red and a soft lavender grey.
+    private const DEEP = [5, 5, 58];
+    private const GREEN = [13, 18, 112];
+    private const GOLD = [200, 16, 46];
+    private const SOFT = [244, 245, 251];
+    private const INK = [20, 22, 48];
+    private const MUTED = [74, 78, 110];
+    private const GREY = [91, 95, 128];
+    private const RULE = [227, 229, 241];
     private const RED = [179, 38, 30];
     private const WHITE = [255, 255, 255];
     private const M = 34.0;          // side margin
@@ -84,6 +85,9 @@ class InvoicePdf extends FPDF
 
     public function Header(): void
     {
+        if ($this->PageNo() === 1) {
+            return;   // page 1 draws its own navy band
+        }
         $this->fill(self::DEEP);
         $this->Rect(0, 0, 595.28, 6, 'F');
         $this->fill(self::GOLD);
@@ -199,22 +203,28 @@ class InvoicePdf extends FPDF
         $this->SetTitle(self::t('Invoice ' . $invoice['invoice_number'] . ' - Momentum Auctions'), false);
         $this->AddPage();
 
-        // ── Brand and invoice number ──
-        $y = 26.0;
-        $this->Image(APP_ROOT . '/assets/img/momentum-quote-logo.png', $M, $y, 50, 50);
-        $tx = $M + 60;
-        $this->put($tx, $y + 3, 280, COMPANY_LEGAL_NAME, 10.5, 'B', self::DEEP);
-        $this->put($tx, $y + 17, 290, COMPANY_REGISTRATION . "\n" . COMPANY_ADDRESS . "\n" . COMPANY_PHONE . ' · ' . company_email(), 7.2, '', self::GREY, 9.4);
-        $this->put($M + $W - 220, $y + 2, 220, strtoupper($cfg['title']), 7.8, 'B', self::GREY, 0, 'R');
-        $this->put($M + $W - 220, $y + 14, 220, (string) $invoice['invoice_number'], 17, 'B', self::GREEN, 0, 'R');
+        // ── Navy band: logo on a white tile, the invoice title and number in white ──
+        $this->fill(self::DEEP);
+        $this->Rect(0, 0, 595.28, 92, 'F');
+        $this->fill(self::GOLD);
+        $this->Rect(0, 92, 595.28, 4, 'F');
+        $y = 18.0;
+        $this->round($M, $y, 58, 58, 8, self::WHITE);
+        $this->Image(APP_ROOT . '/assets/img/momentum-quote-logo.png', $M + 4, $y + 4, 50, 50);
+        $this->put($M + 70, $y + 14, 260, COMPANY_LEGAL_NAME, 12, 'B', self::WHITE);
+        $this->put($M + 70, $y + 32, 260, 'Vehicle, truck & equipment auctions', 8, '', [201, 203, 232]);
+        $this->put($M + $W - 220, $y + 2, 220, strtoupper($cfg['title']), 7.8, 'B', [201, 203, 232], 0, 'R');
+        $this->put($M + $W - 220, $y + 14, 220, (string) $invoice['invoice_number'], 17, 'B', self::WHITE, 0, 'R');
         $status = strtoupper((string) (INVOICE_STATUSES[$invoice['status']] ?? $invoice['status']));
         $this->SetFont('Helvetica', 'B', 6.8);
         $sw = $this->GetStringWidth(self::t($status)) + 14;
         $tag = match ($invoice['status']) { 'paid' => self::GREEN, 'deposit_paid' => [30, 58, 110], 'cancelled', 'expired' => self::RED, default => self::GOLD };
         $this->round($M + $W - $sw, $y + 37, $sw, 13, 6.5, $tag);
-        $this->ink(in_array($invoice['status'], ['sent', 'draft'], true) ? self::INK : self::WHITE);
+        $this->ink(self::WHITE);
         $this->Text($M + $W - $sw + 7, $y + 46.2, self::t($status));
-        $y += 64;
+        $y = 104.0;
+        $this->put($M, $y, $W, COMPANY_REGISTRATION . '   ·   ' . COMPANY_ADDRESS . '   ·   ' . COMPANY_PHONE . ' · ' . company_email(), 7, '', self::GREY);
+        $y += 18;
 
         // ── Bill to · dates ──
         $bw = ($W - 14) / 2;
@@ -270,7 +280,7 @@ class InvoicePdf extends FPDF
                 if ($px + $pw > $M + $W - 10) {
                     break;
                 }
-                $this->round($px, $py, $pw, 15, 7.5, [40, 77, 58]);
+                $this->round($px, $py, $pw, 15, 7.5, [13, 18, 112]);
                 $this->ink(self::WHITE);
                 $this->Text($px + 8, $py + 10.3, self::t((string) $pill));
                 $px += $pw + 5;
@@ -298,7 +308,7 @@ class InvoicePdf extends FPDF
             $cw = ($W - $gap * 3) / 4;
             foreach ($cfg['privileges'] as $i => [, $head, $text]) {
                 $cx = $M + $i * ($cw + $gap);
-                $this->round($cx, $y, $cw, 30, 4, [250, 243, 224]);
+                $this->round($cx, $y, $cw, 30, 4, [251, 231, 234]);
                 $this->fill(self::GOLD);
                 $this->Rect($cx, $y, 3, 30, 'F');
                 $this->put($cx + 9, $y + 6, $cw - 12, $head, 7.6, 'B', self::DEEP);
@@ -346,14 +356,14 @@ class InvoicePdf extends FPDF
         $dh = 52.0;
         $dy = $y + max(0, ($sy - $y - $dh) / 2);
         $this->round($M + $sw + 20, $dy, $sw, $dh, 5, $d['finPaid'] ? self::GREEN : self::GOLD);
-        $this->put($M + $sw + 34, $dy + 9, $sw, $d['finPaid'] ? 'PAYMENT RECEIVED' : 'BALANCE DUE', 7.6, 'B', $d['finPaid'] ? self::WHITE : [43, 38, 21]);
+        $this->put($M + $sw + 34, $dy + 9, $sw, $d['finPaid'] ? 'PAYMENT RECEIVED' : 'BALANCE DUE', 7.6, 'B', $d['finPaid'] ? self::WHITE : self::WHITE);
         $this->put($M + $sw + 20, $dy + 24, $sw - 14, $d['finPaid'] ? self::money((float) $d['finDeposit']) : 'ZAR ' . number_format((float) $d['finDeposit'], 2, '.', ' '),
-            17, 'B', $d['finPaid'] ? self::WHITE : [16, 20, 15], 0, 'R');
+            17, 'B', self::WHITE, 0, 'R');
         $y = max($sy, $dy + $dh) + 12;
         if (($refund = invoice_refund_note($invoice)) !== '') {
             $rh = $this->put(0, 0, $W - 30, $refund, 8.2, 'B', self::DEEP, 10.5, 'L', false) + 14;
             $y = $this->room($y, $rh);
-            $this->round($M, $y, $W, $rh, 5, [250, 243, 224]);
+            $this->round($M, $y, $W, $rh, 5, [251, 231, 234]);
             $this->fill(self::GOLD);
             $this->Rect($M, $y, 4, $rh, 'F');
             $this->put($M + 14, $y + 7, $W - 30, $refund, 8.2, 'B', self::DEEP, 10.5);

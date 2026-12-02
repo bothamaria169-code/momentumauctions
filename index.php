@@ -50,7 +50,7 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
 };
 ?>
 
-<section class="hero" style="background-image:url('<?= asset('img/hero-trucks-dark.jpg') ?>')">
+<section class="hero hero-home" style="background-image:url('<?= asset('img/hero-trucks-dark.jpg') ?>')">
     <div class="container hero-inner">
         <div>
             <span class="eyebrow"><i class="fa-solid fa-gavel"></i> Momentum Auctions &middot; Est. <?= COMPANY_FOUNDED ?></span>
@@ -72,7 +72,27 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
                 <div class="hero-stat"><strong data-count="<?= $stats['years'] ?>"><?= $stats['years'] ?></strong><span>Years in business</span></div>
             </div>
             <?php endif; ?>
+            <ul class="home-promises">
+                <li><i class="fa-solid fa-building-columns"></i> Released by financial institutions</li>
+                <li><i class="fa-solid fa-truck-fast"></i> Free delivery in South Africa</li>
+                <li><i class="fa-solid fa-hand-holding-dollar"></i> In-house finance, no ITC</li>
+            </ul>
         </div>
+        <?php $spot = $closing[0] ?? ($buyNow[0] ?? null); ?>
+        <?php if ($spot): ?>
+        <a class="home-spotlight" href="<?= e(vehicle_url($spot)) ?>">
+            <span class="home-spotlight-tag"><i class="fa-solid fa-bolt"></i> Next lot to close</span>
+            <img src="<?= e(media($spot['cover'])) ?>" alt="<?= e(vehicle_title($spot)) ?>" width="640" height="480">
+            <span class="home-spotlight-body">
+                <strong><?= e(vehicle_title($spot)) ?></strong>
+                <span class="home-spotlight-meta">
+                    <span><small>Opening bid</small><b><?= e(format_rand((float) ($spot['current_bid'] ?: $spot['starting_bid']))) ?></b></span>
+                    <?php if (!empty($spot['auction_ends_at'])): ?><span><small>Closes in</small><b class="countdown" data-ends="<?= e(iso_datetime($spot['auction_ends_at'])) ?>"><?= e(time_left_label($spot['auction_ends_at'])) ?></b></span><?php endif; ?>
+                </span>
+                <span class="btn btn-accent btn-block">View and bid <i class="fa-solid fa-arrow-right"></i></span>
+            </span>
+        </a>
+        <?php endif; ?>
 
         <form class="search-card" method="get" action="<?= url('inventory.php') ?>">
             <div class="search-card-head">
