@@ -187,7 +187,7 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
                 <i class="fa-solid fa-lock"></i>
                 <h3>Pre-Auction Cash Deal</h3>
                 <p>Secure a lot that has taken no bids at its opening price, before the auction. Inspect and test drive it, then decide.</p>
-                <span class="view-all">About Pre-Auction deals</span>
+                <span class="view-all">About Cash Deal deals</span>
             </a>
             <a class="buy-option" href="<?= url('in-house-finance.php') ?>">
                 <i class="fa-solid fa-handshake"></i>
@@ -276,7 +276,7 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
 <section class="section">
     <div class="container">
         <div class="section-head">
-            <div><h2>Visit Momentum Auctions</h2><p>Viewing every <?= e(VIEWING_DAY) ?> at the auction warehouse is for <strong>registered bidders only</strong>. Pre-Auction and in-house finance buyers test drive at our head office in Centurion, or on delivery, once they have their Buyer&rsquo;s Code.</p></div>
+            <div><h2>Visit Momentum Auctions</h2><p>Viewing every <?= e(VIEWING_DAY) ?> at the auction warehouse is for <strong>registered bidders only</strong>. Cash Deal and in-house finance buyers test drive at our head office in Centurion, or on delivery, once they have their Buyer&rsquo;s Code.</p></div>
             <a class="view-all" href="<?= url('contact.php') ?>">Directions</a>
         </div>
         <div class="location-cards">
@@ -286,7 +286,7 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
                     <span class="eyebrow"><i class="fa-solid fa-building"></i> Head office</span>
                     <h3>Samrand Business Park, Centurion</h3>
                     <p><?= e(COMPANY_HEAD_OFFICE) ?></p>
-                    <p class="location-note">Client services, finance and administration. <strong>Pre-Auction and in-house finance test drives</strong>, booked once you have your Buyer&rsquo;s Code.</p>
+                    <p class="location-note">Client services, finance and administration. <strong>Cash Deal and in-house finance test drives</strong>, booked once you have your Buyer&rsquo;s Code.</p>
                 </div>
             </article>
             <article class="location-card">

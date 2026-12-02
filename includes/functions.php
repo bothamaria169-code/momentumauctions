@@ -124,7 +124,7 @@ function category_group_of(?string $category): string
  */
 const SOLD_VIA = [
     'auction'     => ['Sold on auction', 'fa-gavel', 'Bidding closed above the reserve and the highest bidder took it.'],
-    'pre_auction' => ['Sold on Pre-Auction', 'fa-bolt', 'Bought outright with Pre-Auction, before the auction closed.'],
+    'pre_auction' => ['Sold on Cash Deal', 'fa-bolt', 'Bought outright with Cash Deal, before the auction closed.'],
     'finance'     => ['Sold on finance', 'fa-building-columns', 'Bought with finance arranged through us or the buyer\'s bank.'],
 ];
 
@@ -1171,8 +1171,8 @@ function search_vehicles(array $f, int $page = 1, int $perPage = 12): array
     } elseif ($show === 'no_reserve' && has_column('vehicles', 'no_reserve')) {
         $where[] = "v.status IN ('active','coming_soon') AND v.no_reserve = 1";
     } else {
-        // Closed without a bid: still for sale — on Pre-Auction and in-house finance, then into the next auction —
-        // until the office relists it or keeps it closed. Shown on Pre-Auction and with the rest of the stock as upcoming.
+        // Closed without a bid: still for sale — on Cash Deal and in-house finance, then into the next auction —
+        // until the office relists it or keeps it closed. Shown on Cash Deal and with the rest of the stock as upcoming.
         $noBid = "(v.status = 'ended' AND v.starting_bid > 0 AND v.bid_count = 0"
             . (has_column('vehicles', 'relist_after_event_id') ? ' AND (v.relist_after_event_id IS NULL OR v.relist_after_event_id > 0)' : '') . ')';
         $where[] = match ($show) {
@@ -1239,7 +1239,7 @@ function search_vehicles(array $f, int $page = 1, int $perPage = 12): array
 function filter_options(): array
 {
     $pdo = db();
-    // On sale: open and upcoming lots, plus no-bid lots on Pre-Auction (as on the stock page).
+    // On sale: open and upcoming lots, plus no-bid lots on Cash Deal (as on the stock page).
     $open = "(status IN ('active','coming_soon') OR (status = 'ended' AND starting_bid > 0 AND bid_count = 0"
         . (has_column('vehicles', 'relist_after_event_id') ? ' AND (relist_after_event_id IS NULL OR relist_after_event_id > 0)' : '') . '))';
     return [
@@ -1537,14 +1537,14 @@ function create_enquiry(string $type, array $data, ?int $vehicleId = null, array
 
     if (function_exists('mail_after_response')) {
         $vehicle = $vehicleId !== null ? find_vehicle(null, $vehicleId) : null;
-        $ownReply = !empty($details['bn']);   // a Pre-Auction request sends its own, fuller emails (includes/buy-now.php)
+        $ownReply = !empty($details['bn']);   // a Cash Deal request sends its own, fuller emails (includes/buy-now.php)
         $vinRequest = !empty($details['vin_request']);   // a VIN request gets the VIN policy instead (vin-policy.php)
         mail_after_response(static function () use ($type, $data, $vehicle, $ownReply, $vinRequest): void {
             if ($ownReply) {
                 return;
             }
             mail_enquiry_admin($type, $data, $vehicle);
-            // A Pre-Auction request gets the full picture (price, steps, Buyer's Code, terms, company details).
+            // A Cash Deal request gets the full picture (price, steps, Buyer's Code, terms, company details).
             // In-house finance sends its own reply (the quotation), so no second "we have your message".
             if (!$vinRequest && $type !== 'finance' && !(in_array($type, ['offer', 'buy_now'], true) && $vehicle && mail_pre_auction_ack($data, $vehicle))) {
                 mail_enquiry_ack($data);
@@ -2045,7 +2045,7 @@ function pre_auction_offer(array $v): array
     if ($opening <= 0 || in_array($state, ['sold', 'withdrawn'], true)) {
         return ['can' => false, 'price' => 0.0, 'reason' => ''];
     }
-    // The office chose "keep closed" for this lot on Auction events: no Pre-Auction.
+    // The office chose "keep closed" for this lot on Auction events: no Cash Deal.
     if ($state === 'ended' && isset($v['relist_after_event_id']) && (int) $v['relist_after_event_id'] === 0) {
         return ['can' => false, 'price' => 0.0, 'reason' => ''];
     }

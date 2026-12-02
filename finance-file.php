@@ -6,7 +6,7 @@
  */
 require_once __DIR__ . '/config.php';
 
-$application = finance_inhouse_find((string) input('t')) ?? (function_exists('buynow_find') ? buynow_find((string) input('t')) : null);   // finance or Pre-Auction
+$application = finance_inhouse_find((string) input('t')) ?? (function_exists('buynow_find') ? buynow_find((string) input('t')) : null);   // finance or Cash Deal
 $file = $application['details']['docs'][input('d')]['files'][(int) input('i')] ?? null;
 $real = $file ? realpath(APP_ROOT . '/' . ltrim((string) $file['path'], '/')) : false;
 $base = realpath(APP_ROOT . '/uploads/finance');

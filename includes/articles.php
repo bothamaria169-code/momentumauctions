@@ -25,7 +25,7 @@ const ARTICLE_TOPICS = [
     // Auction company, not a dealership — written next. The fifth item is the angle the guide must take.
     'auction-vs-dealership' => ['vehicle auction vs dealership', 'Auction or dealership: where should you buy your next vehicle?', [], 'car auction yard',
         'A fair, side-by-side comparison. Be honest about what a dealership offers (you can order a model or colour, choose from repeat stock, often a warranty and trade-in) '
-        . 'and what an auction offers (forced-sale prices that are often below market, a wide mix of vehicles, transparent bidding, Pre-Auction and in-house finance on lots with no bids). '
+        . 'and what an auction offers (forced-sale prices that are often below market, a wide mix of vehicles, transparent bidding, Cash Deal and in-house finance on lots with no bids). '
         . 'Include a comparison as a list of points per topic: price, choice and availability, condition and inspection, warranty, speed, finance. '
         . 'Explain that Momentum is an auction company, not a dealership, and who each route suits. Do not claim auction is always cheaper.'],
     'auction-benefits' => ['benefits of buying a car at auction', 'Why buy at auction? The real benefits and the trade-offs', [], 'auction gavel cars',
@@ -49,7 +49,7 @@ const ARTICLE_TOPICS = [
     'finance' => ['finance a vehicle bought on auction', 'Can you finance a vehicle bought on auction?', [], 'car keys'],
     'export-sadc' => ['buy a vehicle in South Africa and export it', 'Buying on auction from Namibia, Botswana, Zimbabwe, Zambia or Mozambique', [], 'truck on african highway'],
     'trailer-guide' => ['side tipper trailers for sale', 'Side tippers, flat decks and other trailers on auction: a buyer\'s guide', ['category' => 'trailer'], 'truck trailer'],
-    'pre-auction' => ['buy a vehicle before auction', 'Pre-Auction or live bidding: which suits you?', [], 'auction gavel'],
+    'pre-auction' => ['buy a vehicle before auction', 'Cash Deal or live bidding: which suits you?', [], 'auction gavel'],
     'plant-guide' => ['TLB and plant equipment for sale', 'Buying a TLB or plant equipment on auction', ['category' => 'plant'], 'backhoe loader construction'],
     'bidding-tips' => ['how to bid at a vehicle auction', 'Ten bidding tips from the auction floor', [], 'auction bidding'],
     'registration' => ['register to bid online auction', 'Registering to bid: the deposit, the bidder number and the rules', [], 'laptop online'],
@@ -62,11 +62,11 @@ const ARTICLE_FACTS = <<<'TXT'
 - Momentum Auctions runs timed online auctions for cars, bakkies, trucks, trailers and plant from its auction warehouse in Randfontein (1 Leyland Road, Aureus, Randfontein). Head office: 53 Sterling Road, Samrand Business Park, Centurion. Founded in 2010 as Momentum Auctions (Pty) Ltd. Vehicles come from financial institutions: liquidated, insolvent and repossessed estates.
 - Anyone can browse and register free. A refundable registration deposit (R10 500, or R20 000 for trucks, trailers and plant) activates a bidder number; without it a bid cannot take the vehicle home.
 - Lots close one after another; a bid in the last two minutes extends that lot by two minutes (anti-sniping).
-- A lot with no bids yet can be bought outright before the auction at its opening bid (Pre-Auction). The option ends at the first bid.
-- Viewing at the auction warehouse every Wednesday, for registered bidders only (bring your bidder number). Pre-Auction and in-house finance buyers test drive at the head office in Centurion once they have their six-digit Buyer's Code, not at the auction warehouse.
+- A lot with no bids yet can be bought outright before the auction at its opening bid (Cash Deal). The option ends at the first bid.
+- Viewing at the auction warehouse every Wednesday, for registered bidders only (bring your bidder number). Cash Deal and in-house finance buyers test drive at the head office in Centurion once they have their six-digit Buyer's Code, not at the auction warehouse.
 - Finance is in-house only: no banks, no credit checks, no ITC. The decision rests on the vehicle and the deposit.
 - Free delivery anywhere in South Africa. Delivery to other SADC countries (Namibia, Botswana, Zimbabwe, Zambia, Mozambique, Malawi and others) at a quoted cost; buyers outside South Africa register with a passport.
-- In-house finance, like Pre-Auction, applies only to lots that have not received a bid yet; the finance team handles the application.
+- In-house finance, like Cash Deal, applies only to lots that have not received a bid yet; the finance team handles the application.
 - Momentum supplies vehicles to dealerships, and lists stock from dealers it works with; every lot is checked before it goes on the website.
 - Momentum is an auction company, not a dealership: it keeps no retail showroom and does not order vehicles to spec. Every vehicle comes through a liquidation, repossession or insolvency and is auctioned exactly as received. Each vehicle is one of a kind — once sold it is gone, and a second unit cannot be sourced. Stock is unpredictable; there are no custom orders. Vehicles are sold as is (voetstoots) and may have wear, missing parts or unknown history, so buyers should inspect before bidding. Because these are forced sales, prices are often below market, but buyers compete with other bidders.
 - Stock is listed in three groups: Cars & Bakkies, Trucks & Trailers, and Farm & Heavy Equipment (tractors and farm machinery; excavators, loaders, dozers and TLBs).
@@ -149,7 +149,7 @@ function article_topics(): array
     // Every week a new "on auction this week" guide: fresh, sales-led content once the planned topics are written.
     $topics['week-' . date('o-W')] = ['vehicles on auction this week South Africa', 'On auction at Momentum this week: ' . date('j F Y', strtotime('monday this week')), [], 'vehicle auction yard',
         'Sell this week\'s auction: the kinds of vehicles on the floor now (use the lots listed), who they suit, how to inspect them on viewing day, '
-        . 'how Pre-Auction and in-house finance work on lots with no bids, and how to register in time to bid before they close.'];
+        . 'how Cash Deal and in-house finance work on lots with no bids, and how to register in time to bid before they close.'];
     if (has_tables('vehicles')) {
         $rows = db()->query("SELECT category, make, model, COUNT(*) n FROM vehicles
             WHERE status = 'active' AND auction_ends_at > NOW() AND make <> '' AND model <> ''
@@ -246,7 +246,7 @@ function article_write(string $topic, string $status = 'draft', string &$error =
     $raw = groq_chat([
         ['role' => 'system', 'content' => 'You are the marketing copywriter for ' . SITE_NAME . ', a South African vehicle auction company (not a dealership). '
             . 'Every guide is marketing: it ranks on Google, then sells. Lead with what the reader gains, show why buying through Momentum suits them, '
-            . 'and move them to act — register free for a bidder number, Pre-Auction on lots with no bids, apply for in-house finance, or set a vehicle alert. '
+            . 'and move them to act — register free for a bidder number, Cash Deal on lots with no bids, apply for in-house finance, or set a vehicle alert. '
             . 'Persuasive but honest: real benefits with their trade-offs, no pressure tactics, no fake urgency or scarcity, no invented claims or prices. '
             . 'Practical, useful buying advice is what earns the sale. South African English '
             . '(bakkie, R for rand, km). Clear, warm, expert; short paragraphs; no fluff, no clichés, no exclamation marks in headings. '
@@ -266,7 +266,7 @@ function article_write(string $topic, string $status = 'draft', string &$error =
             . "\"body_html\": 900-1300 words of HTML using only <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>; open with a short paragraph "
             . "that answers the search straight away and names the benefit; 5-7 <h2> sections; a practical checklist as a list; "
             . "after the second section, one short <p><strong> line inviting the reader to register free and start bidding; "
-            . "finish with an <h2> section that sells Momentum as the place to buy (registration, Pre-Auction, in-house finance, free delivery in South Africa, "
+            . "finish with an <h2> section that sells Momentum as the place to buy (registration, Cash Deal, in-house finance, free delivery in South Africa, "
             . "vehicle alerts) and ends with a clear next step; do not add a FAQ section here;\n"
             . "\"faq\": 4 objects {\"q\": a question people search, \"a\": a 1-3 sentence answer}.\n"],
     ], $error, 4000, ['json' => true, 'timeout' => 90, 'temperature' => 0.7]);

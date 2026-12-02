@@ -2,7 +2,7 @@
 /**
  * A buyer's own invoice, opened with the link from the email: invoice.php?n=…&t=…
  * No account needed. What it shows depends on the kind (invoice_layout()): a registration
- * shows the deposit and the bidder number; Pre-Auction, finance and auction invoices show the
+ * shows the deposit and the bidder number; Cash Deal, finance and auction invoices show the
  * vehicle, what is due now, the balance and the Buyer's Code. It also takes the proof of payment.
  */
 require_once __DIR__ . '/config.php';
@@ -92,8 +92,8 @@ if (is_post() && input('action') === 'proof') {
 $bank = bank_details();
 // A registration deposit gives a bidder number, not a Buyer's Code.
 $isReg = $invoice['kind'] === 'deposit';
-$isFinance = in_array($invoice['kind'], ['finance', 'pre_auction'], true);   // the styled layout: finance and Pre-Auction
-$layout = invoice_layout($invoice);   // what this kind of invoice says (registration, Pre-Auction, finance, auction)
+$isFinance = in_array($invoice['kind'], ['finance', 'pre_auction'], true);   // the styled layout: finance and Cash Deal
+$layout = invoice_layout($invoice);   // what this kind of invoice says (registration, Cash Deal, finance, auction)
 $statusClass = ['draft' => '', 'sent' => 'yellow', 'deposit_paid' => 'navy', 'paid' => 'green',
     'cancelled' => 'red', 'expired' => 'red'][$invoice['status']] ?? '';
 $live = !in_array($invoice['status'], ['cancelled', 'expired'], true);

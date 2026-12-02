@@ -2,7 +2,7 @@
 /**
  * Where our leads come from. On a visitor's first page the site notes where they came from
  * (a tagged link, a Bring a buyer link, or the site that sent them: Google, Facebook, TikTok…)
- * and keeps it for 90 days. Every enquiry, registration, finance application and Pre-Auction request
+ * and keeps it for 90 days. Every enquiry, registration, finance application and Cash Deal request
  * then carries it (details['source']), and Admin → Settings & reports → Lead sources counts them.
  *
  * Only a label is kept (no address, no tracking id): "Google", "Facebook", "Direct".
@@ -97,7 +97,7 @@ function lead_source(): string
  */
 function lead_source_report(int $days): array
 {
-    $kinds = ['bidder' => 'Registrations', 'finance' => 'Finance', 'buy_now' => 'Pre-Auction', 'contact' => 'Questions', 'sell' => 'Sell to us'];
+    $kinds = ['bidder' => 'Registrations', 'finance' => 'Finance', 'buy_now' => 'Cash Deal', 'contact' => 'Questions', 'sell' => 'Sell to us'];
     $stmt = db()->prepare('SELECT type, details FROM enquiries WHERE created_at >= NOW() - INTERVAL ' . max(1, $days) . ' DAY ORDER BY id DESC LIMIT 20000');
     $stmt->execute();
     $rows = [];

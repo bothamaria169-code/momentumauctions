@@ -1,6 +1,6 @@
 <?php
 /**
- * Promo pictures — Momentum's own posters ("SOLD" with a client review, "Pre-auction" offers, …)
+ * Promo pictures — Momentum's own posters ("SOLD" with a client review, "Cash deal" offers, …)
  * uploaded on Admin → Social media → Promo pictures and posted in the daily schedule: two of the
  * twelve slots (SOCIAL_SCHEDULE "promo") post the next picture in the queue to Facebook,
  * Instagram and Telegram. With the queue empty the slot posts a lot as usual — or, when

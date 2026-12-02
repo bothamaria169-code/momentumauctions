@@ -6,7 +6,7 @@
 require_once __DIR__ . '/config.php';
 
 $page_title = 'Why we don\'t display VINs online';
-$page_description = 'For your safety we do not publish VINs online. Here is why, and how registered bidders, approved finance clients and Pre-Auction buyers get the VIN.';
+$page_description = 'For your safety we do not publish VINs online. Here is why, and how registered bidders, approved finance clients and Cash Deal buyers get the VIN.';
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-banner">

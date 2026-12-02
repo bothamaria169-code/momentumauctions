@@ -11,7 +11,7 @@
 /** name => [default, label, unit, help] */
 const AUCTION_TERMS = [
     'admin_fee'           => [2500, 'Admin / documentation fee', 'R per vehicle, excl. VAT', 'Added to every invoice: auction wins and pre-auction sales.'],
-    'withdrawal_fee'      => [265, 'Charge deducted from a commitment refund', 'R', 'Kept when a Pre-Auction buyer withdraws after the test drive; the rest of the commitment is refunded.'],
+    'withdrawal_fee'      => [265, 'Charge deducted from a commitment refund', 'R', 'Kept when a Cash Deal buyer withdraws after the test drive; the rest of the commitment is refunded.'],
     'buyers_premium'      => [0, 'Buyer\'s premium', '% of the hammer price', '0 = no buyer\'s premium.'],
     'payment_hours'       => [72, 'Pay within', 'hours of the auction closing', 'By EFT. 72 = 3 days. Unpaid after this, the sale can be cancelled.'],
     'collection_days'     => [7, 'Collect within', 'days of paying', 'After this, storage is charged.'],

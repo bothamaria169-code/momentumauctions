@@ -7,9 +7,9 @@
  *   2. The next auction opens straight away and runs for 7 days (setting autopilot_days):
  *      its lots go live and get their closing times. If there is no next auction, one is made.
  *   3. Lots that closed with NO bids move to Coming soon by themselves, out of any auction: on
- *      Pre-Auction and in-house finance. Putting them back on auction is the office's decision.
+ *      Cash Deal and in-house finance. Putting them back on auction is the office's decision.
  *      Lots that closed with bids (under the reserve, or bidders who never paid) are never moved.
- *   4. So: close → Coming soon (Pre-Auction & finance) → the office relists when ready.
+ *   4. So: close → Coming soon (Cash Deal & finance) → the office relists when ready.
  *   5. An empty auction after the one that just opened is made ready, so there is always a
  *      next one to add new stock to.
  *
@@ -150,7 +150,7 @@ function autopilot_run(bool $force = false): array
             $next['ends_at'] = $endsAt;
         }
 
-        // Lots that sat out the auction that just closed on Pre-Auction and did not sell: back on auction.
+        // Lots that sat out the auction that just closed on Cash Deal and did not sell: back on auction.
         $waiting = $pdo->prepare("SELECT id FROM vehicles WHERE relist_after_event_id = ? AND status = 'ended' ORDER BY auction_event_id, lot_number, id");
         $waiting->execute([(int) $closed['id']]);
         $relisted = autopilot_relist(array_map('intval', $waiting->fetchAll(PDO::FETCH_COLUMN)), $next);
@@ -172,10 +172,10 @@ function autopilot_run(bool $force = false): array
             $log[] = 'Made "' . $after['title'] . '" ready for new stock.';
         }
         $pdo->prepare('UPDATE auction_events SET autopilot_done_at = NOW() WHERE id = ?')->execute([(int) $closed['id']]);
-        // No bids: straight to Coming soon (Pre-Auction and finance meanwhile). Relisting on auction is the office's call.
+        // No bids: straight to Coming soon (Cash Deal and finance meanwhile). Relisting on auction is the office's call.
         $back = autopilot_sweep_nobids();
         if ($back > 0) {
-            $log[] = $back . ' lot(s) with no bids moved to Coming soon — on Pre-Auction and in-house finance; relist them on Vehicles when you are ready.';
+            $log[] = $back . ' lot(s) with no bids moved to Coming soon — on Cash Deal and in-house finance; relist them on Vehicles when you are ready.';
         }
 
         $log[] = '"' . $closed['title'] . '" closed. "' . $next['title'] . '" is open with ' . $live . ' lot(s)'
@@ -227,7 +227,7 @@ function autopilot_outlook(): array
 
 /**
  * Unsold lots from auctions the autopilot handled, still waiting for the office.
- * relist_after_event_id: NULL = not decided, 0 = keep closed, > 0 = on Pre-Auction until that auction.
+ * relist_after_event_id: NULL = not decided, 0 = keep closed, > 0 = on Cash Deal until that auction.
  *
  * @return array{nobids: list<array<string, mixed>>, bids: list<array<string, mixed>>}
  */
@@ -256,7 +256,7 @@ function autopilot_pending_count(): int
 }
 
 /**
- * The office's answer for no-bid lots: yes = Pre-Auction while the open auction runs, then relisted
+ * The office's answer for no-bid lots: yes = Cash Deal while the open auction runs, then relisted
  * into the next one; no = they stay closed and are left alone. Returns how many changed.
  */
 function autopilot_confirm(array $ids, bool $yes): int
@@ -467,7 +467,7 @@ function auction_open_lots(array $ids, int $days = 7): array
 }
 
 /**
- * No bids: back to Coming soon (not live), out of any auction — on Pre-Auction and in-house finance
+ * No bids: back to Coming soon (not live), out of any auction — on Cash Deal and in-house finance
  * straight away. Relisting them on auction stays the office's decision (Vehicles → put on auction,
  * or Wrap up and reopen). Lots with bids are never moved. $event is ignored (kept for older calls).
  */

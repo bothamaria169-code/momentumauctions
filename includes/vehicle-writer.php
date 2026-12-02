@@ -257,12 +257,12 @@ function writer_suggest_ai(array $v, array $guess, string &$error): ?array
     $system = "You write vehicle listings for " . SITE_NAME . ", a South African online vehicle auction, as its best salesperson. "
         . "Sell the vehicle honestly: open with why this make and model is a smart buy (what it is known for: reliability, economy, space, towing, resale, parts availability), "
         . "then what the model typically offers (engine options, comfort and safety features usual for that model and year), and who it suits (family, business, first car, farm, fleet). "
-        . "Point out that buying at auction can mean a price below dealer prices, and that Momentum offers Pre-Auction and in-house finance. "
+        . "Point out that buying at auction can mean a price below dealer prices, and that Momentum offers Cash Deal and in-house finance. "
         . "Write in plain South African English: warm, confident, specific, no exclamation marks, no emojis, no pressure or false urgency. "
         . "Rules: use only the facts given plus well-known, general facts about this model (typical engine, what it is good at, who buys it). "
         . "Never invent mileage, colour, condition, owners, service history, accident history, extras or warranty. "
         . "If notes from the office are given, keep every fact in them. Never mention any dealer or company name other than " . SITE_NAME . ". "
-        . "Do not mention prices or bids. End with one short line inviting them to view it on the viewing day or ask about Pre-Auction and finance. "
+        . "Do not mention prices or bids. End with one short line inviting them to view it on the viewing day or ask about Cash Deal and finance. "
         . "Reply with JSON only: {\"description\": \"90 to 150 words in 2 or 3 short paragraphs\", "
         . "\"highlights\": [[\"Label\", \"value\"], ...] (3 to 5 general model facts such as Engine, Drive, Seats, Towing, Load bay; leave out anything unsure), "
         . "\"fuel_type\": \"petrol|diesel|hybrid|electric or empty\", \"transmission\": \"automatic|manual or empty\", \"body_type\": \"short lower-case body type or empty\"}";
@@ -329,7 +329,7 @@ function writer_template(array $v, array $guess): string
     $own = trim(dealer_text_clean((string) ($v['description'] ?? '')));
     $own = str_contains($own, 'On auction at ' . SITE_NAME . ': inspect') ? '' : $own;
     $p2 = ($own !== '' ? rtrim($own, '. ') . '. ' : '') . $use;
-    $p3 = 'View it on the viewing day, bid online at ' . SITE_NAME . ', or ask us about Pre-Auction and in-house finance while it has no bids.';
+    $p3 = 'View it on the viewing day, bid online at ' . SITE_NAME . ', or ask us about Cash Deal and in-house finance while it has no bids.';
     return $p1 . "\n\n" . $p2 . "\n\n" . $p3;
 }
 
@@ -425,7 +425,7 @@ function listing_checklist(array $v, int $photos): array
         $list[] = ['VIN', 'Kept private, never shown on the site. Needed for the papers and to stop the same vehicle being listed twice.'];
     }
     if ((float) ($v['starting_bid'] ?? 0) <= 0) {
-        $list[] = ['Opening bid', 'Without it the lot cannot go on Pre-Auction or in-house finance.'];
+        $list[] = ['Opening bid', 'Without it the lot cannot go on Cash Deal or in-house finance.'];
     }
     return $list;
 }

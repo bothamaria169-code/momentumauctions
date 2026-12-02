@@ -127,7 +127,7 @@ if (is_post()) {
         $errors['auction_ends_at'] = 'Closing time must be after the opening time.';
     }
     if ($data['buy_now_enabled'] && $data['price'] === null) {
-        $errors['price'] = 'Set a Pre-Auction price or untick Pre-Auction.';
+        $errors['price'] = 'Set a Cash Deal price or untick Cash Deal.';
     }
 
     // Putting a lot up (active or coming soon) here is approving it: the admin has confirmed its
@@ -247,9 +247,9 @@ require APP_ROOT . '/includes/admin-header.php';
         <ul class="mb-0">
             <li><strong><?= (int) $assist['found'] ?> detail<?= (int) $assist['found'] === 1 ? '' : 's' ?> read.</strong> The partner's company details were left out. Nothing is saved until you press Save.</li>
             <?php if ($assistCheck): ?><li><strong>Look twice at: <?= e(implode(', ', $assistCheck)) ?></strong> (marked in gold below). Compare with the screenshot, character by character for the VIN.</li><?php endif; ?>
-            <?php if (!empty($assist['price']) && !empty($assist['buy_now'])): ?><li>Pre-Auction price filled in as given: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. Change it under Auction if you need to.</li>
+            <?php if (!empty($assist['price']) && !empty($assist['buy_now'])): ?><li>Cash Deal price filled in as given: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. Change it under Auction if you need to.</li>
             <?php elseif (!empty($assist['price'])): ?><li>Price in the details: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. It is not filled in anywhere — set your own opening bid and reserve.</li>
-            <?php elseif (!empty($assist['buy_now'])): ?><li><strong>No price was found.</strong> Type the Pre-Auction price under Auction.</li><?php endif; ?>
+            <?php elseif (!empty($assist['buy_now'])): ?><li><strong>No price was found.</strong> Type the Cash Deal price under Auction.</li><?php endif; ?>
             <?php if (($assist['description'] ?? '') !== ''): ?><li>The description is kept as written, with the partner's lines taken out. Read it once to be sure.</li><?php endif; ?>
             <?php if (!empty($assist['photos'])): ?><li><strong><?= count($assist['photos']) ?> photo<?= count($assist['photos']) === 1 ? '' : 's' ?> ready</strong> — attached when you save. You can add more at the bottom.
                 <div class="assist-photos"><?php foreach (array_slice($assist['photos'], 0, 12) as $ph): ?><img src="<?= e(media($ph['thumb_path'])) ?>" alt=""><?php endforeach; ?></div></li>
@@ -380,8 +380,8 @@ require APP_ROOT . '/includes/admin-header.php';
                         <?= $err('starting_bid') ?></div>
                     <div class="field"><label for="reserve_price">Reserve price (R)</label><input class="input" id="reserve_price" name="reserve_price" inputmode="decimal" value="<?= e($value('reserve_price')) ?>"><span class="help">Leave blank if there is none.</span></div>
                     <?php if (has_column('vehicles', 'no_reserve')): ?><label class="check field-full"><input type="checkbox" name="no_reserve" value="1"<?= $checked('no_reserve', false) ?>> <strong>No reserve</strong> — sells to the highest bid. Shown to buyers as a "No reserve" badge, which draws more bids.</label><?php endif; ?>
-                    <div class="field<?= isset($errors['price']) ? ' field-error' : '' ?>"><label for="price">Pre-Auction price (R)</label><input class="input" id="price" name="price" inputmode="decimal" value="<?= e($value('price')) ?>"><?= $err('price') ?></div>
-                    <label class="check field-full"><input type="checkbox" name="buy_now_enabled" value="1"<?= $checked('buy_now_enabled', true) ?>> Allow Pre-Auction requests</label>
+                    <div class="field<?= isset($errors['price']) ? ' field-error' : '' ?>"><label for="price">Cash Deal price (R)</label><input class="input" id="price" name="price" inputmode="decimal" value="<?= e($value('price')) ?>"><?= $err('price') ?></div>
+                    <label class="check field-full"><input type="checkbox" name="buy_now_enabled" value="1"<?= $checked('buy_now_enabled', true) ?>> Allow Cash Deal requests</label>
                     <div class="field"><label for="auction_starts_at">Bidding opens</label><input class="input" id="auction_starts_at" name="auction_starts_at" type="datetime-local" value="<?= e($dateValue('auction_starts_at')) ?>"></div>
                     <div class="field<?= isset($errors['auction_ends_at']) ? ' field-error' : '' ?>"><label for="auction_ends_at">Bidding closes</label><input class="input" id="auction_ends_at" name="auction_ends_at" type="datetime-local" value="<?= e($dateValue('auction_ends_at')) ?>"><?= $err('auction_ends_at') ?></div>
                 </div>

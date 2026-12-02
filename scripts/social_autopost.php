@@ -73,7 +73,7 @@ if ($schedule) {
     if (!$pretend && ($removed = vehicle_duplicates_maybe())) {
         echo date('Y-m-d H:i'), ' — duplicates: ', $removed, ' removed', PHP_EOL;
     }
-    // Auction autopilot: the next auction opens when this one closes, unsold lots go to Pre-Auction, then relist.
+    // Auction autopilot: the next auction opens when this one closes, unsold lots go to Cash Deal, then relist.
     if (!$pretend) {
         foreach (autopilot_run(true) as $line) {
             echo date('Y-m-d H:i'), ' — autopilot: ', $line, PHP_EOL;
@@ -90,19 +90,19 @@ if ($schedule) {
                 $messages['registration'] ?? 0, ' registration reminder(s)', PHP_EOL;
         }
     }
-    // Pre-Auction: unpaid commitment invoices lapse after 3 days (buyer and office told); POPIA: old client
+    // Cash Deal: unpaid commitment invoices lapse after 3 days (buyer and office told); POPIA: old client
     // documents deleted and refund account numbers masked once a day (includes/buy-now.php).
     if (!$pretend) {
         try {
             if (($expired = buynow_expire_run()) > 0) {
-                echo date('Y-m-d H:i'), ' — Pre-Auction invoices expired: ', $expired, PHP_EOL;
+                echo date('Y-m-d H:i'), ' — Cash Deal invoices expired: ', $expired, PHP_EOL;
             }
             $clean = popia_cleanup_run();
             if ($clean['documents'] + $clean['refunds'] > 0) {
                 echo date('Y-m-d H:i'), ' — POPIA clean-up: ', $clean['documents'], ' document(s) deleted, ', $clean['refunds'], ' refund account number(s) masked', PHP_EOL;
             }
         } catch (Throwable $e) {
-            echo date('Y-m-d H:i'), ' — Pre-Auction / POPIA: ', $e->getMessage(), PHP_EOL;
+            echo date('Y-m-d H:i'), ' — Cash Deal / POPIA: ', $e->getMessage(), PHP_EOL;
         }
     }
     // Careers: leads whose buyer has paid the registration deposit count straight away, so the

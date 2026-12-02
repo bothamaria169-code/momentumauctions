@@ -196,11 +196,11 @@ if (is_post()) {
     $statusActions = ['activate' => 'active', 'coming_soon' => 'coming_soon', 'withdraw' => 'withdrawn', 'draft' => 'draft'];
 
     if ($action === 'coming_soon' && function_exists('autopilot_to_coming_soon')) {
-        // Lots with no bids go to Coming soon, out of any auction (Pre-Auction and finance meanwhile); you relist them when ready.
+        // Lots with no bids go to Coming soon, out of any auction (Cash Deal and finance meanwhile); you relist them when ready.
         $moved = autopilot_to_coming_soon($ids);
         $pdo->prepare("UPDATE vehicles SET status = 'coming_soon' WHERE id IN ({$in}) AND status IN ('draft','withdrawn')")->execute($ids);
         $skipped = count($ids) - $moved;
-        flash('success', $moved . ' vehicle(s) moved to Coming soon (Pre-Auction and in-house finance meanwhile). Relist them on auction when you are ready.'
+        flash('success', $moved . ' vehicle(s) moved to Coming soon (Cash Deal and in-house finance meanwhile). Relist them on auction when you are ready.'
             . ($skipped > 0 ? ' ' . $skipped . ' with bids, sold or already upcoming were left as they are (drafts and withdrawn lots become Coming soon).' : ''));
     } elseif (isset($statusActions[$action])) {
         $pdo->prepare("UPDATE vehicles SET status = ? WHERE id IN ({$in})")->execute([$statusActions[$action], ...$ids]);
@@ -634,7 +634,7 @@ if ($vehicles) {
                 <option value="activate">Set active (open for bids)</option>
                 <option value="coming_soon">Set coming soon</option>
                 <option value="mark_sold">Mark sold on auction</option>
-                <option value="mark_sold_pre_auction">Mark sold on Pre-Auction</option>
+                <option value="mark_sold_pre_auction">Mark sold on Cash Deal</option>
                 <option value="mark_sold_finance">Mark sold on finance</option>
                 <option value="set_sold_via">Change how a sold lot sold</option>
                 <option value="set_sold_date">Set the date a sold lot sold</option>

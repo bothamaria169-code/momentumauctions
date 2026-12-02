@@ -58,10 +58,10 @@ if (is_post()) {
     } elseif ($action === 'enquiry_done') {
         $pdo->prepare("UPDATE enquiries SET status = 'closed' WHERE id = ? AND status = 'new'")->execute([(int) input('id')]);
     } elseif ($action === 'enquiries_all_done') {
-        // Time-wasters and old questions: one click clears them. Finance and Pre-Auction applications are
+        // Time-wasters and old questions: one click clears them. Finance and Cash Deal applications are
         // left alone (they have money attached) — tick those one by one. Everything stays in the Inbox under All.
         $n = $pdo->exec("UPDATE enquiries SET status = 'closed' WHERE status = 'new' AND type IN ('contact','sell','bidder')");
-        flash('success', $n . ' enquiries marked done. Finance and Pre-Auction applications were left for you to check. Everything is still in the Inbox under All.');
+        flash('success', $n . ' enquiries marked done. Finance and Cash Deal applications were left for you to check. Everything is still in the Inbox under All.');
     } elseif ($action === 'winner_paid' || $action === 'winners_all_paid') {
         // The office confirms the winner has paid: their registration counts as paid (so the win is
         // approved and shows on the public winners list) and the lot drops off Today.
@@ -93,7 +93,7 @@ $unfinished = registrations_unfinished();
 $channelPost = channel_post_text();
 $winners = today_winners_to_invoice();
 $enquiries = today_enquiries();
-$desk = desk_todo();   // finance and Pre-Auction applications where the next move is ours
+$desk = desk_todo();   // finance and Cash Deal applications where the next move is ours
 $c = today_counts();
 $closing = fetch_vehicles("v.status = 'active' AND v.auction_ends_at > NOW() AND v.auction_ends_at < CURDATE() + INTERVAL 1 DAY", [], 'v.auction_ends_at ASC', 8);
 $campaign = null;
@@ -102,7 +102,7 @@ if (has_tables('buyer_leads')) {
     $campaign->execute([campaign_week()]);
     $campaign = $campaign->fetch();
 }
-$typeLabel = ['contact' => 'Question', 'sell' => 'Wants to sell', 'finance' => 'Finance', 'buy_now' => 'Pre-Auction', 'offer' => 'Pre-Auction', 'bidder' => 'Registration'];
+$typeLabel = ['contact' => 'Question', 'sell' => 'Wants to sell', 'finance' => 'Finance', 'buy_now' => 'Cash Deal', 'offer' => 'Cash Deal', 'bidder' => 'Registration'];
 $tiles = array_filter([
     ['Proof of payment to check', $c['payments'], 'fa-receipt', 'admin/payments.php'],
     ['Registrations to invoice', $c['registrations'], 'fa-id-card', 'admin/registrations.php'],
@@ -167,7 +167,7 @@ require APP_ROOT . '/includes/admin-header.php';
 
 <?php if ($desk): ?>
 <section class="admin-card today-section" id="desk">
-    <h2><i class="fa-solid fa-handshake"></i> Finance &amp; Pre-Auction — waiting on us (<?= count($desk) ?>)</h2>
+    <h2><i class="fa-solid fa-handshake"></i> Finance &amp; Cash Deal — waiting on us (<?= count($desk) ?>)</h2>
     <ul class="today-list">
         <?php foreach ($desk as $it): ?>
             <li>
@@ -307,7 +307,7 @@ require APP_ROOT . '/includes/admin-header.php';
 <?php if ($enquiries): ?>
 <section class="admin-card today-section">
     <h2><i class="fa-solid fa-envelope"></i> New enquiries today and yesterday (<?= count($enquiries) ?><?= count($enquiries) === 15 ? '+' : '' ?>)</h2>
-    <form method="post" class="today-bulk" onsubmit="return confirm('Mark every new question done? Finance and Pre-Auction applications are left alone. Everything stays in the Inbox under All.')"><?= csrf_field() ?><input type="hidden" name="action" value="enquiries_all_done">
+    <form method="post" class="today-bulk" onsubmit="return confirm('Mark every new question done? Finance and Cash Deal applications are left alone. Everything stays in the Inbox under All.')"><?= csrf_field() ?><input type="hidden" name="action" value="enquiries_all_done">
         <button class="btn btn-sm btn-outline" type="submit"><i class="fa-solid fa-check-double"></i> All done</button></form>
     <ul class="today-list">
         <?php foreach ($enquiries as $q): $first = explode(' ', trim((string) $q['name']))[0];

@@ -185,7 +185,7 @@ $statusTag = ['draft' => '', 'sent' => 'yellow', 'deposit_paid' => 'navy', 'paid
                                 <input type="hidden" name="q" value="<?= e($q) ?>"><input type="hidden" name="review" value="<?= (int) $row['id'] ?>">
                                 <span class="help" style="flex-basis:100%">Changed their mind? Their <?= e(format_rand(invoice_paid_amount($row))) ?> goes with them — no second payment.</span>
                                 <?php if ($row['kind'] === 'finance' && !empty($row['vehicle_id'])): ?>
-                                    <button class="btn btn-brand btn-sm" name="to" value="buynow"><i class="fa-solid fa-right-left"></i> Switch to Pre-Auction</button>
+                                    <button class="btn btn-brand btn-sm" name="to" value="buynow"><i class="fa-solid fa-right-left"></i> Switch to Cash Deal</button>
                                 <?php endif; ?>
                                 <button class="btn btn-outline btn-sm" name="to" value="registration"><i class="fa-solid fa-id-card"></i> Switch to registration</button>
                             </form>
@@ -224,7 +224,7 @@ $statusTag = ['draft' => '', 'sent' => 'yellow', 'deposit_paid' => 'navy', 'paid
         <ul class="today-list">
             <?php foreach ($file['applications'] as $row): $d = $row['details'];
                 $isFin = $row['type'] === 'finance'; $isBn = $row['type'] === 'offer' && !empty($d['bn']);
-                $label = $isFin ? 'In-house finance' : ($isBn ? 'Pre-Auction' : (['bidder' => 'Registration', 'sell' => 'Wants to sell', 'contact' => 'Question'][$row['type']] ?? ucfirst((string) $row['type'])));
+                $label = $isFin ? 'In-house finance' : ($isBn ? 'Cash Deal' : (['bidder' => 'Registration', 'sell' => 'Wants to sell', 'contact' => 'Question'][$row['type']] ?? ucfirst((string) $row['type'])));
                 $vehicle = $isFin ? (string) ($d['quote']['vehicle'] ?? '') : ($isBn ? (string) ($d['bn']['vehicle'] ?? '') : '');
                 $stage = $isFin ? finance_inhouse_stage($d)['label'] : ($isBn ? buynow_stage($d)['label'] : ucfirst(str_replace('_', ' ', (string) $row['status']))); ?>
                 <?php $isDone = $row['status'] === 'closed'; $kindKey = $row['type'] === 'buy_now' ? 'offer' : $row['type'];

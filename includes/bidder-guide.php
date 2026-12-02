@@ -95,7 +95,7 @@ function bidder_guide_steps(): array
             'The highest bid when the online auction closes wins. A bid in the last ' . $minutes . ' minutes extends the lot by ' . $minutes
             . ' minutes, so nobody is sniped. Tick "WhatsApp updates" and we tell you when a vehicle you bid on receives a new bid.'],
         ['fa-people-group', 'No bids? It goes to live bidding',
-            'A vehicle that receives no bids on the online auction moves to live bidding at our next live auction. Until then you can buy it outright with Pre-Auction.'],
+            'A vehicle that receives no bids on the online auction moves to live bidding at our next live auction. Until then you can buy it outright with Cash Deal.'],
         ['fa-trophy', 'Won it? Confirm within ' . WIN_CONFIRM_DAYS . ' days',
             'We email you to congratulate you. Open the link in that email, confirm that we should go ahead with your invoice, and tell us when you can come through for the vehicle.'],
         ['fa-file-invoice-dollar', 'Pay within ' . payment_window_label(),
@@ -388,7 +388,7 @@ function registration_paid_amount(array $user): float
     return registration_deposit('car');
 }
 
-// ── Which bank are you with? (registration, in-house finance and Pre-Auction forms) ──
+// ── Which bank are you with? (registration, in-house finance and Cash Deal forms) ──
 
 const BANK_OPTIONS = ['ABSA', 'African Bank', 'Bank Zero', 'Capitec', 'Discovery Bank', 'FNB', 'Investec', 'Nedbank', 'Standard Bank', 'TymeBank', 'Other bank', 'Bank outside South Africa (SADC)'];
 

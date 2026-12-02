@@ -315,7 +315,7 @@ function career_lead_from_enquiry(int $enquiryId, string $type, array $data, ?in
     if (!careers_ready()) {
         return;
     }
-    $what = ['offer' => 'Pre-Auction request', 'buy_now' => 'Pre-Auction request', 'finance' => 'Finance application', 'contact' => 'Enquiry'][$type] ?? ucfirst(str_replace('_', ' ', $type));
+    $what = ['offer' => 'Cash Deal request', 'buy_now' => 'Cash Deal request', 'finance' => 'Finance application', 'contact' => 'Enquiry'][$type] ?? ucfirst(str_replace('_', ' ', $type));
     if ($vehicleId && ($v = find_vehicle(null, $vehicleId))) {
         $what .= ' — ' . vehicle_title($v);
     }
@@ -525,7 +525,7 @@ function career_vehicles(array $app, int $count = 3): array
         fetch_vehicles("v.status = 'active' AND v.auction_ends_at > NOW() + INTERVAL 1 DAY", [], 'v.auction_ends_at', 80),
         static fn($v) => !empty($v['cover'])
     ));
-    if (count($lots) < $count) {   // not enough open lots: upcoming and Pre-Auction stock may be shared too
+    if (count($lots) < $count) {   // not enough open lots: upcoming and Cash Deal stock may be shared too
         $lots = array_merge($lots, array_values(array_filter(fetch_vehicles("v.status IN ('coming_soon','active')", [], 'v.id DESC', 40), static fn($v) => !empty($v['cover']))));
         $lots = array_values(array_column($lots, null, 'id'));
     }
@@ -588,7 +588,7 @@ function career_captions(array $app, array $v): array
             . $price . ' — ' . $closes . '.' . "\n"
             . ($facts ? implode(', ', $facts) . '. ' : '') . 'Viewing at the warehouse in Randfontein every ' . VIEWING_DAY . ".\n\n"
             . '✔ Register once and bid online from your phone' . "\n"
-            . '✔ Pre-Auction and in-house finance may be possible while it has no bids' . "\n"
+            . '✔ Cash Deal and in-house finance may be possible while it has no bids' . "\n"
             . '✔ Delivery across South Africa and to SADC countries' . "\n\n"
             . 'Full details and photos: ' . $link . "\n"
             . 'Questions? Inbox me 🙂'],
@@ -925,8 +925,8 @@ const CAREER_DEFAULT_VACANCIES = [
         "Matric\nGood with a phone, Canva or similar apps\nNeat, organised and on time\nGood written English",
         "A marketing or design course\nYour own social media page with followers"],
     ['Sales Consultant', 'Gauteng', 'Turn enquiries into buyers — by phone, WhatsApp and at the yard.',
-        "Buyers find us online and ask questions. You answer them, explain how our auctions, Pre-Auction and in-house finance work, and help them all the way to their first bid.\nYou are patient, friendly and honest — the kind of person buyers come back to.",
-        "Answer and follow up enquiries and registered bidders every day\nExplain bidding, deposits, Pre-Auction and in-house finance clearly\nHelp buyers register, pay their registration deposit and place their first bid\nMeet buyers on viewing day and show them the vehicles\nFollow up winners until they pay and collect\nRecord every buyer conversation in our system",
+        "Buyers find us online and ask questions. You answer them, explain how our auctions, Cash Deal and in-house finance work, and help them all the way to their first bid.\nYou are patient, friendly and honest — the kind of person buyers come back to.",
+        "Answer and follow up enquiries and registered bidders every day\nExplain bidding, deposits, Cash Deal and in-house finance clearly\nHelp buyers register, pay their registration deposit and place their first bid\nMeet buyers on viewing day and show them the vehicles\nFollow up winners until they pay and collect\nRecord every buyer conversation in our system",
         "Matric\nFriendly, patient and clear on the phone\nComfortable with numbers and simple calculations\nHonest — never promises what we cannot deliver",
         "Sales or call-centre experience\nA second South African language"],
     ['Digital Marketing Officer', 'Gauteng or remote', 'Run our online adverts and grow the buyers who find us online.',
@@ -961,7 +961,7 @@ const CAREER_DEFAULT_VACANCIES = [
         "Customer care or sales experience"],
     ['Business Development Representative', 'Gauteng', 'Open doors with dealers, fleets, farmers and transport businesses.',
         "You find the businesses that buy and sell vehicles regularly — dealers, fleets, transporters, contractors, farms — and bring them to our auctions as buyers and sellers.\nOne good business relationship can mean many vehicles a year.",
-        "Find and visit businesses that buy or sell vehicles\nPresent our auctions, Pre-Auction and in-house finance\nBring in regular business buyers and sellers\nFollow up meetings and keep a list of your accounts\nWork with the sales team on big deals\nReport weekly on new accounts",
+        "Find and visit businesses that buy or sell vehicles\nPresent our auctions, Cash Deal and in-house finance\nBring in regular business buyers and sellers\nFollow up meetings and keep a list of your accounts\nWork with the sales team on big deals\nReport weekly on new accounts",
         "Matric\nConfident with business owners and managers\nKnows your area and its businesses\nSelf-driven and organised",
         "A driver's licence and own transport\nB2B sales experience"],
 ];

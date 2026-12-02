@@ -157,7 +157,7 @@ if (is_post()) {
     }
 
     // ── Step 3: deposit received → approval letter; viewing requests ──
-    // ── Pre-Auction requests (includes/buy-now.php) ────────────────
+    // ── Cash Deal requests (includes/buy-now.php) ────────────────
     if ($action === 'bn_offer_percent') {
         $error = buynow_offer_percent((int) input('enquiry_id'), (int) input('percent'));
         flash($error === '' ? 'success' : 'error', $error === '' ? 'Offered at ' . (int) input('percent') . '% — the commitment letter went out, asking them to confirm they understood before their invoice.' : $error);
@@ -178,7 +178,7 @@ if (is_post()) {
     if (str_starts_with($action, 'bn_')) {
         $app = buynow_get((int) input('enquiry_id'));
         if (!$app) {
-            flash('error', 'That Pre-Auction request could not be found.');
+            flash('error', 'That Cash Deal request could not be found.');
         } elseif ($action === 'bn_approve') {
             buynow_decide($app, 'approve', 0, input('note'), input('fee') !== '' ? (float) input('fee') : null);
             $after = buynow_get((int) $app['id']);
@@ -189,7 +189,7 @@ if (is_post()) {
             flash('success', 'Approved. The commitment letter went to ' . $app['name'] . '. Next they confirm on their page that they are going ahead — then the invoice is drafted for you.');
         } elseif ($action === 'bn_counter') {
             buynow_decide($app, 'counter', (int) input('percent'), input('note'), input('fee') !== '' ? (float) input('fee') : null);
-            flash('success', 'Suggested ' . (int) input('percent') . '% to ' . $app['name'] . ' with the commitment letter. They accept it on their Pre-Auction page.');
+            flash('success', 'Suggested ' . (int) input('percent') . '% to ' . $app['name'] . ' with the commitment letter. They accept it on their Cash Deal page.');
         } elseif ($action === 'bn_decline') {
             buynow_decide($app, 'decline', 0, input('note'));
             flash('success', 'Declined — ' . $app['name'] . ' has been told politely.');
@@ -210,12 +210,12 @@ if (is_post()) {
             vehicle_mark_sold((int) $app['details']['bn']['vehicle_id'], (float) $app['details']['bn']['price'], 'pre_auction');
             $app['details']['bn']['sold_at'] = date('Y-m-d H:i:s');
             buynow_save($app);
-            flash('success', 'Marked sold (Pre-Auction). It shows under Sold.');
+            flash('success', 'Marked sold (Cash Deal). It shows under Sold.');
         } elseif ($action === 'bn_release') {
             vehicle_release((int) $app['details']['bn']['vehicle_id']);
             $app['details']['bn']['released_at'] = date('Y-m-d H:i:s');
             buynow_save($app);
-            flash('success', 'Back on sale: it is on Pre-Auction again and the autopilot relists it in the next auction.');
+            flash('success', 'Back on sale: it is on Cash Deal again and the autopilot relists it in the next auction.');
         } elseif ($action === 'bn_wa_letter') {
             $app['details']['bn']['confirm_requested_at'] = date('Y-m-d H:i:s');
             $app['details']['bn']['letter_whatsapp_at'] = date('Y-m-d H:i:s');
@@ -229,8 +229,8 @@ if (is_post()) {
         } elseif ($action === 'bn_letter') {
             $sent = buynow_request_confirmation($app);
             flash($sent ? 'success' : 'error', $sent
-                ? 'Commitment letter sent to ' . $app['email'] . ' — they confirm on their Pre-Auction page that they understood before the invoice goes out.'
-                : 'Nothing was sent — ' . mail_why_not() . ' WhatsApp them their Pre-Auction link instead.');
+                ? 'Commitment letter sent to ' . $app['email'] . ' — they confirm on their Cash Deal page that they understood before the invoice goes out.'
+                : 'Nothing was sent — ' . mail_why_not() . ' WhatsApp them their Cash Deal link instead.');
         } elseif ($action === 'bn_section') {
             $app['details']['bn']['section'] = mb_substr(trim(input('section')), 0, 80);
             buynow_save($app);
@@ -412,7 +412,7 @@ if (is_post()) {
                         'note'       => trim(input('note')),
                     ]);
                     flash($sent ? 'success' : 'error', $sent
-                        ? 'Pre-auction offer sent to ' . $charges['buyer']['email'] . '.'
+                        ? 'Cash deal offer sent to ' . $charges['buyer']['email'] . '.'
                         : 'Nothing was sent — ' . mail_why_not());
                 }
             }
@@ -439,7 +439,7 @@ if (is_post()) {
 }
 
 $rules = finance_rules();
-// One page, four tabs: finance applications, Pre-Auction requests, the quote tools, and the settings.
+// One page, four tabs: finance applications, Cash Deal requests, the quote tools, and the settings.
 $view = in_array(input('view'), ['finance', 'buynow', 'tools', 'settings'], true) ? input('view') : ((int) input('use') > 0 ? 'tools' : 'finance');
 $show = in_array(input('show'), ['open', 'done', 'all'], true) ? input('show') : 'open';
 $showSql = ['open' => "AND e.status <> 'closed'", 'done' => "AND e.status = 'closed'", 'all' => ''][$show];
@@ -467,7 +467,7 @@ if ((int) input('use') > 0) {
 }
 $useDetails = $using ? (json_decode((string) $using['details'], true) ?: []) : [];
 
-$admin_title = ['finance' => 'Finance applications', 'buynow' => 'Pre-Auction requests', 'tools' => 'Quotes & tools', 'settings' => 'Finance settings'][$view];
+$admin_title = ['finance' => 'Finance applications', 'buynow' => 'Cash Deal requests', 'tools' => 'Quotes & tools', 'settings' => 'Finance settings'][$view];
 $admin_nav = $view === 'buynow' ? 'buynow' : 'finance';
 require APP_ROOT . '/includes/admin-header.php';
 
@@ -494,7 +494,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
 <?php endif; ?>
 
 <nav class="fin-tabs">
-    <?php foreach (['finance' => ['Finance applications', 'fa-handshake-angle', $openCount("'finance'")], 'buynow' => ['Pre-Auction requests', 'fa-tag', $openCount("'offer','buy_now'")],
+    <?php foreach (['finance' => ['Finance applications', 'fa-handshake-angle', $openCount("'finance'")], 'buynow' => ['Cash Deal requests', 'fa-tag', $openCount("'offer','buy_now'")],
                     'tools' => ['Quotes &amp; tools', 'fa-calculator', null], 'settings' => ['Settings', 'fa-sliders', null]] as $tab => [$label, $icon, $n]): ?>
         <a class="fin-tab<?= $view === $tab ? ' active' : '' ?>" href="<?= url('admin/finance.php', ['view' => $tab]) ?>"><i class="fa-solid <?= $icon ?>"></i> <?= $label ?><?= $n ? ' <span class="badge-count">' . $n . '</span>' : '' ?></a>
     <?php endforeach; ?>
@@ -619,7 +619,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
     <?php endif; ?>
 </form>
 
-<!-- ── Pre-auction ──────────────────────────────────────────── -->
+<!-- ── Cash deal ──────────────────────────────────────────── -->
 <form class="admin-card" method="post" id="pre-auction">
     <?= csrf_field() ?>
     <h2>Work out a pre-auction offer</h2>
@@ -643,7 +643,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
                    value="<?= e($using && $using['type'] !== 'finance' ? (string) ($using['slug'] ?? '') : '') ?>">
         </div>
         <div class="field">
-            <label for="pa-price">Purchase price (R) <span class="help">(blank = the buy-now price)</span></label>
+            <label for="pa-price">Purchase price (R) <span class="help">(blank = the Cash Deal price)</span></label>
             <input class="input" id="pa-price" name="price" inputmode="decimal">
         </div>
         <div class="field">
@@ -903,7 +903,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
 
 <?php endif; if ($view === 'buynow'): ?>
     <div class="admin-card table-wrap" id="buynow" style="grid-column:1 / -1">
-        <h2>Pre-Auction requests (<?= count($reservations) ?>)</h2>
+        <h2>Cash Deal requests (<?= count($reservations) ?>)</h2>
         <?php $letterMissing = buynow_letter_missing(); if ($letterMissing): ?>
             <div class="bn-gate-admin" style="border-left-color:#0d1270">
                 <div><strong><i class="fa-solid fa-envelope-open-text"></i> <?= count($letterMissing) ?> client<?= count($letterMissing) === 1 ? ' has' : 's have' ?> not had the commitment letter</strong>
@@ -915,7 +915,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
         <div class="bn-gate-admin">
             <div><strong><i class="fa-solid fa-shield-halved"></i> Security gate check</strong>
                 <span class="help">Give this link to the guard at head office: they type the Buyer's Code and see who it is, which vehicle, the yard section and the appointment.
-                    <?= $todayVisitors ? '<strong>' . count($todayVisitors) . ' Pre-Auction visitor' . (count($todayVisitors) === 1 ? '' : 's') . ' expected today.</strong>' : 'No Pre-Auction visitors booked for today.' ?></span></div>
+                    <?= $todayVisitors ? '<strong>' . count($todayVisitors) . ' Cash Deal visitor' . (count($todayVisitors) === 1 ? '' : 's') . ' expected today.</strong>' : 'No Cash Deal visitors booked for today.' ?></span></div>
             <div class="row" style="gap:.4rem;flex-wrap:wrap">
                 <a class="btn btn-outline btn-sm" href="<?= e($gateUrl) ?>" target="_blank" rel="noopener">Open gate check</a>
                 <a class="btn btn-sm" style="background:#25d366;color:#fff;border-color:#25d366" href="<?= e('https://wa.me/?text=' . rawurlencode('Momentum gate check — open this on the gate phone and enter the visitor\'s Buyer\'s Code: ' . $gateUrl)) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Send to the guard</a>
@@ -925,7 +925,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
            letter goes by itself · <strong>3</strong> they confirm they are going ahead (with gate-pass details), then you review and send the commitment invoice; they upload proof of payment · <strong>4</strong> <em>Paid → send Buyer's Code</em>
            sends the code letter · <strong>5</strong> after the test drive they choose: balance invoice, or refund.</p>
         <?php if (!$reservations): ?>
-            <p class="text-muted mb-0">Nothing yet. They arrive from the Pre-Auction page and the lot pages.</p>
+            <p class="text-muted mb-0">Nothing yet. They arrive from the Cash Deal page and the lot pages.</p>
         <?php else: ?>
             <table class="table">
                 <thead><tr><th>Who</th><th>Vehicle &amp; commitment</th><th>Stage</th><th></th></tr></thead>
@@ -953,7 +953,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
                         <td><?php if ($bnRow): $st = buynow_stage($d); ?><strong>Step <?= $st['step'] ?>/5</strong><br><span class="help"><?= e($st['label']) ?></span>
                                 <?php if (in_array($st['key'], ['requested', 'countered', 'approved', 'invoiced'], true) && ($others = vehicle_open_requests((int) $bnRow['vehicle_id'], (int) $row['id'])) > 0): ?>
                                     <br><span class="badge" style="background:#fff3cd;color:#7a5a00"><?= $others ?> other request<?= $others === 1 ? '' : 's' ?> on this vehicle — first to pay gets it</span><?php endif; ?>
-                                <?php if ((int) ($row['bid_count'] ?? 0) > 0 && in_array($st['key'], ['requested', 'countered', 'approved', 'invoiced'], true)): ?><br><span class="badge" style="background:#fdecee;color:#8f1022">Has taken a bid — no longer Pre-Auction</span><?php endif; ?>
+                                <?php if ((int) ($row['bid_count'] ?? 0) > 0 && in_array($st['key'], ['requested', 'countered', 'approved', 'invoiced'], true)): ?><br><span class="badge" style="background:#fdecee;color:#8f1022">Has taken a bid — no longer Cash Deal</span><?php endif; ?>
                             <?php else: ?><span class="help">Older request</span><?php endif; ?></td>
                         <td style="min-width:200px">
                             <?php if (!$bnRow): ?>
@@ -961,7 +961,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
                                     <form method="post" class="bn-admin-form"><?= csrf_field() ?><input type="hidden" name="enquiry_id" value="<?= (int) $row['id'] ?>">
                                         <span class="help">No percentage chosen — offer one:</span>
                                         <div class="row" style="gap:.3rem"><select class="select" name="percent" style="max-width:6rem"><?php for ($p = $mn; $p <= $mx; $p += 5): ?><option value="<?= $p ?>"><?= $p ?>%</option><?php endfor; ?></select>
-                                            <button class="btn btn-brand btn-sm" name="action" value="bn_offer_percent" data-confirm="Send <?= e((string) $row['name']) ?> the Pre-Auction commitment letter at this percentage, asking them to confirm they understood?">Send letter</button></div>
+                                            <button class="btn btn-brand btn-sm" name="action" value="bn_offer_percent" data-confirm="Send <?= e((string) $row['name']) ?> the Cash Deal commitment letter at this percentage, asking them to confirm they understood?">Send letter</button></div>
                                     </form>
                                 <?php endif; ?>
                                 <a class="btn btn-outline btn-sm" href="<?= url('admin/finance.php', ['use' => $row['id'], 'view' => 'tools']) ?>#pre-auction">Offer</a>
@@ -979,7 +979,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
                                         <?php if ($key === 'requested'): ?><button class="btn btn-brand btn-sm" name="action" value="bn_approve">Approve <?= (int) $bnRow['percent'] ?>%</button><?php endif; ?>
                                         <div class="row" style="gap:.3rem"><select class="select" name="percent" style="max-width:6rem"><?php [$mn, $mx] = buynow_range(); for ($p = $mn; $p <= $mx; $p += 5): ?><option<?= $p === max($mn, (int) $bnRow['percent'] + 10) ? ' selected' : '' ?>><?= $p ?></option><?php endfor; ?></select>
                                             <button class="btn btn-outline btn-sm" name="action" value="bn_counter">Suggest this %</button></div>
-                                        <button class="btn btn-outline btn-sm" name="action" value="bn_decline" data-confirm="Decline this Pre-Auction request?">Decline</button>
+                                        <button class="btn btn-outline btn-sm" name="action" value="bn_decline" data-confirm="Decline this Cash Deal request?">Decline</button>
                                     </form>
                                 <?php endif; ?>
                                 <?php if (in_array($key, ['requested', 'confirm', 'approved', 'countered'], true) && empty($bnRow['confirmed_at'])): ?>
@@ -1045,7 +1045,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
                 <button class="btn btn-outline btn-sm" type="button" data-vp-close>Close</button>
             </div>
             <input class="input" type="search" placeholder="Search make, model, year or stock no." data-vp-search>
-            <p class="help mb-0">Only vehicles on Pre-Auction (no bids) are shown. Check the photo so the right one is picked. Any unpaid invoice for the old vehicle is cancelled and a new one is drafted for you to check and send.</p>
+            <p class="help mb-0">Only vehicles on Cash Deal (no bids) are shown. Check the photo so the right one is picked. Any unpaid invoice for the old vehicle is cancelled and a new one is drafted for you to check and send.</p>
             <div class="vp-grid">
                 <?php foreach ($pickLots as $pl): ?>
                     <label class="vp-item" data-vp-text="<?= e(strtolower($pl['title'] . ' ' . $pl['stock'])) ?>">
@@ -1056,7 +1056,7 @@ $amount = static fn(float $value): string => rtrim(rtrim(number_format($value, 2
                         <strong><?= e(format_rand($pl['price'])) ?></strong>
                     </label>
                 <?php endforeach; ?>
-                <?php if (!$pickLots): ?><p class="help">No vehicles are on Pre-Auction right now.</p><?php endif; ?>
+                <?php if (!$pickLots): ?><p class="help">No vehicles are on Cash Deal right now.</p><?php endif; ?>
             </div>
             <div class="vp-foot"><button class="btn btn-brand" type="submit"><i class="fa-solid fa-check"></i> Put this vehicle on their enquiry</button></div>
         </form>

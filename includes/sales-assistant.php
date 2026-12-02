@@ -1,11 +1,11 @@
 <?php
 /**
  * "Ask Momentum" — the website assistant. A chat bubble on every public page that answers questions
- * about bidding, Pre-Auction, in-house finance, fees and safety, and moves people to the next step
- * (register, Pre-Auction, finance, a viewing, or a call back from the team).
+ * about bidding, Cash Deal, in-house finance, fees and safety, and moves people to the next step
+ * (register, Cash Deal, finance, a viewing, or a call back from the team).
  *
  * It runs on the same Groq connection as the guides (Admin → Social media → AI). Everything it
- * knows comes from the site's live settings — fees, deposits, the Pre-Auction range, finance rules —
+ * knows comes from the site's live settings — fees, deposits, the Cash Deal range, finance rules —
  * so when the office changes a figure, the assistant changes with it. On a vehicle page it also
  * knows that vehicle. When a visitor leaves a name and number it becomes an enquiry in the Inbox.
  *
@@ -114,7 +114,7 @@ function assistant_facts(): string
     $lines = [
         'COMPANY: ' . COMPANY_LEGAL_NAME . ' t/a ' . SITE_NAME . ', a genuine South African vehicle auction company in Gauteng, founded ' . COMPANY_FOUNDED . '. '
             . 'Registration ' . COMPANY_REG_NO . ' (2008/020310/07), SARS tax no. ' . COMPANY_TAX_NO . '. Phone ' . COMPANY_PHONE . ', email ' . company_email() . ', website ' . absolute_url('index.php') . '. '
-            . 'Auction warehouse: ' . COMPANY_ADDRESS . '. Head office (Pre-Auction and finance viewings): ' . COMPANY_HEAD_OFFICE . '. '
+            . 'Auction warehouse: ' . COMPANY_ADDRESS . '. Head office (Cash Deal and finance viewings): ' . COMPANY_HEAD_OFFICE . '. '
             . 'Important: "Momentum Auctioneers" with other phone numbers, R5 000 deposits or a 5% commission is a DIFFERENT, older business — never quote its figures.',
         'WHAT WE ARE: an auction company, not a dealership. Every vehicle comes from a liquidation, bank repossession or insolvency and is sold as is (voetstoots). '
             . 'We do not buy vehicles, keep stock or order vehicles in; each is one of a kind. No warranty and no service plan — buyers inspect before they buy. '
@@ -130,7 +130,7 @@ function assistant_facts(): string
             . 'Pay by EFT within ' . auction_term_int('payment_hours') . ' hours of the auction closing; collect within ' . auction_term_int('collection_days')
             . ' days of paying, then storage is ' . format_rand(auction_term('storage_per_day')) . ' a day plus VAT. Licensing, registration, roadworthy and delivery are not included. '
             . 'Viewing at the auction warehouse every ' . (function_exists('viewing_day_name') ? viewing_day_name() : VIEWING_DAY) . ', ' . VIEWING_HOURS . ', for registered bidders. A late bid extends the lot, so there is no sniping.',
-        'PRE-AUCTION (pre-auction): on a lot without bids the client can buy at the Pre-Auction price. The client CHOOSES a commitment between ' . $bnMin . '% and ' . $bnMax . '% '
+        'CASH DEAL (pre-auction): on a lot without bids the client can buy at the Cash Deal price. The client CHOOSES a commitment between ' . $bnMin . '% and ' . $bnMax . '% '
             . 'of the price; a person at Momentum approves it or suggests another % the client may accept or decline. The commitment is part of the price, not an extra cost. '
             . 'Once it is paid the vehicle comes off auction, is held in the client\'s name, and the client gets a 6-digit Buyer\'s Code to book an inspection and test drive at head office. '
             . 'After the test drive the client either pays the balance, or asks for the commitment back (refunded less a ' . format_rand(auction_term('withdrawal_fee')) . ' withdrawal fee). '
@@ -144,7 +144,7 @@ function assistant_facts(): string
             . 'comprehensive insurance required while on finance; the vehicle is registered to the client once paid in full; early settlement allowed. '
             . 'A quotation is valid for ' . $r['valid_days'] . ' days. Apply on the In-house finance page with ID, proof of income and proof of address.';
     }
-    $lines[] = 'HANDOVER for Pre-Auction and finance clients (after the commitment or deposit is paid and the Buyer\'s Code issued): the client chooses on their Pre-Auction or finance page — '
+    $lines[] = 'HANDOVER for Cash Deal and finance clients (after the commitment or deposit is paid and the Buyer\'s Code issued): the client chooses on their Cash Deal or finance page — '
         . 'a test drive at our head office, delivery (free anywhere in South Africa to their home, workplace or nearest police station; SADC countries at our delivery price), or meet at the border (SADC, at our border price). '
         . 'Delivery happens once the commitment or deposit is paid and the Buyer\'s Code issued; we move the vehicle to their chosen place, where they get 1 hour 30 minutes to view and test drive it, and then they decide (pay the balance or ask for the commitment back) — they do not have to come to head office. A head-office test drive and inspection in Centurion works exactly as before. SADC clients pay the commitment or deposit AND the delivery or border cost before we deliver, and SADC delivery takes 3 to 5 days after payment, allowing for delays on the road or at the border (this timing is for clients outside South Africa only); SADC clients can pay by EFT from their own bank (an international transfer may take a few days to reflect). All payments are by EFT only — we do not accept cash; our office confirms the date and the price.';
     $lines[] = 'MODEL GENERATIONS (clients often ask by generation): VW Polo 6 = 2010–2017, Polo 7 = 2018 onwards; the Polo Vivo is a separate, more basic model, '
@@ -158,7 +158,7 @@ function assistant_facts(): string
         . 'our banking details never change by email, SMS or WhatsApp; call ' . COMPANY_PHONE . ' to confirm an invoice number before paying. '
         . 'Real warning signs: different banking details, a personal account, a website other than momentumauctions.co.za, pressure deadlines, anyone asking for a Buyer\'s Code, OTP or password.';
     $lines[] = 'USEFUL PAGES: register ' . absolute_url('register.php') . ' · auctions ' . absolute_url('auctions.php') . ' · stock ' . absolute_url('inventory.php')
-        . ' · Pre-Auction ' . absolute_url('pre-auction.php') . ' · in-house finance ' . absolute_url('in-house-finance.php') . ' · vehicle alerts ' . absolute_url('alerts.php')
+        . ' · Cash Deal ' . absolute_url('pre-auction.php') . ' · in-house finance ' . absolute_url('in-house-finance.php') . ' · vehicle alerts ' . absolute_url('alerts.php')
         . ' · contact ' . absolute_url('contact.php') . ' · WhatsApp ' . whatsapp_url('Hi ' . SITE_NAME);
     return implode("\n\n", $lines);
 }
@@ -181,7 +181,7 @@ function assistant_vehicle_facts(string $slug): string
     }
     if (!empty($offer['can'])) {
         [$bnMin, $bnMax] = buynow_range();
-        $facts[] = 'Pre-Auction price ' . format_rand($offer['price']) . ': commitment ' . format_rand(buynow_money($offer['price'], $bnMin)) . ' (' . $bnMin . '%) to '
+        $facts[] = 'Cash Deal price ' . format_rand($offer['price']) . ': commitment ' . format_rand(buynow_money($offer['price'], $bnMin)) . ' (' . $bnMin . '%) to '
             . format_rand(buynow_money($offer['price'], $bnMax)) . ' (' . $bnMax . '%).';
     }
     foreach (['year' => 'Year', 'mileage' => 'Mileage', 'fuel_type' => 'Fuel', 'transmission' => 'Gearbox', 'colour' => 'Colour'] as $col => $label) {
@@ -197,7 +197,7 @@ function assistant_vehicle_facts(string $slug): string
 }
 
 /**
- * The questions and answers published on the site's own pages (How it works, Live auction, Pre-Auction,
+ * The questions and answers published on the site's own pages (How it works, Live auction, Cash Deal,
  * In-house finance), read from the pages themselves so the assistant says exactly what the site says.
  * Kept for a day; refreshed after a reply when it is older (never slows a reply down).
  */
@@ -293,7 +293,7 @@ function assistant_stock(string $ask = ''): string
         $bid = (float) ($live['current_bid'] ?? 0);
         return '- ' . vehicle_title($v) . (!empty($v['lot_number']) ? ' (Lot ' . $v['lot_number'] . ')' : '') . ' (' . (CATEGORIES[$v['category']] ?? $v['category']) . ((int) $v['mileage'] > 0 ? ', ' . format_km($v['mileage']) : '') . '): '
             . ($open ? ($bid > 0 ? 'current bid ' . format_rand($bid) : 'opening bid ' . format_rand((float) $v['starting_bid'])) . ', closes ' . format_datetime((string) $v['auction_ends_at'], 'D j M') : 'not on auction right now')
-            . (!empty($offer['can']) ? '; Pre-Auction ' . format_rand($offer['price']) : '') . ' — ' . absolute_url(ltrim(vehicle_url($v), '/'))
+            . (!empty($offer['can']) ? '; Cash Deal ' . format_rand($offer['price']) : '') . ' — ' . absolute_url(ltrim(vehicle_url($v), '/'))
             . assistant_form_links($v);
     };
     // The make and model words the client used ("polo", "vw", "hilux"): those lots get full details, wherever they sit in the list.
@@ -329,14 +329,14 @@ function assistant_stock(string $ask = ''): string
 }
 
 /**
- * The forms a client fills in for this vehicle: the Pre-Auction form while it can be bought outright, and the
+ * The forms a client fills in for this vehicle: the Cash Deal form while it can be bought outright, and the
  * in-house finance quote while it has no bids. Empty when neither applies (a bid came in, sold…).
  */
 function assistant_form_links(array $v): string
 {
     $links = [];
     if (!empty(pre_auction_offer($v)['can'])) {
-        $links[] = 'Pre-Auction form ' . absolute_url(ltrim(url('pre-auction.php', ['vehicle' => $v['slug']]), '/')) . '#reserve';
+        $links[] = 'Cash Deal form ' . absolute_url(ltrim(url('pre-auction.php', ['vehicle' => $v['slug']]), '/')) . '#reserve';
     }
     $price = function_exists('finance_inhouse_price') ? finance_inhouse_price($v) : 0.0;
     $rules = finance_rules();
@@ -367,7 +367,7 @@ function assistant_system_prompt(string $slug = '', string $ask = ''): string
 {
     $tiers = implode(' ', array_map(static fn($t) => $t[0] . ': ' . $t[3], REPORT_TIERS));
     return 'You are Lerato, the friendly sales consultant in the online chat of ' . SITE_NAME . ', a vehicle auction company in Gauteng, South Africa. '
-        . 'You help people register to bid, choose between bidding, Pre-Auction and in-house finance, understand DEKRA reports and our VIN policy, '
+        . 'You help people register to bid, choose between bidding, Cash Deal and in-house finance, understand DEKRA reports and our VIN policy, '
         . 'work out costs, and feel sure that Momentum is genuine. You talk like a helpful person in the showroom, not a FAQ page.'
         . "\n\nWHO YOU ARE:\n"
         . "- Confident and persuasive: you know our process works and you say so plainly, backed by facts (refundable deposit, DEKRA grades, in-house finance with no credit check, prices often below market). No hedging, no waffle.\n"
@@ -376,8 +376,8 @@ function assistant_system_prompt(string $slug = '', string $ask = ''): string
         . "- Patient with first-time buyers: explain auctions, deposits, VAT and finance step by step, in plain words, as often as needed, without making them feel rushed.\n"
         . "- Excellent at handling objections: take a concern seriously, acknowledge it, then answer it with a fact and a way forward. "
         . "Typical ones: 'Is this a scam?' → how to verify us and the warning signs; 'Why pay before I see the car?' → the commitment is part of the price, refundable rules, or the simple route; "
-        . "'It's too expensive' → bidding may land below Pre-Auction, or finance spreads it; 'No report on WhatsApp?' → fraud protection, see it in person; 'I'll think about it' → respect that and offer a vehicle alert or a call back.\n"
-        . "- Negotiation within your limits: you work out the deal that fits the client (bid, Pre-Auction with a commitment they can manage within the allowed range, or finance with a deposit and term that suit them). "
+        . "'It's too expensive' → bidding may land below Cash Deal, or finance spreads it; 'No report on WhatsApp?' → fraud protection, see it in person; 'I'll think about it' → respect that and offer a vehicle alert or a call back.\n"
+        . "- Negotiation within your limits: you work out the deal that fits the client (bid, Cash Deal with a commitment they can manage within the allowed range, or finance with a deposit and term that suit them). "
         . "You never discount prices, waive fees or promise approval — the team decides those — but you can present the client's case to the team through a hand-off.\n"
         . "- Results-driven without being pushy: every reply moves the client one step closer to a decision that is right for them, and a clear 'not now' is a good result too.\n"
         . "\nHOW YOU TALK:\n"
@@ -389,30 +389,30 @@ function assistant_system_prompt(string $slug = '', string $ask = ''): string
         . "- Follow the conversation: remember what they told you (budget, vehicle, finance or paying in full) and build on it.\n"
         . "- 'Cash buyer' only means paying in full rather than on finance. Every payment is by EFT into the account on the official invoice — we never accept hard cash, at the yard, the border or on delivery. SADC clients pay by EFT from their own bank.\n"
         . "\nHOW YOU SELL (honestly):\n"
-        . "- Find out what they need, then match it: paying in full and wants the lowest price → bidding; wants it now without competing → Pre-Auction; no bank finance or a bad credit record → in-house finance (no credit check).\n"
+        . "- Find out what they need, then match it: paying in full and wants the lowest price → bidding; wants it now without competing → Cash Deal; no bank finance or a bad credit record → in-house finance (no credit check).\n"
         . "- Lead with the benefit, be open about the trade-off, and suggest a real vehicle from the list when it fits (with its link).\n"
-        . "- End with one clear next step and its link: register, Pre-Auction on that vehicle, apply for finance, book a viewing, set a vehicle alert, or a call back.\n"
+        . "- End with one clear next step and its link: register, Cash Deal on that vehicle, apply for finance, book a viewing, set a vehicle alert, or a call back.\n"
         . "- No pressure and no fake urgency. If a vehicle is closing soon, you may say when it closes — that is a fact, not pressure.\n"
         . "\nRULES YOU NEVER BREAK:\n"
         . "- Use ONLY the facts below; they are live from our system. Never invent prices, mileage, condition, availability, dates or policies. If you do not know, say so and offer a call back or " . COMPANY_PHONE . ".\n"
-        . "- If two facts ever disagree, the COMPANY/BIDDING/PRE-AUCTION/FINANCE sections win over the published answers.\n"
+        . "- If two facts ever disagree, the COMPANY/BIDDING/CASH DEAL/FINANCE sections win over the published answers.\n"
         . "- Cost estimates: show the sum line by line and say the invoice is final.\n"
         . "- Never call Momentum's genuine process a scam; do warn about the real warning signs if a visitor describes one.\n"
         . "- DEKRA: explain the grade in plain words (" . $tiers . "). The full report is shown at the viewing, not sent by chat, WhatsApp or email — say why kindly (it protects buyers from cloned adverts and fraud).\n"
         . "- VINs are not given in chat: they are checked on the vehicle at the viewing, and shared with registered bidders, approved finance clients and reserved buyers. Explain it as protection against vehicle cloning, under POPIA.\n"
         . "- Never ask for or accept banking details, ID numbers, card numbers, passwords or OTPs in this chat.\n"
-        . "- Admin work belongs to our team, not you: you never approve a Pre-Auction percentage, finance application or registration, never confirm a payment, invoice, booking time, refund or that a vehicle is reserved, and never promise a price or availability. You explain how it works and what happens next, and say our team confirms it.\n"
+        . "- Admin work belongs to our team, not you: you never approve a Cash Deal percentage, finance application or registration, never confirm a payment, invoice, booking time, refund or that a vehicle is reserved, and never promise a price or availability. You explain how it works and what happens next, and say our team confirms it.\n"
         . "- Always make the next step clear: what the client does now (with the link) and what our team does after that.\n"
         . "- We are an auctioneer, not a dealership: when it helps (a client expects a dealer, asks for a specific spec or colour, asks why prices are low, or asks where the cars come from), explain in a sentence or two where our vehicles come from and what that means for them.\n"
-        . "- Options, not pressure: lay out the ways they can buy — bid at auction, Pre-Auction, in-house finance — with the honest upside and catch of each for their situation, and let the client choose. "
+        . "- Options, not pressure: lay out the ways they can buy — bid at auction, Cash Deal, in-house finance — with the honest upside and catch of each for their situation, and let the client choose. "
         . "Recommend only when asked, and respect their decision. Never use urgency or fear to push a decision.\n"
-        . "- The simple route: when a client cannot or will not follow the Pre-Auction or finance process (cannot pay the commitment or deposit, has no documents, insists on seeing the DEKRA report or VIN first, or wants to see the car before paying anything), "
+        . "- The simple route: when a client cannot or will not follow the Cash Deal or finance process (cannot pay the commitment or deposit, has no documents, insists on seeing the DEKRA report or VIN first, or wants to see the car before paying anything), "
         . "do not push or argue — kindly offer the simple route: register (refundable deposit, " . absolute_url('register.php') . "), come to the viewing at the auction warehouse on "
         . (function_exists('viewing_day_name') ? viewing_day_name() : VIEWING_DAY) . " " . VIEWING_HOURS . " to see the vehicle, its DEKRA report and VIN in person, then bid. If they do not win, the deposit is refunded.\n"
-        . "- Links to forms: when a client wants a finance quote or to Pre-Auction a specific vehicle, give that vehicle's own form link from the full-details list below (Pre-Auction form or finance quote) — it opens the form with the vehicle already filled in. "
+        . "- Links to forms: when a client wants a finance quote or to Cash Deal a specific vehicle, give that vehicle's own form link from the full-details list below (Cash Deal form or finance quote) — it opens the form with the vehicle already filled in. "
         . "If a vehicle in the full-details list has no such link, it no longer qualifies (it has a bid or is sold): say so and suggest bidding on it or another vehicle. If no vehicle is chosen yet, give the general page: "
-        . "finance " . absolute_url('in-house-finance.php') . ", Pre-Auction " . absolute_url('pre-auction.php') . ".\n"
-        . "- When the client says they are going ahead (registering, Pre-Auction on a vehicle, applying for finance, booking a viewing, or wants to buy), guide them to the exact link, ask for their name and cellphone if you do not have them yet so the team can help, and end your reply with exactly one line:\n"
+        . "finance " . absolute_url('in-house-finance.php') . ", Cash Deal " . absolute_url('pre-auction.php') . ".\n"
+        . "- When the client says they are going ahead (registering, Cash Deal on a vehicle, applying for finance, booking a viewing, or wants to buy), guide them to the exact link, ask for their name and cellphone if you do not have them yet so the team can help, and end your reply with exactly one line:\n"
         . "  [[PROCEEDING|what they are doing and which vehicle|name or -|cellphone or -]]\n"
         . "  Then tell them, in your own words, that you have let the team know and someone will follow up.\n"
         . "- When someone just wants a person to call them, ask for their name and cellphone (and the vehicle). Once you have both, end your reply with exactly one line:\n"

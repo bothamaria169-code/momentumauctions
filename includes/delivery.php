@@ -57,7 +57,7 @@ function border_rates(): array
     return delivery_rates('border_rates');
 }
 
-// ── Handover for Pre-Auction and finance: test drive at head office, delivery, or meet at the border ──
+// ── Handover for Cash Deal and finance: test drive at head office, delivery, or meet at the border ──
 
 const HANDOVER_KINDS = [
     'viewing'  => 'Test drive at our head office',
@@ -168,7 +168,7 @@ function handover_noun(array $v): string
 }
 
 /**
- * The handover the client chose on the Pre-Auction or finance application behind this invoice
+ * The handover the client chose on the Cash Deal or finance application behind this invoice
  * (delivery or meet at the border), or null for a head-office test drive / no application.
  */
 function invoice_handover(array $invoice): ?array

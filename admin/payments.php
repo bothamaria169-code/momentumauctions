@@ -26,8 +26,8 @@ if (is_post()) {
         $done = decide_payment($id, $action === 'approve' ? 'approved' : 'rejected', input('note'), (int) $me['id']);
         $linked = $GLOBALS['buynow_payment_linked'] ?? null;
         flash($done ? 'success' : 'error', !$done ? 'That payment could not be found.' : ($linked
-            ? 'Payment accepted for Pre-Auction invoice ' . $linked['invoice'] . ($linked['balance']
-                ? ' — the balance is paid; mark the vehicle sold once it is collected (Finance & Pre-Auction).'
+            ? 'Payment accepted for Cash Deal invoice ' . $linked['invoice'] . ($linked['balance']
+                ? ' — the balance is paid; mark the vehicle sold once it is collected (Finance & Cash Deal).'
                 : (function_exists('code_outbox_on') && code_outbox_on()
                     ? ' — the vehicle is off the auction. The Buyer\'s Code is waiting in Sales & money → Codes & test drives: check it and send.'
                     : ' — the vehicle is off the auction and the Buyer\'s Code letter has gone to the client.'))
@@ -102,7 +102,7 @@ require APP_ROOT . '/includes/admin-header.php';
                 <td>
                     <?= e(PAYMENT_KINDS[$row['kind']] ?? $row['kind']) ?>
                     <?php if ($row['status'] === 'pending' && $row['kind'] !== 'deposit' && ($bnInv = buynow_invoice_for_payment($row, (string) $row['email']))): ?>
-                        <br><span class="badge" style="background:#e8f1fb;color:#1d4f86"><i class="fa-solid fa-bolt"></i> Pre-Auction <?= e((string) $bnInv['invoice_number']) ?> · <?= e(format_rand((float) $bnInv['deposit_amount'])) ?><?= str_contains((string) $bnInv['vehicle_summary'], 'balance after') ? ' (balance) — approving settles it' : ' — approving sends the Buyer\'s Code' ?></span>
+                        <br><span class="badge" style="background:#e8f1fb;color:#1d4f86"><i class="fa-solid fa-bolt"></i> Cash Deal <?= e((string) $bnInv['invoice_number']) ?> · <?= e(format_rand((float) $bnInv['deposit_amount'])) ?><?= str_contains((string) $bnInv['vehicle_summary'], 'balance after') ? ' (balance) — approving settles it' : ' — approving sends the Buyer\'s Code' ?></span>
                     <?php endif; ?>
                     <?php if ($row['slug']): ?>
                         <br><a class="view-all" href="<?= url('vehicle.php', ['slug' => $row['slug']]) ?>" target="_blank"><?= e(trim($row['year'] . ' ' . $row['make'] . ' ' . $row['model'])) ?></a>

@@ -153,7 +153,7 @@ $resultsData = weekly_results_data();
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="upload">
     <h2>Add pictures</h2>
-    <p class="help">Your posters — "SOLD" with a client review, Pre-Auction offers, auction dates. Choose as many as you like; they join the queue in this order
+    <p class="help">Your posters — "SOLD" with a client review, Cash Deal offers, auction dates. Choose as many as you like; they join the queue in this order
         and go to <strong>Facebook, Instagram and Telegram</strong> at <?= e(implode(' and ', $slots)) ?> each day (two of the twelve daily posts).
         Make sure what a poster says is true — a real sale, a real client who agreed to be quoted.</p>
     <label class="file-drop">

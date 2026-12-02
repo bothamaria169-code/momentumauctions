@@ -44,12 +44,12 @@ function career_academy_modules(): array
                 ['What is the bid increment on a truck?', ['R500', 'R2 500', 'R5 000'], 2, 'Trucks, trailers, plant and farm equipment go up in R5 000 steps; cars and bakkies in R2 500.'],
                 ['A buyer wants to cancel a bid. What do you tell them?', ['No problem, it is free to cancel', 'A bid is binding and cannot be withdrawn', 'Bid lower next time to cancel it'], 1, 'Bids are binding — be honest with buyers before they bid.'],
             ]],
-        'buy_finance' => ['Pre-Auction & in-house finance', 'fa-handshake', 2,
-            '<p><strong>Pre-Auction:</strong> a lot that has not taken a bid yet can be bought outright at its opening bid. The buyer presses Pre-Auction and our team confirms it is still unbid. Once a lot has a bid, it can only be won on the auction.</p>'
+        'buy_finance' => ['Cash Deal & in-house finance', 'fa-handshake', 2,
+            '<p><strong>Cash Deal:</strong> a lot that has not taken a bid yet can be bought outright at its opening bid. The buyer presses Cash Deal and our team confirms it is still unbid. Once a lot has a bid, it can only be won on the auction.</p>'
             . '<p><strong>In-house finance:</strong> we finance the vehicles on our auctions ourselves — <strong>no bank, no credit check, no ITC, no bureau inquiry</strong>. Deposits from R10 500 and terms up to 72 months. The buyer tells us what they can put down and pay a month, and we send a quote.</p>'
             . '<p>This is a big selling point for buyers who were turned down by a bank. Explain it — but never promise approval; our finance team decides.</p>',
             [
-                ['When can a lot be bought with Pre-Auction?', ['Any time', 'Only while it has no bids', 'Only after it closes'], 1, 'Pre-Auction is only possible while the lot has taken no bids.'],
+                ['When can a lot be bought with Cash Deal?', ['Any time', 'Only while it has no bids', 'Only after it closes'], 1, 'Cash Deal is only possible while the lot has taken no bids.'],
                 ['What does our in-house finance NOT need?', ['A deposit', 'A credit check or ITC', 'The buyer\'s contact details'], 1, 'No bank, no credit check, no ITC — but there is a deposit.'],
                 ['A buyer asks: "Will I be approved?" You say:', ['Yes, 100%', 'Our finance team will quote and decide — let me help you apply', 'Only if you bid first'], 1, 'Never promise approval. Help them apply.'],
             ]],

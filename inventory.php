@@ -33,10 +33,10 @@ $watched = watched_ids(user_id());
 $heading = match (true) {
     $filters['show'] === 'sold'   => 'Sold vehicles',
     $filters['show'] === 'closed' => 'Closed lots',
-    $filters['show'] === 'buy_now' => 'Pre-Auction — available now',
+    $filters['show'] === 'buy_now' => 'Cash Deal — available now',
     $filters['show'] === 'no_reserve' => 'No reserve — highest bid wins',
     $filters['show'] === 'live'   => 'Live on auction now',
-    $filters['show'] === 'soon'   => 'Coming soon — Pre-Auction & finance',
+    $filters['show'] === 'soon'   => 'Coming soon — Cash Deal & finance',
     $filters['category'] !== ''   => category_label($filters['category']),
     $filters['group'] !== ''      => CATEGORY_GROUPS[$filters['group']][0],
     default                       => 'All stock on auction',
@@ -143,7 +143,7 @@ require __DIR__ . '/includes/header.php';
                             <option value="soon"<?= $filters['show'] === 'soon' ? ' selected' : '' ?>>Coming soon</option>
                             <option value="all"<?= $filters['show'] === '' ? ' selected' : '' ?>>All stock</option>
                             <option value="no_reserve"<?= $filters['show'] === 'no_reserve' ? ' selected' : '' ?>>No reserve — highest bid wins</option>
-                            <option value="buy_now"<?= $filters['show'] === 'buy_now' ? ' selected' : '' ?>>Pre-Auction — available now</option>
+                            <option value="buy_now"<?= $filters['show'] === 'buy_now' ? ' selected' : '' ?>>Cash Deal — available now</option>
                             <option value="closed"<?= $filters['show'] === 'closed' ? ' selected' : '' ?>>Closed lots</option>
                             <option value="sold"<?= $filters['show'] === 'sold' ? ' selected' : '' ?>>Sold vehicles</option>
                         </select>
@@ -190,7 +190,7 @@ require __DIR__ . '/includes/header.php';
                                         <span class="text-muted"><?= $opens > time() ? 'Bidding opens ' . e(format_datetime($first['event_starts_at'], 'D j M, H:i')) . ' · ' : '' ?>Lot 1 closes <?= e(format_datetime($first['event_ends_at'], 'D j M, H:i')) ?>, the rest a few minutes apart</span></div>
                                     <a class="btn btn-outline btn-sm" href="<?= e(url('auction.php', ['slug' => $first['event_slug']])) ?>">Full catalogue</a>
                                 <?php elseif ($key === 'buynow'): ?>
-                                    <div><h3><i class="fa-solid fa-tag"></i> Upcoming — Pre-Auction &amp; in-house finance</h3><span class="text-muted">No bids last auction: buy it now or finance it, or bid on it in the next auction.</span></div>
+                                    <div><h3><i class="fa-solid fa-tag"></i> Upcoming — Cash Deal &amp; in-house finance</h3><span class="text-muted">No bids last auction: buy it now or finance it, or bid on it in the next auction.</span></div>
                                 <?php elseif ($key === 'open'): ?>
                                     <div><h3><i class="fa-solid fa-gavel"></i> More lots on auction</h3></div>
                                 <?php else: ?>

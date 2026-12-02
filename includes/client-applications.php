@@ -1,6 +1,6 @@
 <?php
 /**
- * A client's own applications — in-house finance and Pre-Auction — in plain words, for My account and the
+ * A client's own applications — in-house finance and Cash Deal — in plain words, for My account and the
  * "lost your link?" email: what it is, where it stands, and the private link to carry on.
  */
 declare(strict_types=1);
@@ -56,13 +56,13 @@ function client_applications(string $email, ?int $userId = null): array
             }
             $st = buynow_stage($app['details']);
             $bn = $app['details']['bn'];
-            $out[] = ['kind' => 'Pre-Auction', 'icon' => 'fa-bolt', 'vehicle' => (string) $bn['vehicle'], 'date' => (string) $app['created_at'],
+            $out[] = ['kind' => 'Cash Deal', 'icon' => 'fa-bolt', 'vehicle' => (string) $bn['vehicle'], 'date' => (string) $app['created_at'],
                 'text' => (string) ($st['client'] ?? $st['label']), 'step' => (int) $st['step'], 'steps' => 5, 'link' => buynow_link($app),
                 'open' => !in_array($st['key'], ['declined', 'not_ready', 'refund', 'expired'], true) && empty($bn['sold_at']),
                 'code' => !empty($bn['paid_at']) ? buynow_code($app) : ''];
         }
     }
-    // Finance first (the open ones), then Pre-Auction; newest first within each.
+    // Finance first (the open ones), then Cash Deal; newest first within each.
     usort($out, static fn($a, $b) => [$b['open'], $a['kind'] !== 'In-house finance', $b['date']] <=> [$a['open'], $b['kind'] !== 'In-house finance', $a['date']]);
     return $out;
 }

@@ -6,10 +6,10 @@
 $card_state = auction_state($v);
 [$card_badge, $card_badge_class, $card_badge_icon] = state_badge($v);
 $card_open = in_array($card_state, ['live', 'closing'], true);
-// Closed with no bids and still for sale: shown as a Pre-Auction vehicle, not as a closed auction.
+// Closed with no bids and still for sale: shown as a Cash Deal vehicle, not as a closed auction.
 $card_buy = $card_state === 'ended' && (int) $v['bid_count'] === 0 && pre_auction_offer($v)['can'];
 if ($card_buy) {
-    [$card_badge, $card_badge_class, $card_badge_icon] = ['Upcoming · Pre-Auction', 'badge-live', 'fa-tag'];
+    [$card_badge, $card_badge_class, $card_badge_icon] = ['Upcoming · Cash Deal', 'badge-live', 'fa-tag'];
 }
 $card_has_bid = $v['current_bid'] !== null;
 $card_watching = isset($watched[(int) $v['id']]);
@@ -57,8 +57,8 @@ $card_title = vehicle_title($v);
                     <span><?= e(format_datetime($v['sold_at'] ?? $v['auction_ends_at'])) ?></span>
                 </div>
             <?php elseif ($card_buy): ?>
-                <div class="vc-row"><span>Pre-Auction price</span><strong class="vc-price"><?= e(format_rand($v['starting_bid'])) ?></strong></div>
-                <div class="vc-row"><span>Upcoming</span><span>Pre-auction or finance in-house — or bid next auction</span></div>
+                <div class="vc-row"><span>Cash Deal price</span><strong class="vc-price"><?= e(format_rand($v['starting_bid'])) ?></strong></div>
+                <div class="vc-row"><span>Upcoming</span><span>Cash deal or finance in-house — or bid next auction</span></div>
             <?php else: ?>
                 <div class="vc-row">
                     <span data-bid-label><?= $card_has_bid ? 'Current bid' : 'Opening bid' ?></span>
@@ -67,7 +67,7 @@ $card_title = vehicle_title($v);
                 <div class="vc-row"><span><?= $card_state === 'ended' ? 'Closed' : 'Closes' ?></span><span><?= e(format_datetime($v['auction_ends_at'])) ?></span></div>
             <?php endif; ?>
         </div>
-        <?php // Pre-Auction is offered on the lot page itself, not pushed on every card. ?>
+        <?php // Cash Deal is offered on the lot page itself, not pushed on every card. ?>
         <div class="vc-foot">
             <span class="chip"><i class="fa-solid fa-location-dot"></i> <?= e($v['location']) ?></span>
             <?php if ($v['stock_code'] && is_admin()): ?><span class="chip"><i class="fa-solid fa-hashtag"></i> <?= e($v['stock_code']) ?></span><?php endif; ?>

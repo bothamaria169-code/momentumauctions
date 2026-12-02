@@ -28,7 +28,7 @@
                 <li><a href="<?= url('sold.php') ?>">Sold vehicles</a></li>
                 <?php if (SHOW_SOLD_PRICES): ?><li><a href="<?= url('price-guide.php') ?>">Sold price guide</a></li><?php endif; ?>
                 <li><a href="<?= url('alerts.php') ?>">Vehicle alerts</a></li>
-                <li><a href="<?= url('pre-auction.php') ?>">Pre-Auction purchase</a></li>
+                <li><a href="<?= url('pre-auction.php') ?>">Cash Deal purchase</a></li>
                 <li><a href="<?= url('for-sale') ?>">By area &amp; budget</a></li>
             </ul>
         </div>
@@ -119,13 +119,13 @@
 <div class="ask" id="ask" data-url="<?= e(url('ajax/assistant.php')) ?>" data-token="<?= e(csrf_token()) ?>" data-vehicle="<?= e($askSlug) ?>">
     <button class="ask-open" type="button" aria-expanded="false" aria-controls="askPanel"><i class="fa-solid fa-comments"></i><span>Ask Momentum</span></button>
     <section class="ask-panel" id="askPanel" hidden aria-label="Ask Momentum">
-        <header class="ask-head"><div><strong>Lerato · Ask Momentum</strong><small>Bidding, Pre-Auction, finance, DEKRA &amp; costs</small></div>
+        <header class="ask-head"><div><strong>Lerato · Ask Momentum</strong><small>Bidding, Cash Deal, finance, DEKRA &amp; costs</small></div>
             <button class="ask-close" type="button" aria-label="Close">&times;</button></header>
         <div class="ask-log" aria-live="polite">
-            <div class="ask-msg is-bot"><?= $askSlug !== '' ? 'Hi there 👋 I\'m Lerato from Momentum. Eyeing this one? I can tell you what it would cost, how Pre-Auction or our in-house finance works on it, or what its DEKRA grade means. What would you like to know?' : 'Hi there 👋 I\'m Lerato from Momentum. Looking for something in particular, or new to auctions? Tell me what you need and your budget, and I\'ll point you in the right direction.' ?></div>
+            <div class="ask-msg is-bot"><?= $askSlug !== '' ? 'Hi there 👋 I\'m Lerato from Momentum. Eyeing this one? I can tell you what it would cost, how Cash Deal or our in-house finance works on it, or what its DEKRA grade means. What would you like to know?' : 'Hi there 👋 I\'m Lerato from Momentum. Looking for something in particular, or new to auctions? Tell me what you need and your budget, and I\'ll point you in the right direction.' ?></div>
         </div>
         <div class="ask-chips">
-            <?php foreach (array_filter([$askSlug !== '' ? 'What will this one cost me?' : 'What do you have in my budget?', 'How does Pre-Auction work?', 'Can I get finance without a credit check?', $askSlug !== '' ? 'What does its DEKRA grade mean?' : 'How do I register to bid?', 'Is Momentum legit?']) as $chip): ?>
+            <?php foreach (array_filter([$askSlug !== '' ? 'What will this one cost me?' : 'What do you have in my budget?', 'How does Cash Deal work?', 'Can I get finance without a credit check?', $askSlug !== '' ? 'What does its DEKRA grade mean?' : 'How do I register to bid?', 'Is Momentum legit?']) as $chip): ?>
                 <button type="button" class="ask-chip"><?= e($chip) ?></button>
             <?php endforeach; ?>
         </div>

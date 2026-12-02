@@ -3,7 +3,7 @@
  * VINs are never published (vin-policy.php explains why: cloning, owner privacy, unallocated stock,
  * fraud). A vehicle's VIN is kept in vehicles.vin, out of every public row, and shown only through
  * the verified channels: the office, registered bidders who have paid their deposit, approved
- * in-house finance clients and Pre-Auction buyers whose commitment is paid — or on site.
+ * in-house finance clients and Cash Deal buyers whose commitment is paid — or on site.
  *
  * Anything VIN-like in a description, the highlights or a stock code is hidden as well, because
  * dealer feeds and old listings sometimes carry it in their text.
@@ -76,7 +76,7 @@ function vin_channels(): array
     return [
         ['fa-id-card', 'Registered bidders', 'Register and pay your refundable registration deposit — the VIN shows on the lot page once your bidder number is active.'],
         ['fa-handshake', 'Approved finance clients', 'Once your in-house finance is approved, the VIN is on your finance page and approval letter.'],
-        ['fa-bolt', 'Reserved with Pre-Auction', 'Once your Pre-Auction commitment is paid, the VIN is on your Pre-Auction page.'],
+        ['fa-bolt', 'Reserved with Cash Deal', 'Once your Cash Deal commitment is paid, the VIN is on your Cash Deal page.'],
         ['fa-location-dot', 'On site', 'Visit us and our team shows you the VIN on the vehicle itself.'],
     ];
 }

@@ -72,7 +72,7 @@ require APP_ROOT . '/includes/admin-header.php';
         </div>
         <div class="field field-full">
             <label>How will it sell?</label>
-            <label class="check"><input type="radio" name="sell" value="buynow" checked> <span><strong>Pre-Auction, as it is</strong> — the price in the details becomes the Pre-Auction price. The details and description are kept as written; only the partner's information is taken out.</span></label>
+            <label class="check"><input type="radio" name="sell" value="buynow" checked> <span><strong>Cash Deal, as it is</strong> — the price in the details becomes the Cash Deal price. The details and description are kept as written; only the partner's information is taken out.</span></label>
             <label class="check"><input type="radio" name="sell" value="auction"> <span><strong>Auction lot</strong> — the price is only shown to you as a note. You set the opening bid and reserve.</span></label>
         </div>
     </div>
@@ -84,7 +84,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <h2>Good to know</h2>
     <ul class="mb-0">
         <li><strong>Always check the VIN and the mileage.</strong> Long numbers are the easiest to misread; they are marked on the form for a second look.</li>
-        <li><strong>The price</strong> is filled in as the Pre-Auction price only when you choose "Pre-Auction, as it is". You can still change it before saving.</li>
+        <li><strong>The price</strong> is filled in as the Cash Deal price only when you choose "Cash Deal, as it is". You can still change it before saving.</li>
         <li><strong>The description is not rewritten.</strong> Lines with contact details, links, addresses, finance offers and the partner's stock numbers are taken out; the rest stays word for word.</li>
         <li><strong>Vehicle photos</strong> can be uploaded here or on the next form. A logo printed on a partner's photo is not removed, so use clean photos.</li>
         <li><strong>One vehicle at a time.</strong> For a whole list, use <a href="<?= url('admin/import-csv.php') ?>">Spreadsheet</a>.</li>

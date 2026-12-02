@@ -99,7 +99,7 @@ require __DIR__ . '/includes/header.php';
                 <div class="panel-head">Visiting the auction warehouse</div>
                 <div class="panel-body">
                     <p>Viewing is every <?= e(VIEWING_DAY) ?>, <?= e(VIEWING_HOURS) ?>, at <?= e(COMPANY_ADDRESS) ?>, and is for <strong>registered bidders only</strong> — bring your bidder number.
-                       Buying on Pre-Auction or in-house finance? Your test drive is at our head office, <?= e(COMPANY_HEAD_OFFICE) ?>, or on delivery, once you have your Buyer&rsquo;s Code. Collection is by arrangement on any working day — please call ahead so a member of our team can meet you.</p>
+                       Buying on Cash Deal or in-house finance? Your test drive is at our head office, <?= e(COMPANY_HEAD_OFFICE) ?>, or on delivery, once you have your Buyer&rsquo;s Code. Collection is by arrangement on any working day — please call ahead so a member of our team can meet you.</p>
                     <a class="btn btn-outline btn-block" href="https://www.google.com/maps/search/?api=1&amp;query=1+Leyland+Road+Aureus+Randfontein" target="_blank" rel="noopener"><i class="fa-solid fa-diamond-turn-right"></i> Get directions</a>
                 </div>
             </div>

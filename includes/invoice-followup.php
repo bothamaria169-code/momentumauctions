@@ -1,6 +1,6 @@
 <?php
 /**
- * Following up an unpaid invoice — Pre-Auction commitments and in-house finance deposits.
+ * Following up an unpaid invoice — Cash Deal commitments and in-house finance deposits.
  *
  * The office sends a friendly reminder (email, or WhatsApp) that puts the benefits back in front of
  * the client and gives them two easy answers on their page:
@@ -39,7 +39,7 @@ function followup_context(array $app): array
         $invoice = !empty($bn['invoice_id']) ? find_invoice((int) $bn['invoice_id']) : null;
         return [
             'kind' => 'buynow', 'dept' => 'pre_auction', 'vehicle' => (string) $bn['vehicle'], 'invoice' => $invoice,
-            'amount' => $f['commitment'], 'what' => 'Pre-Auction commitment', 'link' => buynow_link($app),
+            'amount' => $f['commitment'], 'what' => 'Cash Deal commitment', 'link' => buynow_link($app),
             'benefits' => [
                 'You get the vehicle at its <strong>opening-bid price of ' . format_rand($f['price']) . '</strong> — no bidding war.',
                 'Once your commitment is paid, it comes <strong>off the auction</strong>: nobody can outbid you.',
@@ -71,7 +71,7 @@ function followup_save(array $app): void
     db()->prepare('UPDATE enquiries SET details = ? WHERE id = ?')->execute([json_encode($app['details'], JSON_UNESCAPED_UNICODE), (int) $app['id']]);
 }
 
-/** Where the follow-up state lives on an application (bn for Pre-Auction, the details root for finance). */
+/** Where the follow-up state lives on an application (bn for Cash Deal, the details root for finance). */
 function &followup_state(array &$app): array
 {
     if (isset($app['details']['bn'])) {
@@ -82,7 +82,7 @@ function &followup_state(array &$app): array
     return $app['details']['followup'];
 }
 
-/** The Pre-Auction request or finance application an invoice belongs to, if any. */
+/** The Cash Deal request or finance application an invoice belongs to, if any. */
 function invoice_owner_app(array $invoice): ?array
 {
     $id = (int) $invoice['id'];
@@ -124,12 +124,12 @@ function invoice_reminder(array $invoice): array
         $f = $app ? buynow_figures($app['details']['bn']) : null;
         $dept = 'pre_auction';
         $intro = 'Thank you for choosing to buy the <strong>' . e($vehicle) . '</strong> after your test drive — we are delighted for you.';
-        $rows += ['Pre-Auction price' => $f ? format_rand($f['price']) : format_rand($amount), 'Commitment already paid' => $f ? '– ' . format_rand($f['commitment']) : '', 'Balance' => format_rand($amount)];
-        $points = ['Your balance is the Pre-Auction price less the commitment you have already paid — nothing has been added.',
+        $rows += ['Cash Deal price' => $f ? format_rand($f['price']) : format_rand($amount), 'Commitment already paid' => $f ? '– ' . format_rand($f['commitment']) : '', 'Balance' => format_rand($amount)];
+        $points = ['Your balance is the Cash Deal price less the commitment you have already paid — nothing has been added.',
             'Once it reflects, we prepare your paperwork and you collect with your ID and your Buyer\'s Code.'];
         if ($app) {
             $link = buynow_link($app);
-            $button = 'My Pre-Auction page';
+            $button = 'My Cash Deal page';
             $options = 'Need a little more time? Simply reply to this email or WhatsApp us on ' . COMPANY_PHONE . ' — we are happy to help.';
         }
     } elseif ($invoice['kind'] === 'pre_auction') {
@@ -138,16 +138,16 @@ function invoice_reminder(array $invoice): array
         $pct = $price > 0 ? (int) round($amount / $price * 100) : 0;
         $view = $app['details']['viewing'] ?? [];
         $fee = $app ? buynow_figures($app['details']['bn'])['fee'] : 0.0;
-        $intro = 'Your Pre-Auction commitment reserves the <strong>' . e($vehicle) . '</strong> for you at its opening-bid price.';
-        $rows += ['Pre-Auction price' => format_rand($price), 'Your commitment' => ($pct ? $pct . '% — ' : '') . format_rand($amount), 'Balance after your test drive' => format_rand((float) $invoice['balance'])];
+        $intro = 'Your Cash Deal commitment reserves the <strong>' . e($vehicle) . '</strong> for you at its opening-bid price.';
+        $rows += ['Cash Deal price' => format_rand($price), 'Your commitment' => ($pct ? $pct . '% — ' : '') . format_rand($amount), 'Balance after your test drive' => format_rand((float) $invoice['balance'])];
         $points = ['Your commitment is part of the price, not an extra cost.',
             'Once it reflects, we take the vehicle off the auction, hold it in your name and send your Buyer\'s Code'
                 . (appt_confirmed($view ?? []) ? ' for your test drive on ' . finance_viewing_label((string) $view['date'], (string) $view['time']) : '; we then confirm your test drive date and time with you before you come') . '.',
             'You inspect and test drive it first — and if it is not for you, you can ask for your commitment back' . ($fee > 0 ? ' (less ' . format_rand($fee) . ')' : '') . '.'];
         if ($app) {
             $link = buynow_link($app) . '#invoice-help';
-            $button = 'My Pre-Auction page';
-            $options = 'Need a few more days, or changed your mind? You can tell us on your Pre-Auction page — if you cancel, nothing is owed. Or simply reply to this email.';
+            $button = 'My Cash Deal page';
+            $options = 'Need a few more days, or changed your mind? You can tell us on your Cash Deal page — if you cancel, nothing is owed. Or simply reply to this email.';
         }
     } elseif ($invoice['kind'] === 'finance') {
         $dept = 'finance';
@@ -227,7 +227,7 @@ function invoice_reminder_whatsapp(array $invoice): string
     return wa_link_to($r['phone'], $text);
 }
 
-/** Kept for the Finance & Pre-Auction cards: the reminder for the application's open invoice. */
+/** Kept for the Finance & Cash Deal cards: the reminder for the application's open invoice. */
 function mail_invoice_followup(array $app): bool
 {
     $invoice = followup_context($app)['invoice'];
@@ -251,7 +251,7 @@ function followup_ask_time(array $app, int $days, string $reason): void
         . ($state['ask']['reason'] !== '' ? ' ("' . $state['ask']['reason'] . '")' : '') . '. Give the time on their card (one press), or call them.';
     mail_after_response(static function () use ($app, $c, $what): void {
         if ($c['kind'] === 'buynow') {
-            mail_buynow_office($app, 'Pre-Auction: client asks for more time', $what);
+            mail_buynow_office($app, 'Cash Deal: client asks for more time', $what);
         } else {
             followup_office_mail($app, 'Finance: client asks for more time', $what);
         }

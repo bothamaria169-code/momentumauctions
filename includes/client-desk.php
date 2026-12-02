@@ -2,10 +2,10 @@
 /**
  * The office's view of a client, and the things that make switching easy:
  *
- *  - desk_todo():           finance and Pre-Auction applications that are waiting on the OFFICE (Admin → Today).
+ *  - desk_todo():           finance and Cash Deal applications that are waiting on the OFFICE (Admin → Today).
  *  - client_file():         everything about one person (applications, invoices, payments, refunds, emails), found by
  *                           email or cellphone (Admin → Client file).
- *  - client_switch():       a client who paid and changes their mind: creates the new invoice (Pre-Auction on the same
+ *  - client_switch():       a client who paid and changes their mind: creates the new invoice (Cash Deal on the same
  *                           vehicle, or a bidder registration) and moves their payment onto it, in one step.
  *  - finance_budget_suggestions(): vehicles the client's deposit already covers, offered gently when we cannot
  *                           approve the one they asked for. No pressure: only what fits, and only when it exists.
@@ -13,7 +13,7 @@
 declare(strict_types=1);
 
 /**
- * Finance and Pre-Auction applications where the next move is ours.
+ * Finance and Cash Deal applications where the next move is ours.
  * @return list<array{who: string, phone: string, what: string, vehicle: string, href: string, since: string}>
  */
 function desk_todo(): array
@@ -47,8 +47,8 @@ function desk_todo(): array
             $vehicle = (string) ($bn['vehicle'] ?? '');
             $what = match (true) {
                 !empty($bn['followup']['ask']) && $stage['key'] === 'invoiced' => 'Asked for ' . (int) $bn['followup']['ask']['days'] . ' more day(s) on the commitment invoice — give them time',
-                $stage['key'] === 'requested' && !empty($bn['confirmed_at']) => 'Pre-Auction request, buyer has confirmed — approve, suggest or decline',
-                $stage['key'] === 'requested' => 'New Pre-Auction request — approve, suggest or decline',
+                $stage['key'] === 'requested' && !empty($bn['confirmed_at']) => 'Cash Deal request, buyer has confirmed — approve, suggest or decline',
+                $stage['key'] === 'requested' => 'New Cash Deal request — approve, suggest or decline',
                 $stage['key'] === 'approved'  => 'Buyer confirmed — review and send the commitment invoice',
                 $stage['key'] === 'buying'    => 'Buyer is going ahead — send the balance invoice',
                 $stage['key'] === 'refund'    => 'Asked for the commitment back — process the refund',
@@ -211,7 +211,7 @@ function client_switch_preview(int $invoiceId, string $to, int $moveTo = 0): arr
 {
     $from = find_invoice($invoiceId);
     if (!$from || !invoice_can_move($from)) {
-        return ['ok' => false, 'message' => 'Only a paid finance deposit or Pre-Auction commitment can be switched.'];
+        return ['ok' => false, 'message' => 'Only a paid finance deposit or Cash Deal commitment can be switched.'];
     }
     $paid = invoice_paid_amount($from);
     $vehicle = !empty($from['vehicle_id']) ? find_vehicle(null, (int) $from['vehicle_id']) : null;
@@ -226,10 +226,10 @@ function client_switch_preview(int $invoiceId, string $to, int $moveTo = 0): arr
     $sameVehicle = false;
     if ($to === 'buynow') {
         if ($from['kind'] !== 'finance' || !$vehicle) {
-            return ['ok' => false, 'message' => 'Switching to Pre-Auction needs a finance invoice with its vehicle on it.'];
+            return ['ok' => false, 'message' => 'Switching to Cash Deal needs a finance invoice with its vehicle on it.'];
         }
-        $title = 'Switch to Pre-Auction';
-        $what = 'A new Pre-Auction invoice for the ' . vehicle_title($vehicle);
+        $title = 'Switch to Cash Deal';
+        $what = 'A new Cash Deal invoice for the ' . vehicle_title($vehicle);
         $total = (float) $from['total_price'];
         $due = min($paid, $total);
         $kind = 'pre_auction';
@@ -256,14 +256,14 @@ function client_switch_preview(int $invoiceId, string $to, int $moveTo = 0): arr
         $kind = (string) $target['kind'];
         $sameVehicle = !empty($from['vehicle_id']) && (int) $from['vehicle_id'] === (int) ($target['vehicle_id'] ?? 0);
     } else {
-        return ['ok' => false, 'message' => 'Choose Pre-Auction or bidder registration.'];
+        return ['ok' => false, 'message' => 'Choose Cash Deal or bidder registration.'];
     }
     $moved = round(min($paid, $total), 2);
     $left = round($paid - $moved, 2);
     $covers = $moved >= $due - 0.005;
     $full = $moved >= $total - 0.005;
 
-    $effects = ['Invoice ' . $from['invoice_number'] . ' is closed and marked "payment moved". Its ' . ($from['kind'] === 'finance' ? 'finance application' : 'Pre-Auction request') . ' is closed.'];
+    $effects = ['Invoice ' . $from['invoice_number'] . ' is closed and marked "payment moved". Its ' . ($from['kind'] === 'finance' ? 'finance application' : 'Cash Deal request') . ' is closed.'];
     if (!empty($from['vehicle_id'])) {
         $effects[] = $sameVehicle ? 'The vehicle stays held for this client.' : 'The vehicle on the old invoice goes back on sale.';
     }
@@ -296,14 +296,14 @@ function client_switch_preview(int $invoiceId, string $to, int $moveTo = 0): arr
 
 /**
  * The client paid on one path and now wants another: makes the new invoice and moves the payment in one go.
- * $to is 'buynow' (the same vehicle, at its Pre-Auction price) or 'registration' (a bidder number).
+ * $to is 'buynow' (the same vehicle, at its Cash Deal price) or 'registration' (a bidder number).
  * @return array{ok: bool, message: string}
  */
 function client_switch(int $invoiceId, string $to, ?int $adminId = null): array
 {
     $from = find_invoice($invoiceId);
     if (!$from || !invoice_can_move($from)) {
-        return ['ok' => false, 'message' => 'Only a paid finance deposit or Pre-Auction commitment can be switched.'];
+        return ['ok' => false, 'message' => 'Only a paid finance deposit or Cash Deal commitment can be switched.'];
     }
     $vehicle = !empty($from['vehicle_id']) ? find_vehicle(null, (int) $from['vehicle_id']) : null;
     $userId = !empty($from['user_id']) ? (int) $from['user_id'] : 0;
@@ -317,14 +317,14 @@ function client_switch(int $invoiceId, string $to, ?int $adminId = null): array
 
     if ($to === 'buynow') {
         if ($from['kind'] !== 'finance' || !$vehicle) {
-            return ['ok' => false, 'message' => 'Switching to Pre-Auction needs a finance invoice with its vehicle on it.'];
+            return ['ok' => false, 'message' => 'Switching to Cash Deal needs a finance invoice with its vehicle on it.'];
         }
-        $price = (float) $from['total_price'];   // the Pre-Auction price the finance was quoted on
+        $price = (float) $from['total_price'];   // the Cash Deal price the finance was quoted on
         $paid = invoice_paid_amount($from);
         $made = create_invoice($base + ['kind' => 'pre_auction', 'vehicle_id' => (int) $vehicle['id'],
             'vehicle_summary' => trim(vehicle_title($vehicle) . (!empty($vehicle['stock_code']) ? ' (' . $vehicle['stock_code'] . ')' : '')),
             'total_price' => $price, 'deposit_amount' => min($paid, $price),
-            'notes' => 'Switched from in-house finance (invoice ' . $from['invoice_number'] . '). Your deposit was moved here as your Pre-Auction commitment.'], $adminId);
+            'notes' => 'Switched from in-house finance (invoice ' . $from['invoice_number'] . '). Your deposit was moved here as your Cash Deal commitment.'], $adminId);
     } elseif ($to === 'registration') {
         $amount = registration_deposit($vehicle ?: null);
         $made = create_invoice($base + ['kind' => 'deposit',
@@ -332,7 +332,7 @@ function client_switch(int $invoiceId, string $to, ?int $adminId = null): array
             'total_price' => $amount, 'deposit_amount' => $amount, 'valid_days' => 14,
             'notes' => 'Switched from invoice ' . $from['invoice_number'] . '. Your payment was moved here.'], $adminId);
     } else {
-        return ['ok' => false, 'message' => 'Choose Pre-Auction or bidder registration.'];
+        return ['ok' => false, 'message' => 'Choose Cash Deal or bidder registration.'];
     }
     set_invoice_status((int) $made['id'], 'sent', $adminId);
     $done = invoice_transfer($invoiceId, (int) $made['id'], $adminId);
@@ -373,7 +373,7 @@ function finance_budget_suggestions(float $deposit, int $excludeVehicleId = 0, f
 
 /**
  * Done, reopen, delete and "keep one, close the rest" for applications and enquiries — the office's
- * housekeeping, from Finance, Pre-Auction, the client file and the Inbox.
+ * housekeeping, from Finance, Cash Deal, the client file and the Inbox.
  */
 function enquiry_set_done(int $id, bool $done): bool
 {
@@ -382,7 +382,7 @@ function enquiry_set_done(int $id, bool $done): bool
     return $stmt->rowCount() > 0;
 }
 
-/** The invoices an application has led to (finance deposit, Pre-Auction commitment and balance). @return list<array> */
+/** The invoices an application has led to (finance deposit, Cash Deal commitment and balance). @return list<array> */
 function enquiry_invoices(array $row): array
 {
     $d = is_array($row['details'] ?? null) ? $row['details'] : (json_decode((string) ($row['details'] ?? ''), true) ?: []);
@@ -426,7 +426,7 @@ function enquiry_delete(int $id, ?int $adminId = null): array
     return ['ok' => true, 'message' => 'Deleted ' . $row['name'] . '\'s ' . (ENQUIRY_LABELS[$row['type']] ?? 'enquiry') . ($invoices ? ' and cancelled its unpaid invoice.' : '.')];
 }
 
-const ENQUIRY_LABELS = ['finance' => 'finance application', 'offer' => 'Pre-Auction request', 'buy_now' => 'Pre-Auction request', 'bidder' => 'registration enquiry',
+const ENQUIRY_LABELS = ['finance' => 'finance application', 'offer' => 'Cash Deal request', 'buy_now' => 'Cash Deal request', 'bidder' => 'registration enquiry',
     'contact' => 'enquiry', 'sell' => 'selling enquiry', 'vehicle' => 'vehicle enquiry'];
 
 /** Closes the client's other open applications of the same kind, keeping this one. Returns how many were closed. */
@@ -459,7 +459,7 @@ function application_siblings(array $row, array $types): array
 }
 
 /**
- * How many open finance + Pre-Auction applications each client has, keyed by enquiry id — so a list can
+ * How many open finance + Cash Deal applications each client has, keyed by enquiry id — so a list can
  * flag "2 applications" and point to the client file.
  * @param list<array> $rows
  * @return array<int, int>
@@ -484,7 +484,7 @@ function application_counts(array $rows): array
     return $out;
 }
 
-/** The small Done / Reopen / Delete bar under a client's name in Finance and Pre-Auction. */
+/** The small Done / Reopen / Delete bar under a client's name in Finance and Cash Deal. */
 function application_tools(array $row, string $view, int $count): string
 {
     $done = $row['status'] === 'closed';

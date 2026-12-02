@@ -42,7 +42,7 @@ if (is_post()) {
     if ($action === 'autopilot_yes' || $action === 'autopilot_no') {
         $done = autopilot_confirm((array) ($_POST['lot_ids'] ?? []), $action === 'autopilot_yes');
         flash($done ? 'success' : 'error', $done
-            ? ($action === 'autopilot_yes' ? $done . ' lot(s) on Pre-Auction now; any not sold are relisted when the current auction closes.' : $done . ' lot(s) kept closed and left alone.')
+            ? ($action === 'autopilot_yes' ? $done . ' lot(s) on Cash Deal now; any not sold are relisted when the current auction closes.' : $done . ' lot(s) kept closed and left alone.')
             : 'Nothing changed — tick at least one lot' . ($action === 'autopilot_yes' ? ', and make sure an auction is booked.' : '.'));
         redirect(url('admin/auctions.php'));
     }
@@ -182,7 +182,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <ol class="autopilot-steps">
         <li>When an auction's last lot closes, the <strong>highest paid-up bids win</strong>.</li>
         <li>The <strong>next auction opens straight away</strong> and runs for <input class="input autopilot-days" type="number" name="autopilot_days" min="1" max="30" value="<?= autopilot_days() ?>"> days. No next auction booked? One is made.</li>
-        <li>Lots that closed with <strong>no bids</strong> wait for your OK below. Confirmed, they go on <strong>Pre-Auction</strong> at their opening bid while that auction runs (Stock → Show: Pre-Auction — available now).</li>
+        <li>Lots that closed with <strong>no bids</strong> wait for your OK below. Confirmed, they go on <strong>Cash Deal</strong> at their opening bid while that auction runs (Stock → Show: Cash Deal — available now).</li>
         <li>Still not sold when it closes? They are <strong>relisted</strong> in the auction after it. Lots that closed <strong>with bids</strong> are never moved — you decide.</li>
     </ol>
     <div class="autopilot-foot">
@@ -193,7 +193,7 @@ require APP_ROOT . '/includes/admin-header.php';
         <ul class="autopilot-now">
             <li><i class="fa-solid fa-gavel"></i> Open now: <?= $outlook['open'] ? '<strong>' . e($outlook['open']['title']) . '</strong>, ' . (int) $outlook['open']['lots'] . ' lot(s), last lot closes ' . e(format_datetime((string) $outlook['open']['closes_at'])) : '<span class="help">no auction open</span>' ?></li>
             <li><i class="fa-solid fa-forward"></i> Opens next: <?= $outlook['next'] ? '<strong>' . e($outlook['next']['title']) . '</strong>, ' . $outlook['next']['lots'] . ' lot(s) so far' : '<span class="help">made automatically when the open one closes</span>' ?></li>
-            <li><i class="fa-solid fa-tag"></i> On Pre-Auction: <strong><?= $outlook['buy_now'] ?></strong> lot(s), relisted when the open auction closes if not sold</li>
+            <li><i class="fa-solid fa-tag"></i> On Cash Deal: <strong><?= $outlook['buy_now'] ?></strong> lot(s), relisted when the open auction closes if not sold</li>
         </ul>
     <?php endif; ?>
 </form>
@@ -202,19 +202,19 @@ require APP_ROOT . '/includes/admin-header.php';
 <form class="admin-card autopilot-confirm" method="post">
     <?= csrf_field() ?>
     <h2 class="mb-0"><i class="fa-solid fa-circle-question"></i> Closed with no bids — relist them? (<?= count($pending['nobids']) ?>)</h2>
-    <p class="help"><strong>These are already available on Pre-Auction and in-house finance</strong> at the opening bid, and stay that way until you decide. Yes: they move to <strong>Coming soon</strong> (not live), on Pre-Auction and in-house finance; you relist them on auction when you are ready. No: they are taken off Pre-Auction and finance and stay closed.</p>
+    <p class="help"><strong>These are already available on Cash Deal and in-house finance</strong> at the opening bid, and stay that way until you decide. Yes: they move to <strong>Coming soon</strong> (not live), on Cash Deal and in-house finance; you relist them on auction when you are ready. No: they are taken off Cash Deal and finance and stay closed.</p>
     <label class="autopilot-all"><input type="checkbox" checked onchange="this.form.querySelectorAll('[name=&quot;lot_ids[]&quot;]').forEach(c => c.checked = this.checked)"> Select all</label>
     <ul class="autopilot-lots">
         <?php foreach ($pending['nobids'] as $lot): ?>
             <li><label><input type="checkbox" name="lot_ids[]" value="<?= (int) $lot['id'] ?>" checked>
                 <img src="<?= e(media($lot['cover'])) ?>" alt="" loading="lazy">
                 <span><strong><?= e(trim($lot['year'] . ' ' . $lot['make'] . ' ' . $lot['model'])) ?></strong>
-                    <span class="help"><?= e((string) $lot['stock_code']) ?> · <?= e($lot['event_title']) ?> · Pre-Auction at <?= e(format_rand((float) $lot['starting_bid'])) ?></span></span></label></li>
+                    <span class="help"><?= e((string) $lot['stock_code']) ?> · <?= e($lot['event_title']) ?> · Cash Deal at <?= e(format_rand((float) $lot['starting_bid'])) ?></span></span></label></li>
         <?php endforeach; ?>
     </ul>
     <div class="row" style="gap:8px">
-        <button class="btn btn-brand" name="action" value="autopilot_yes"><i class="fa-solid fa-check"></i> Yes — Coming soon (Pre-Auction &amp; finance)</button>
-        <button class="btn btn-outline" name="action" value="autopilot_no" data-confirm="Keep the ticked lots closed? They come off Pre-Auction and in-house finance."><i class="fa-solid fa-xmark"></i> No — keep closed</button>
+        <button class="btn btn-brand" name="action" value="autopilot_yes"><i class="fa-solid fa-check"></i> Yes — Coming soon (Cash Deal &amp; finance)</button>
+        <button class="btn btn-outline" name="action" value="autopilot_no" data-confirm="Keep the ticked lots closed? They come off Cash Deal and in-house finance."><i class="fa-solid fa-xmark"></i> No — keep closed</button>
     </div>
 </form>
 <?php endif; ?>

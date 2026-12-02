@@ -1,6 +1,6 @@
 <?php
 /**
- * Pre-Auction: the office's review of a PAID commitment. Two outcomes, decided on
+ * Cash Deal: the office's review of a PAID commitment. Two outcomes, decided on
  * Admin → Sales & money → Codes & test drives:
  *
  *  1. Approved: the Buyer's Code letter goes out (the existing step 4 — nothing changes there).
@@ -87,9 +87,9 @@ function buynow_review_decline(array $app, string $institution, int $percent, st
             'vehicle_summary' => $bn['vehicle'] . ' — commitment top-up to ' . $percent . '%',
             'total_price'     => $review['topup'],
             'deposit_amount'  => $review['topup'],
-            'notes'           => 'Top-up of your Pre-Auction commitment: ' . $review['institution'] . ' requires ' . $percent . '% (' . format_rand($review['required'])
+            'notes'           => 'Top-up of your Cash Deal commitment: ' . $review['institution'] . ' requires ' . $percent . '% (' . format_rand($review['required'])
                 . '). You paid ' . format_rand($review['paid']) . ', so the difference is ' . format_rand($review['topup'])
-                . '. It comes off the price — it is not an extra cost. Pay only if you want to go ahead; otherwise ask for a full refund on your Pre-Auction page.',
+                . '. It comes off the price — it is not an extra cost. Pay only if you want to go ahead; otherwise ask for a full refund on your Cash Deal page.',
             'valid_days'      => 7,
         ], $adminId);
         $review['topup_invoice_id'] = (int) $made['id'];
@@ -140,7 +140,7 @@ function buynow_review_refund(array $app, array $bank): ?int
     $refundId = has_column('refund_requests', 'enquiry_id') ? create_guest_refund($app, [
         'enquiry_id'     => (int) $app['id'],
         'invoice_id'     => (int) ($app['details']['bn']['invoice_id'] ?? 0),
-        'reason'         => 'Pre-Auction commitment on the ' . $app['details']['bn']['vehicle'] . ' — declined by us (' . $review['institution'] . ' requires '
+        'reason'         => 'Cash Deal commitment on the ' . $app['details']['bn']['vehicle'] . ' — declined by us (' . $review['institution'] . ' requires '
             . (int) $review['percent'] . '%). The buyer chose not to top up: refund in full, no admin charge.',
         'amount'         => (float) $review['paid'],
         'bank_name'      => $bank['bank'],
@@ -152,8 +152,8 @@ function buynow_review_refund(array $app, array $bank): ?int
     if (!empty($review['topup_invoice_id'])) {
         set_invoice_status((int) $review['topup_invoice_id'], 'cancelled');
     }
-    buynow_save($app);   // the office puts the vehicle back on sale from the Pre-Auction list, as with any refund
-    mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: full refund after commitment declined',
+    buynow_save($app);   // the office puts the vehicle back on sale from the Cash Deal list, as with any refund
+    mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: full refund after commitment declined',
         'chose not to top up the commitment and asked for the full ' . format_rand((float) $review['paid']) . ' back (no admin charge). It is on Admin → Refunds.'));
     return $refundId;
 }
@@ -175,16 +175,16 @@ function buynow_review_pdf(array $app, ?array $vehicle, ?array $review = null): 
         'refs'     => ['Date: ' . date('j F Y', strtotime((string) ($r['at'] ?? 'now'))), 'Ref.: BN-CR-' . date('Ymd', strtotime((string) ($r['at'] ?? 'now'))) . '-' . (int) $app['id']],
         'to'       => array_values(array_filter(['<b>' . $clean((string) $app['name']) . '</b>', (string) $app['phone'], (string) $app['email']])),
         'greeting' => 'Dear ' . $first . ',',
-        're'       => 'RE: PRE-AUCTION COMMITMENT — ' . strtoupper($clean($title)),
+        're'       => 'RE: CASH DEAL COMMITMENT — ' . strtoupper($clean($title)),
         'intro'    => 'Thank you for your commitment payment of <b>' . $money((float) $r['paid']) . '</b>. We have received it and it is <b>safe and recorded in your name</b>. '
-            . 'After reviewing your Pre-Auction purchase, we are unable to accept a ' . (int) ($r['paid_percent'] ?? buynow_figures($bn)['percent']) . '% commitment on this vehicle: '
+            . 'After reviewing your Cash Deal purchase, we are unable to accept a ' . (int) ($r['paid_percent'] ?? buynow_figures($bn)['percent']) . '% commitment on this vehicle: '
             . 'the vehicle is sold on behalf of <b>' . $clean((string) $r['institution']) . '</b>, which requires '
             . ($full ? '<b>full settlement</b>' : 'a commitment of at least <b>' . (int) $r['percent'] . '%</b>') . ' before a Buyer\'s Code can be issued.',
         'highlight' => [$full ? 'TO SETTLE IN FULL' : 'TOP-UP TO ' . (int) $r['percent'] . '%', $money((float) $r['topup'])],
         'table_title' => 'YOUR FIGURES',
         'rows'     => array_values(array_filter([
             ['Vehicle', $clean($title) . (!empty($vehicle['stock_code']) ? '  (stock no. ' . $vehicle['stock_code'] . ')' : '')],
-            ['Pre-Auction price', $money((float) buynow_figures($bn)['price'])],
+            ['Cash Deal price', $money((float) buynow_figures($bn)['price'])],
             ['Commitment received', $money((float) $r['paid'])],
             [$full ? 'Required (full settlement)' : 'Required by ' . $clean((string) $r['institution']) . ' (' . (int) $r['percent'] . '%)', $money((float) $r['required'])],
             ['Top-up to pay', $money((float) $r['topup'])],
@@ -193,10 +193,10 @@ function buynow_review_pdf(array $app, ?array $vehicle, ?array $review = null): 
         'sections' => array_values(array_filter([
             trim((string) $r['note']) !== '' ? ['A NOTE FROM OUR TEAM', [$clean((string) $r['note'])]] : null,
             ['YOUR TWO CHOICES — YOU DECIDE', [
-                '<b>1. Go ahead:</b> pay the top-up of ' . $money((float) $r['topup']) . ' using the top-up invoice on your Pre-Auction page. It comes off the price — it is not an extra cost. '
+                '<b>1. Go ahead:</b> pay the top-up of ' . $money((float) $r['topup']) . ' using the top-up invoice on your Cash Deal page. It comes off the price — it is not an extra cost. '
                     . 'Once it reflects, your <b>Buyer\'s Code</b> is issued and we confirm your inspection and test drive at our head office, or deliver it and you test drive it on delivery.'
                     . (!$full ? ' The balance of ' . $money((float) $r['balance_after']) . ' is only due if you decide to buy after your test drive.' : ''),
-                '<b>2. Do not go ahead:</b> ask for your money back on your Pre-Auction page. Because we declined the commitment, we refund the <b>full ' . $money((float) $r['paid'])
+                '<b>2. Do not go ahead:</b> ask for your money back on your Cash Deal page. Because we declined the commitment, we refund the <b>full ' . $money((float) $r['paid'])
                     . '</b> with <b>no admin charge</b>, into an account in your own name, within ' . auction_term_int('deposit_refund_days') . ' working days.',
             ]],
             ['PLEASE NOTE', [
@@ -205,7 +205,7 @@ function buynow_review_pdf(array $app, ?array $vehicle, ?array $review = null): 
             ]],
         ])),
         'note'     => 'We apologise for the inconvenience, and thank you for your understanding.',
-        'from'     => 'Pre-Auction Department',
+        'from'     => 'Cash Deals Department',
     ];
     return (new FinanceQuotationPdf(['plans' => []]))->renderLetter($L);
 }
@@ -232,7 +232,7 @@ function mail_buynow_review_declined(array $app, ?array $vehicle, ?array $review
             'Note from our team' => trim((string) $r['note']),
         ]))
         . '<p><strong>You decide:</strong></p><ul style="padding-left:18px">'
-        . '<li><strong>Go ahead</strong> — pay the top-up with the invoice on your Pre-Auction page. It comes off the price, it is not an extra cost. Your Buyer&rsquo;s Code follows once it reflects.</li>'
+        . '<li><strong>Go ahead</strong> — pay the top-up with the invoice on your Cash Deal page. It comes off the price, it is not an extra cost. Your Buyer&rsquo;s Code follows once it reflects.</li>'
         . '<li><strong>Do not go ahead</strong> — ask for your money back on the same page. You get the <strong>full ' . e(format_rand((float) $r['paid'])) . '</strong> back, with no admin charge.</li></ul>'
         . '<p>The vehicle stays reserved in your name while you decide. If you have any questions, simply reply or call us on ' . e(COMPANY_PHONE) . '.</p>'
         . '<p style="font-size:13px;color:#5f6b64">Pay only into the account on your official invoice. Our banking details never change by email, SMS or WhatsApp.</p>';
@@ -242,7 +242,7 @@ function mail_buynow_review_declined(array $app, ?array $vehicle, ?array $review
     } catch (Throwable $e) {
         error_log('Commitment declined letter PDF failed: ' . $e->getMessage());
     }
-    return mail_send((string) $app['email'], (string) $app['name'], 'About your Pre-Auction commitment — ' . $bn['vehicle'],
-        mail_template('About your commitment', $body, 'Choose on my Pre-Auction page', buynow_link($app, 'review'), 'pre_auction'),
+    return mail_send((string) $app['email'], (string) $app['name'], 'About your Cash Deal commitment — ' . $bn['vehicle'],
+        mail_template('About your commitment', $body, 'Choose on my Cash Deal page', buynow_link($app, 'review'), 'pre_auction'),
         ['kind' => 'pre_auction', 'vehicle_id' => $vehicle['id'] ?? null, 'attachments' => $files]);
 }

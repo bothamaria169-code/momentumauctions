@@ -51,7 +51,7 @@ $admin_sections = [
     ]],
     'Sales & money' => ['fa-wallet', [
         'finance'  => ['Finance', 'fa-handshake-angle', 'admin/finance.php?view=finance', $fw('finance')],
-        'buynow'   => ['Pre-Auction', 'fa-tag', 'admin/finance.php?view=buynow', $fw('buynow')],
+        'buynow'   => ['Cash Deal', 'fa-tag', 'admin/finance.php?view=buynow', $fw('buynow')],
         'appointments' => ['Codes & test drives', 'fa-key', 'admin/appointments.php', function_exists('appt_waiting') ? appt_waiting() : 0],
         'invoices' => ['Invoices', 'fa-file-invoice', 'admin/invoices.php', invoices_open()],
         'payments' => ['Payments', 'fa-receipt', 'admin/payments.php', payments_pending()],

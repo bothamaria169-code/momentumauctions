@@ -215,7 +215,7 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
             <p>Someone who opens your link and, within 30 days:</p>
             <ul class="check-list">
                 <li>registers as a bidder <strong>and pays their registration deposit</strong> — it counts automatically, or</li>
-                <li>sends a serious enquiry, Pre-Auction request or finance application that our team confirms.</li>
+                <li>sends a serious enquiry, Cash Deal request or finance application that our team confirms.</li>
             </ul>
             <p class="help mb-0">Your own details, and people already counted for someone else, do not count. Fair for everyone.</p>
         </div>
@@ -234,7 +234,7 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
             <h3><i class="fa-solid fa-bullhorn"></i> What you will do</h3>
             <ul class="check-list">
                 <li>Advertise our weekly auction stock — cars, bakkies, trucks, trailers and plant</li>
-                <li>Point buyers to bid online, Pre-Auction or ask about finance</li>
+                <li>Point buyers to bid online, Cash Deal or ask about finance</li>
                 <li>Build your own following and keep the buyers you bring</li>
                 <li>Send us leads (name, cellphone and the vehicle) and upload proof of your posts — <strong>that activity is what earns the basic</strong></li>
             </ul>
@@ -367,7 +367,7 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
         <div class="form-card">
             <h3><i class="fa-solid fa-route"></i> After your interview</h3>
             <ul class="check-list">
-                <li><strong>Training:</strong> the Momentum Academy on your dashboard — short lessons on auctions, Pre-Auction, finance and talking to buyers.</li>
+                <li><strong>Training:</strong> the Momentum Academy on your dashboard — short lessons on auctions, Cash Deal, finance and talking to buyers.</li>
                 <li><strong>Your role:</strong> the duties, hours and contract for the permanent position are explained and agreed with you at the interview.</li>
                 <?php if (career_pay() !== ''): ?><li><strong>Pay:</strong> <?= e(career_pay()) ?> — the basic is paid to associates who are active (proof of work, leads, staying in touch); the more vehicles sold through you, the more you earn.</li><?php endif; ?>
                 <li><strong>Growth:</strong> every role starts at entry level, so the people who bring results move up.</li>

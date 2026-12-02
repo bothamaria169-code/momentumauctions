@@ -33,8 +33,8 @@ const MAIL_NOTIFICATIONS = [
     'alert'        => ['Vehicle alerts', 'Sent to somebody waiting for a make or model when a matching lot opens.'],
     'payment'      => ['Proof of payment', 'Alerts the office when a slip is uploaded, and tells the bidder the outcome.'],
     'finance'      => ['In-house finance', 'Acknowledges a finance application, and carries the quotation or the decline.'],
-    'pre_auction_ack' => ['Pre-Auction request received', 'The first reply to a Pre-Auction request: the price line by line, how the reservation and Buyer\'s Code work, the terms and our company details.'],
-    'pre_auction'  => ['Pre-auction offer', 'The line-by-line price for taking a lot off the auction early.'],
+    'pre_auction_ack' => ['Cash Deal request received', 'The first reply to a Cash Deal request: the price line by line, how the reservation and Buyer\'s Code work, the terms and our company details.'],
+    'pre_auction'  => ['Cash deal offer', 'The line-by-line price for taking a lot off the auction early.'],
     'buyer_code'   => ['Buyer\'s Code', 'The six-digit code, sent once the money has reflected.'],
 ];
 

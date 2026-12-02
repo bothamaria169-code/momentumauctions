@@ -1,6 +1,6 @@
 <?php
 /**
- * "Lost your link?" — a client types their email and every finance application and Pre-Auction request
+ * "Lost your link?" — a client types their email and every finance application and Cash Deal request
  * for it is emailed to them. The page never says whether any exist (privacy), and asks are throttled.
  */
 require_once __DIR__ . '/config.php';
@@ -23,7 +23,7 @@ if (is_post()) {
 }
 
 $page_title = 'Find my applications';
-$page_description = 'Lost the link to your finance application or Pre-Auction request? We email it to you.';
+$page_description = 'Lost the link to your finance application or Cash Deal request? We email it to you.';
 $page_robots = 'noindex';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -31,7 +31,7 @@ require __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>My applications</span></div>
         <h1>Find my applications</h1>
-        <p>Lost the link to your in-house finance application or Pre-Auction request? Enter the email you used and we send you the links.</p>
+        <p>Lost the link to your in-house finance application or Cash Deal request? Enter the email you used and we send you the links.</p>
     </div>
 </section>
 <section class="section">

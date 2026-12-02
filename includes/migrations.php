@@ -441,12 +441,12 @@ function migrations(): array
             return true;
         },
         'buyer_leads table — the potential buyers database' => static fn(PDO $pdo): bool => migration_create($pdo, 'buyer_leads'),
-        'vehicles.relist_after_event_id — auction autopilot: unsold lots sit out one auction on Pre-Auction' => static function (PDO $pdo): bool {
+        'vehicles.relist_after_event_id — auction autopilot: unsold lots sit out one auction on Cash Deal' => static function (PDO $pdo): bool {
             if (migration_column($pdo, 'vehicles', 'relist_after_event_id') !== null) {
                 return false;
             }
             $pdo->exec("ALTER TABLE vehicles ADD COLUMN relist_after_event_id INT UNSIGNED NULL
-                COMMENT 'Auction autopilot: on Pre-Auction until this auction closes, then relisted in the next one' AFTER auction_event_id,
+                COMMENT 'Auction autopilot: on Cash Deal until this auction closes, then relisted in the next one' AFTER auction_event_id,
                 ADD KEY idx_vehicles_relist (relist_after_event_id)");
             return true;
         },
@@ -572,13 +572,13 @@ function migrations(): array
             $pdo->exec("ALTER TABLE users ADD COLUMN bank VARCHAR(60) NULL COMMENT 'Which bank they are with' AFTER phone");
             return true;
         },
-        'refund_requests for Pre-Auction buyers without an account (enquiry_id, name, email, phone)' => static function (PDO $pdo): bool {
+        'refund_requests for Cash Deal buyers without an account (enquiry_id, name, email, phone)' => static function (PDO $pdo): bool {
             if (!migration_table($pdo, 'refund_requests') || migration_column($pdo, 'refund_requests', 'enquiry_id') !== null) {
                 return false;
             }
             $pdo->exec('ALTER TABLE refund_requests MODIFY user_id INT UNSIGNED NULL');
             foreach (['name' => 'VARCHAR(150) NULL', 'email' => 'VARCHAR(190) NULL', 'phone' => 'VARCHAR(40) NULL',
-                      'enquiry_id' => "INT UNSIGNED NULL COMMENT 'A Pre-Auction request (no account needed)'"] as $column => $type) {
+                      'enquiry_id' => "INT UNSIGNED NULL COMMENT 'A Cash Deal request (no account needed)'"] as $column => $type) {
                 if (migration_column($pdo, 'refund_requests', $column) === null) {
                     $pdo->exec("ALTER TABLE refund_requests ADD COLUMN `{$column}` {$type}");
                 }

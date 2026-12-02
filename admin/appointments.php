@@ -16,7 +16,7 @@ if (is_post()) {
     $kind = in_array(input('kind'), ['finance', 'buynow', 'invoice'], true) ? input('kind') : '';
     $id = (int) input('id');
 
-    // ── Pre-Auction: decline a paid commitment (includes/buynow-review.php) ──
+    // ── Cash Deal: decline a paid commitment (includes/buynow-review.php) ──
     if ($action === 'inst_save') {
         buynow_institutions_save((array) ($_POST['inst_name'] ?? []), (array) ($_POST['inst_pct'] ?? []));
         flash('success', 'Institution percentages saved.');
@@ -40,14 +40,14 @@ if (is_post()) {
                 $preview = null;
             }
             if (!$preview) {
-                flash('error', 'The letter could not be built — the Pre-Auction emails may be switched off under Email.');
+                flash('error', 'The letter could not be built — the Cash Deal emails may be switched off under Email.');
                 redirect(url('admin/appointments.php') . '#outbox');
             }
         } else {
             $sent = buynow_review_decline($app, $inst, $pct, input('note'), (int) (current_user()['id'] ?? 0) ?: null);
             flash($sent ? 'success' : 'error', $sent
                 ? 'Commitment declined letter sent to ' . $app['email'] . ' with the top-up invoice. Their Buyer\'s Code follows once the top-up is paid (or they ask for a full refund).'
-                : 'Saved and the top-up invoice is ready, but the email did not go out — WhatsApp them their Pre-Auction link so they can choose.');
+                : 'Saved and the top-up invoice is ready, but the email did not go out — WhatsApp them their Cash Deal link so they can choose.');
             redirect(url('admin/appointments.php') . '#outbox');
         }
     }
@@ -166,7 +166,7 @@ $drives = appt_test_drives();
 $toApprove = array_values(array_filter($drives, static fn($t) => $t['status'] === 'requested'));
 $offeredDrives = array_values(array_filter($drives, static fn($t) => $t['status'] === 'offered'));
 $bookedDrives = array_values(array_filter($drives, static fn($t) => $t['status'] === 'confirmed'));
-$kindLabel = ['finance' => 'Finance', 'buynow' => 'Pre-Auction', 'invoice' => 'Pre-auction'];
+$kindLabel = ['finance' => 'Finance', 'buynow' => 'Cash Deal', 'invoice' => 'Cash deal'];
 $viewingText = static function (array $v): string {
     if (empty($v['date'])) {
         return 'No time chosen yet';
@@ -217,7 +217,7 @@ require APP_ROOT . '/includes/admin-header.php';
 <!-- ── 1. Buyer's Code outbox ─────────────────────────── -->
 <div class="admin-card" id="outbox">
     <h2><i class="fa-solid fa-key"></i> Buyer's Code outbox (<?= count($outbox) ?>)</h2>
-    <p class="help">When a Pre-Auction commitment or a finance deposit is marked paid, the Buyer's Code email waits here.
+    <p class="help">When a Cash Deal commitment or a finance deposit is marked paid, the Buyer's Code email waits here.
         <strong>Nothing goes to the client until you send it.</strong> Tip: approve or set the test drive below first, so the email shows a confirmed time.
         <?php if (!code_outbox_on()): ?><br><strong>The outbox is switched off</strong> — codes are emailed the moment a payment is marked paid.<?php endif; ?></p>
     <?php if (!$outbox): ?>
@@ -350,7 +350,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <?php endif; ?>
 </div>
 <div class="admin-card" id="institutions">
-    <h2><i class="fa-solid fa-building-columns"></i> Pre-Auction: commitment each institution requires</h2>
+    <h2><i class="fa-solid fa-building-columns"></i> Cash Deal: commitment each institution requires</h2>
     <p class="help">For the office only. When a vehicle's owner (the bank or institution) needs more than the buyer paid, decline the commitment from the outbox above:
         the buyer gets a Commitment Declined letter with two choices — top up to this percentage, or a full refund with no admin charge.</p>
     <form method="post"><?= csrf_field() ?>

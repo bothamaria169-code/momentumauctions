@@ -52,7 +52,7 @@ require APP_ROOT . '/includes/admin-header.php';
 
 <div class="admin-card">
     <h2>Refund requests</h2>
-    <p>Bidders ask from <strong>My account → Refunds</strong>, and Pre-Auction buyers from their Pre-Auction page after the test drive (marked <em>Pre-Auction</em>). The banking details they give are shown here
+    <p>Bidders ask from <strong>My account → Refunds</strong>, and Cash Deal buyers from their Cash Deal page after the test drive (marked <em>Cash Deal</em>). The banking details they give are shown here
        so accounts can pay out, and every change emails them.</p>
     <div class="chips-row">
         <a class="cat-pill<?= $filter === 'all' ? ' active' : '' ?>" href="<?= url('admin/refunds.php') ?>">All</a>
@@ -75,7 +75,7 @@ require APP_ROOT . '/includes/admin-header.php';
                 </td>
                 <td>
                     <?= e(trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')) ?: 'Deleted account') ?>
-                    <?= !empty($row['enquiry_id']) ? '<span class="badge" style="background:#e8e8f2;color:#12125e">Pre-Auction</span>' : '' ?><br>
+                    <?= !empty($row['enquiry_id']) ? '<span class="badge" style="background:#e8e8f2;color:#12125e">Cash Deal</span>' : '' ?><br>
                     <span class="help">
                         <?= e((string) $row['bidder_number']) ?><br>
                         <?= e((string) $row['email']) ?><br>

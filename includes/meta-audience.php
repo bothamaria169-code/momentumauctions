@@ -12,7 +12,7 @@ declare(strict_types=1);
 const META_AUDIENCES = [
     'buyers'     => ['People who bought from us', 'Best seed for a Lookalike audience: Meta finds new people like your buyers.'],
     'bidders'    => ['Paid-up bidders', 'Remind them of new auctions; also a strong Lookalike seed.'],
-    'not_yet'    => ['Enquired but not registered', 'Retarget them with "register in 2 minutes" and Pre-Auction / finance ads.'],
+    'not_yet'    => ['Enquired but not registered', 'Retarget them with "register in 2 minutes" and Cash Deal / finance ads.'],
     'everyone'   => ['Everyone (buyer database, bidders, newsletter)', 'The widest list: new-auction announcements to everyone who knows us.'],
 ];
 

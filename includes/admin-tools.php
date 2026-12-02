@@ -114,7 +114,7 @@ function admin_search(string $q): array
     $sql = 'SELECT * FROM enquiries WHERE name LIKE ? OR email LIKE ?' . ($phone ? ' OR ' . $phoneSql('phone') : '') . ' ORDER BY id DESC LIMIT 15';
     $st = $pdo->prepare($sql);
     $st->execute(array_merge([$like, $like], $phone ? [$phone] : []));
-    $types = ['contact' => 'Question', 'sell' => 'Wants to sell', 'finance' => 'Finance', 'buy_now' => 'Pre-Auction', 'offer' => 'Pre-Auction', 'bidder' => 'Registration'];
+    $types = ['contact' => 'Question', 'sell' => 'Wants to sell', 'finance' => 'Finance', 'buy_now' => 'Cash Deal', 'offer' => 'Cash Deal', 'bidder' => 'Registration'];
     foreach ($st->fetchAll() as $r) {
         $out['Applications & enquiries'][] = [($types[$r['type']] ?? $r['type']) . ' · ' . $r['name'],
             ($r['status'] === 'closed' ? 'Done' : 'Open') . ' · ' . format_datetime($r['created_at'], 'j M Y') . ($r['subject'] ? ' · ' . mb_strimwidth((string) $r['subject'], 0, 60, '…') : ''),
@@ -160,8 +160,8 @@ function client_timeline(array $file): array
         if (!empty($d['bn'])) {
             $bn = $d['bn'];
             $v = (string) ($bn['vehicle'] ?? '');
-            $add($row['created_at'], 'fa-bolt', 'Pre-Auction request · ' . $v . ' at ' . (int) ($bn['percent'] ?? 0) . '%');
-            $add($bn['confirmed_at'] ?? null, 'fa-circle-check', 'Confirmed the Pre-Auction request');
+            $add($row['created_at'], 'fa-bolt', 'Cash Deal request · ' . $v . ' at ' . (int) ($bn['percent'] ?? 0) . '%');
+            $add($bn['confirmed_at'] ?? null, 'fa-circle-check', 'Confirmed the Cash Deal request');
             $add($bn['decided_at'] ?? null, 'fa-gavel', 'Office answered the request (' . ($bn['status'] ?? '') . ')');
             $add($bn['paid_at'] ?? null, 'fa-money-bill', 'Commitment paid · ' . $v);
             $add($bn['review']['at'] ?? null, 'fa-circle-info', 'Commitment declined — ' . ($bn['review']['institution'] ?? '') . ' needs ' . (int) ($bn['review']['percent'] ?? 0) . '%');

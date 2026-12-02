@@ -236,7 +236,7 @@ require __DIR__ . '/includes/header.php';
             require APP_ROOT . '/includes/change-vehicle-form.php';
         } ?>
         <div class="fq-sum">
-            <div><small>Pre-Auction price</small><strong><?= e(format_rand($q['price'])) ?></strong></div>
+            <div><small>Cash Deal price</small><strong><?= e(format_rand($q['price'])) ?></strong></div>
             <div><small>Your deposit</small><strong><?= e(format_rand($q['deposit'])) ?></strong></div>
             <div><small>Amount financed</small><strong><?= e(format_rand($q['financed'])) ?></strong></div>
             <div><small>Interest rate</small><strong><?= e($rate) ?>%</strong><small>p.a., compounded monthly</small></div>

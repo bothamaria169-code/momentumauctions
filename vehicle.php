@@ -19,7 +19,7 @@ $uid = user_id();
 $title = vehicle_title($v);
 $errors = [];
 $openModal = null;
-// Pre-auction: buy the lot outright instead of waiting for the auction. Open to any lot that
+// Cash deal: buy the lot outright instead of waiting for the auction. Open to any lot that
 // has taken no bids — whether bidding has started or not — and to one that closed unsold.
 // Worked out before the form posts below, which quote the price back to the buyer.
 $offer = pre_auction_offer($v);
@@ -63,9 +63,9 @@ if (is_post()) {
         }
         if (!$errors) {
             $preAuction = $action === 'pre_auction';
-            $data['subject'] = ($preAuction ? 'Pre-Auction: ' : 'Question: ') . $title;
+            $data['subject'] = ($preAuction ? 'Cash Deal: ' : 'Question: ') . $title;
             create_enquiry($preAuction ? 'offer' : 'contact', $data, (int) $v['id'], [
-                'request'           => $preAuction ? 'Pre-Auction at the opening bid' : null,
+                'request'           => $preAuction ? 'Cash Deal at the opening bid' : null,
                 'stock_code'        => $v['stock_code'],
                 'lot'               => $v['lot_number'],
                 'pre_auction_price' => $preAuction ? $offer['price'] : null,
@@ -203,10 +203,10 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                 $hasBid = (float) ($live['current_bid'] ?? 0) > 0;
                 $glance[] = ['fa-gavel', $hasBid ? 'Current bid ' . $live['current_bid_fmt'] : 'Opening bid ' . format_rand($v['starting_bid']), true];
             } elseif ($canPreAuction) {
-                $glance[] = ['fa-tag', 'Pre-Auction ' . format_rand($offer['price']), true];
+                $glance[] = ['fa-tag', 'Cash Deal ' . format_rand($offer['price']), true];
             }
             if ($canPreAuction && $open) {
-                $glance[] = ['fa-tag', 'Pre-Auction ' . format_rand($offer['price']), false];
+                $glance[] = ['fa-tag', 'Cash Deal ' . format_rand($offer['price']), false];
             }
             if ($v['year']) { $glance[] = ['fa-calendar', (string) $v['year'], false]; }
             if ((int) $v['mileage'] > 0) { $glance[] = ['fa-gauge-high', format_km($v['mileage']), false]; }
@@ -548,7 +548,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                         <li><span><?= $open ? 'Closes' : 'Closed' ?></span><span data-ends-text><?= e(format_datetime($v['auction_ends_at'])) ?></span></li>
                         <li><span>Location</span><span>Online &middot; <?= e($v['location']) ?></span></li>
                         <li><span>Viewing</span><span><?= e(VIEWING_DAY_LABEL) ?> · <strong>registered bidders only</strong></span></li>
-                        <?php if ($canPreAuction): ?><li><span>Pre-Auction / finance</span><span>Test drive at our head office or on delivery, once you have your Buyer&rsquo;s Code</span></li><?php endif; ?>
+                        <?php if ($canPreAuction): ?><li><span>Cash Deal / finance</span><span>Test drive at our head office or on delivery, once you have your Buyer&rsquo;s Code</span></li><?php endif; ?>
                         <li><span>Bids placed</span><span data-bid-count><?= (int) $v['bid_count'] ?></span></li>
                     </ul>
                 <?php endif; ?>
@@ -573,14 +573,14 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                        'This vehicle has not gone on auction yet, so you can buy it now at ' . format_rand($offer['price']) . ' instead of waiting for its auction date.'],
             };
             ?>
-            <?php // Live lots: bidding leads and Pre-Auction is simply one of the options. Lots without an
-                  // auction date yet: Pre-Auction leads. ?>
+            <?php // Live lots: bidding leads and Cash Deal is simply one of the options. Lots without an
+                  // auction date yet: Cash Deal leads. ?>
             <div class="buy-options<?= $open ? ' is-live' : '' ?>">
                 <div class="buy-options-head">
                     <small>Your options</small>
                     <?php if (!$open): ?>
                         <strong><?= e(format_rand($offer['price'])) ?></strong>
-                        <span>Pre-Auction price</span>
+                        <span>Cash Deal price</span>
                     <?php endif; ?>
                 </div>
                 <?php if ($open): ?>
@@ -591,7 +591,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                 <?php else: ?>
                     <a class="buy-choice is-primary" href="<?= e(url('pre-auction.php', ['vehicle' => $v['slug']])) ?>#reserve">
                         <i class="fa-solid fa-bolt"></i>
-                        <span><strong>Pre-Auction</strong><small>At <?= e(format_rand($offer['price'])) ?> — a bargain, no bidding war</small></span>
+                        <span><strong>Cash Deal</strong><small>At <?= e(format_rand($offer['price'])) ?> — a bargain, no bidding war</small></span>
                     </a>
                 <?php endif; ?>
                 <a class="buy-choice" href="<?= e(url('in-house-finance.php', ['vehicle' => $v['slug']])) ?>#apply">
@@ -601,7 +601,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                 <?php if ($open): ?>
                     <a class="buy-choice" href="<?= e(url('pre-auction.php', ['vehicle' => $v['slug']])) ?>#reserve">
                         <i class="fa-solid fa-tag"></i>
-                        <span><strong>Pre-Auction</strong><small>At <?= e(format_rand($offer['price'])) ?>, while it has no bids — no bidding war</small></span>
+                        <span><strong>Cash Deal</strong><small>At <?= e(format_rand($offer['price'])) ?>, while it has no bids — no bidding war</small></span>
                     </a>
                 <?php endif; ?>
             </div>
@@ -611,11 +611,11 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                 <div class="panel-body stack">
                     <?php if (!($open && $offer['reason'] === 'nobids')): // live lot: the two points below say it all ?><p class="mb-0"><?= e($offerCopy) ?></p><?php endif; ?>
                     <ul class="offer-points">
-                        <li><i class="fa-solid fa-tag"></i> <span><strong>Pre-Auction at <?= e(format_rand($offer['price'])) ?></strong> — commitment from <?= e(format_rand(buynow_money((float) $offer['price'], buynow_range()[0]))) ?> (<?= buynow_range()[0] ?>%), comes off the price. The rest only if you buy after your test drive.</span></li>
+                        <li><i class="fa-solid fa-tag"></i> <span><strong>Cash Deal at <?= e(format_rand($offer['price'])) ?></strong> — commitment from <?= e(format_rand(buynow_money((float) $offer['price'], buynow_range()[0]))) ?> (<?= buynow_range()[0] ?>%), comes off the price. The rest only if you buy after your test drive.</span></li>
                         <li><i class="fa-solid fa-hand-holding-dollar"></i> <span><strong>Or in-house finance</strong> — no bank, no credit check.</span></li>
                     </ul>
                     <div class="pdp-tools">
-                        <a class="btn btn-outline btn-sm" href="<?= url('pre-auction.php', ['vehicle' => $v['slug']]) ?>"><i class="fa-solid fa-circle-info"></i> How Pre-Auction works</a>
+                        <a class="btn btn-outline btn-sm" href="<?= url('pre-auction.php', ['vehicle' => $v['slug']]) ?>"><i class="fa-solid fa-circle-info"></i> How Cash Deal works</a>
                         <a class="btn btn-outline btn-sm" href="<?= url('in-house-finance.php', ['vehicle' => $v['slug']]) ?>"><i class="fa-solid fa-handshake"></i> Do I qualify for finance?</a></div>
                 </div>
             </div>
@@ -668,10 +668,10 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
 <?php if (in_array($state, ['sold', 'withdrawn'], true) === false && ($open || $canPreAuction)): // phones: the next step is always one tap away ?>
     <div class="pdp-bar">
         <?php $barBid = (float) ($live['current_bid'] ?? 0) > 0; ?>
-        <div class="pdp-bar-price"><small><?= $open ? ($barBid ? 'Current bid' : 'Opening bid') : 'Pre-Auction price' ?></small>
+        <div class="pdp-bar-price"><small><?= $open ? ($barBid ? 'Current bid' : 'Opening bid') : 'Cash Deal price' ?></small>
             <strong><?= e($open ? ($barBid ? $live['current_bid_fmt'] : format_rand($v['starting_bid'])) : format_rand($offer['price'])) ?></strong></div>
         <?php if ($open): ?><a class="btn btn-brand" href="<?= $user ? '#bidAmount' : e(url('login.php', ['redirect' => vehicle_url($v)])) ?>"><i class="fa-solid fa-gavel"></i> Bid <?= e($live['next_bid_fmt']) ?></a><?php endif; ?>
-        <?php if ($canPreAuction): ?><a class="btn <?= $open ? 'btn-outline' : 'btn-brand' ?>" href="<?= e(url('pre-auction.php', ['vehicle' => $v['slug']])) ?>#reserve"><i class="fa-solid fa-tag"></i> Pre-Auction</a><?php endif; ?>
+        <?php if ($canPreAuction): ?><a class="btn <?= $open ? 'btn-outline' : 'btn-brand' ?>" href="<?= e(url('pre-auction.php', ['vehicle' => $v['slug']])) ?>#reserve"><i class="fa-solid fa-tag"></i> Cash Deal</a><?php endif; ?>
     </div>
 <?php endif; ?>
 
@@ -723,7 +723,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
         <div class="modal-body">
             <?php
             $calc_price   = $canPreAuction ? (float) $v['starting_bid'] : (float) ($v['current_bid'] ?? $v['starting_bid']);
-            $calc_label   = $canPreAuction ? 'Pre-Auction price' : 'Your bid';
+            $calc_label   = $canPreAuction ? 'Cash Deal price' : 'Your bid';
             $calc_lot     = $title;
             $calc_compact = true;
             require __DIR__ . '/includes/finance-calculator.php';
@@ -739,10 +739,10 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
 <?php
 if ($canPreAuction) {
     $preAuctionPrice = format_rand($offer['price']);
-    $enquiryModal('preAuctionModal', 'pre_auction', 'Pre-Auction at ' . $preAuctionPrice,
+    $enquiryModal('preAuctionModal', 'pre_auction', 'Cash Deal at ' . $preAuctionPrice,
         "Buy the {$title} now at {$preAuctionPrice}, instead of waiting for the auction. Our sales team will confirm the lot is still available and finalise the sale.",
-        'Pre-Auction',
-        "I would like to Pre-Auction: {$title} at {$preAuctionPrice}.");
+        'Cash Deal',
+        "I would like to Cash Deal: {$title} at {$preAuctionPrice}.");
 }
 $enquiryModal('questionModal', 'question', 'Ask about this unit', 'Send your question or preferred viewing time and we will get back to you.', 'Send message', "I have a question about {$title}.");
 ?>

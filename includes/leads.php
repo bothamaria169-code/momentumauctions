@@ -294,7 +294,7 @@ function campaign_message(?string $interest, ?array $lead = null, ?array $picks 
 
 /** What a person asked about, from their latest enquiry type. */
 const LEAD_WANTS = [
-    'buynow'  => ['Pre-Auction', 'fa-bolt'],
+    'buynow'  => ['Cash Deal', 'fa-bolt'],
     'finance' => ['In-house finance', 'fa-hand-holding-dollar'],
     'bidding' => ['Bidding / registration', 'fa-gavel'],
     'general' => ['General & chat', 'fa-comments'],
@@ -353,7 +353,7 @@ function lead_followup_message(array $lead, string $want): string
     $link = !empty($lead['vehicle_id']) && ($v = find_vehicle(null, (int) $lead['vehicle_id'])) ? absolute_url(ltrim(vehicle_url($v), '/')) : absolute_url('inventory.php');
     $about = $car !== '' ? ' the ' . $car : ' a vehicle';
     return 'Hi ' . $first . ', this is ' . SITE_NAME . ' following up on your enquiry about' . $about . '. ' . match ($want) {
-        'buynow'  => 'Do you have any questions about Pre-Auction, or would you like help with the next step? ' . $link,
+        'buynow'  => 'Do you have any questions about Cash Deal, or would you like help with the next step? ' . $link,
         'finance' => 'Can I help you with your in-house finance quotation or the documents? No credit check. ' . absolute_url('in-house-finance.php'),
         'bidding' => 'Can I help you register to bid, or tell you when the next auction closes? ' . absolute_url('register.php'),
         default   => 'How can we help? Here is our current stock: ' . $link,

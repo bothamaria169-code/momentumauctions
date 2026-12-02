@@ -74,7 +74,7 @@ function finance_inhouse_rate(): float
     return max(0.0, min(60.0, $rate));
 }
 
-/** The Pre-Auction price we finance on, or 0 when the lot cannot be financed (it has bids, it is sold…). */
+/** The Cash Deal price we finance on, or 0 when the lot cannot be financed (it has bids, it is sold…). */
 function finance_inhouse_price(array $vehicle): float
 {
     if ((int) ($vehicle['bid_count'] ?? 0) > 0) {
@@ -120,7 +120,7 @@ function finance_inhouse_deposit_error(array $vehicle, float $deposit): ?string
         return 'The minimum start-up deposit on this vehicle is ' . format_rand($min) . '. You are welcome to put down more.';
     }
     if ($price > 0 && $deposit >= $price) {
-        return 'Your deposit covers the full price (' . format_rand($price) . ') — use Pre-Auction on the vehicle page instead.';
+        return 'Your deposit covers the full price (' . format_rand($price) . ') — use Cash Deal on the vehicle page instead.';
     }
     return null;
 }
@@ -144,7 +144,7 @@ function finance_quotation_data(array $stored, ?array $vehicle, string $client =
         ? trim('A ' . trim(($vehicle['year'] ?: '') . ' ' . $make . ' ' . $vehicle['model'])
             . ($body !== '' ? ' ' . $body : '')
             . ($gearbox !== '' ? ' with ' . ($gearbox === 'automatic' || $gearbox === 'auto' ? 'an automatic' : 'a ' . $gearbox) . ' gearbox' : '')
-            . ', offered at the Pre-Auction price below.')
+            . ', offered at the Cash Deal price below.')
         : '';
     $client = trim($client);
     return [
@@ -346,7 +346,7 @@ function finance_counter_pdf(array $app): string
         'table_title' => 'YOUR UPDATED FINANCE',
         'rows'     => array_values(array_filter([
             ['Vehicle', $title],
-            !empty($stored['price']) ? ['Pre-Auction price', $rand($stored['price'])] : null,
+            !empty($stored['price']) ? ['Cash Deal price', $rand($stored['price'])] : null,
             ['Deposit you asked for', $rand($counter['from'] ?? 0) . ' (not approved)'],
             ['Deposit we can approve', $rand($stored['deposit'] ?? 0)],
             !empty($q['financed']) ? ['Amount financed', $rand($q['financed'])] : null,
@@ -390,7 +390,7 @@ function finance_decline_pdf(array $app): string
         'table_title' => 'YOUR APPLICATION',
         'rows'     => array_values(array_filter([
             ['Vehicle', str_replace(['<', '>'], '', $title)],
-            !empty($q['price']) ? ['Pre-Auction price', 'R' . number_format((float) $q['price'], 0, '.', ',')] : null,
+            !empty($q['price']) ? ['Cash Deal price', 'R' . number_format((float) $q['price'], 0, '.', ',')] : null,
             !empty($q['deposit']) ? ['Start-up deposit', 'R' . number_format((float) $q['deposit'], 0, '.', ',')] : null,
             ['Applied on', date('j F Y', strtotime((string) ($app['created_at'] ?? 'now')))],
         ])),
@@ -445,7 +445,7 @@ function finance_quote_send(int $enquiryId, string $by = 'admin'): array
             return ['ok' => false, 'message' => 'No vehicle on this application — use "Quote" to work one out by hand.'];
         }
         if (finance_inhouse_price($vehicle) <= 0) {
-            return ['ok' => false, 'message' => vehicle_title($vehicle) . ' is no longer on in-house finance (it has bids, or no Pre-Auction price). Offer ' . $row['name'] . ' another vehicle with "Quote by hand".'];
+            return ['ok' => false, 'message' => vehicle_title($vehicle) . ' is no longer on in-house finance (it has bids, or no Cash Deal price). Offer ' . $row['name'] . ' another vehicle with "Quote by hand".'];
         }
         $deposit = max((float) ($details['deposit'] ?? 0), finance_inhouse_min_deposit($vehicle));
         $quote = finance_inhouse_issue($enquiryId, $vehicle, $deposit);
@@ -849,7 +849,7 @@ function finance_expected(string $date): array
     return $out;
 }
 
-/** The Buyer's Code and visit details on WhatsApp, for a finance client (Pre-Auction has its own). */
+/** The Buyer's Code and visit details on WhatsApp, for a finance client (Cash Deal has its own). */
 function finance_code_whatsapp(array $app): string
 {
     $d = $app['details'];
@@ -1461,7 +1461,7 @@ if (is_file(__DIR__ . '/fpdf/fpdf.php')) {
             $this->box($M, $y, $W, 80, self::CREAM, self::GOLD, 1);
             $this->hline($M, $M + $W, $y + 31, self::GOLD, .4);
             $this->hline($M, $M + $W, $y + 55.5, self::GOLD, .4);
-            $this->rich($M + 9, $y + 9.25, $lw, 'Pre-Auction / cash price', 10, 12.5, self::INK);
+            $this->rich($M + 9, $y + 9.25, $lw, 'Cash Deal / cash price', 10, 12.5, self::INK);
             $this->rich($M + $lw, $y + 6, $W - $lw - 9, self::rand($q['price']), 16, 19, self::GREEN, 'R', true);
             $this->rich($M + 9, $y + 31 + 6, $lw, 'Approved deposit (deducted from the price)', 9.5, 12.5, self::INK);
             $this->rich($M + $lw, $y + 31 + 6, $W - $lw - 9, $dep, 12, 12.5, self::GREEN, 'R', true);
@@ -1649,7 +1649,7 @@ if (is_file(__DIR__ . '/fpdf/fpdf.php')) {
                 $y += $this->rich($M, $y, $W, $L['note'], 7.5, 10, self::MUTED) + 6;
             }
             $y = $this->room($y, 27);
-            $this->rich($M, $y, $W, ($L['closing'] ?? 'Yours sincerely,') . ' <b>' . ($L['from'] ?? 'Pre-Auction Department') . '</b><br>Momentum Auctions (Pty) Ltd · '
+            $this->rich($M, $y, $W, ($L['closing'] ?? 'Yours sincerely,') . ' <b>' . ($L['from'] ?? 'Cash Deals Department') . '</b><br>Momentum Auctions (Pty) Ltd · '
                 . COMPANY_PHONE . ' · info@momentumauctions.co.za', 9, 12.5, self::INK);
             return $this->Output('S');
         }
@@ -1742,7 +1742,7 @@ if (is_file(__DIR__ . '/fpdf/fpdf.php')) {
             $y = $this->labelTable($y, [
                 ['Vehicle', $esc($q['vehicle']) . ($a['stock'] !== '' ? '  (stock no. ' . $esc($a['stock']) . ')' : '')],
                 ...(($a['vin'] ?? '') !== '' ? [['VIN', $a['vin'] . ' (approved clients only)']] : []),
-                ['Pre-Auction price', self::rand($q['price'])],
+                ['Cash Deal price', self::rand($q['price'])],
                 ['Deposit received', self::rand($q['deposit'])],
                 ['Amount financed', self::rand($q['financed'])],
                 ['Repayment term', $a['months'] . ' months'],

@@ -289,9 +289,9 @@ function career_contract_data(array $app): array
                 '2.5 An Employee who reaches the required number of successful leads is invited to interview for a permanent or more senior position. Any new position is recorded in writing.',
             ]],
             ['3. DUTIES', [
-                '3.1 The Employee\'s main task is to find and bring buyers for vehicles on Momentum\'s auctions, Pre-Auction and in-house finance. This includes:',
+                '3.1 The Employee\'s main task is to find and bring buyers for vehicles on Momentum\'s auctions, Cash Deal and in-house finance. This includes:',
                 '- posting Momentum\'s vehicles on WhatsApp, Facebook, TikTok and other platforms, using their own careers link;',
-                '- talking to people who respond, and pointing them to register and bid, Pre-Auction or apply for finance;',
+                '- talking to people who respond, and pointing them to register and bid, Cash Deal or apply for finance;',
                 '- sending Momentum leads through their careers dashboard: the client\'s name and surname, cellphone and the vehicle they want, only with the client\'s permission;',
                 '- uploading screenshots of their posts and chats as proof of work;',
                 '- staying in regular contact with the careers team and attending check-ins when asked;',

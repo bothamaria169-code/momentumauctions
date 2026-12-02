@@ -1,7 +1,7 @@
 <?php
 /**
- * Security gate check at head office (Pre-Auction and in-house finance viewings). The guard opens the secret link from
- * Admin → Finance & Pre-Auction on the gate phone, types the visitor's Buyer's Code, and sees who it is,
+ * Security gate check at head office (Cash Deal and in-house finance viewings). The guard opens the secret link from
+ * Admin → Finance & Cash Deal on the gate phone, types the visitor's Buyer's Code, and sees who it is,
  * the last four digits of their ID, which vehicle they are coming for, its yard section, the
  * appointment and how many people may enter. "Arrived" logs them in and tells the office.
  * No valid code, no entry — walk-ins are pointed to registration and the auction-ground previews.
@@ -17,7 +17,7 @@ if ($key === '' || !hash_equals(gate_key(), $key)) {
 header('X-Robots-Tag: noindex, nofollow');
 $self = url('gate.php', ['k' => $key]);
 $code = preg_replace('~\D~', '', (string) input('code'));
-// A Buyer's Code belongs to a Pre-Auction buyer (paid commitment) or an approved in-house finance client.
+// A Buyer's Code belongs to a Cash Deal buyer (paid commitment) or an approved in-house finance client.
 $app = $code !== '' ? buynow_gate_lookup($code) : null;
 $isFinance = false;
 if (!$app && $code !== '' && ($app = finance_gate_lookup($code))) {
@@ -35,7 +35,7 @@ if (is_post() && input('action') === 'arrived' && $app && empty($visit['arrived_
     } else {
         $app['details']['bn']['arrived_at'] = date('Y-m-d H:i:s');
         buynow_save($app);
-        mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: buyer arrived at head office',
+        mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: buyer arrived at head office',
             'has arrived at the head office gate for their viewing of the ' . $app['details']['bn']['vehicle'] . '.'));
     }
     redirect($self . '&code=' . $code . '&in=1');
@@ -84,7 +84,7 @@ $gone = $app && (!empty($bn['refund_at']) || !empty($bn['sold_at']) || !empty($b
 </style>
 </head>
 <body>
-<header><div><strong><?= e(SITE_NAME) ?> · Gate check</strong><br><span>Head office — Pre-Auction and finance viewings</span></div><span><?= e(date('D j M')) ?></span></header>
+<header><div><strong><?= e(SITE_NAME) ?> · Gate check</strong><br><span>Head office — Cash Deal and finance viewings</span></div><span><?= e(date('D j M')) ?></span></header>
 <main>
     <form class="check" method="get" action="<?= e(url('gate.php')) ?>">
         <input type="hidden" name="k" value="<?= e($key) ?>">
@@ -94,7 +94,7 @@ $gone = $app && (!empty($bn['refund_at']) || !empty($bn['sold_at']) || !empty($b
 
     <?php if ($code !== '' && (!$app || $gone)): ?>
         <div class="verdict no"><b>NO ENTRY</b><?= $gone ? 'This Buyer\'s Code is no longer active (the deal is closed).' : 'This is not a valid Buyer\'s Code.' ?></div>
-        <div class="card"><p style="margin:0">Head-office viewings (Pre-Auction and finance) are <strong>by appointment only, with a Buyer's Code</strong>. No walk-ins.</p>
+        <div class="card"><p style="margin:0">Head-office viewings (Cash Deal and finance) are <strong>by appointment only, with a Buyer's Code</strong>. No walk-ins.</p>
             <p class="muted" style="margin:.6rem 0 0">Visitors without a code: they can register to bid on our website and view on a <?= e(viewing_day_name()) ?> at the auction warehouse, <?= e(COMPANY_ADDRESS) ?>.
                 Questions: <a href="tel:<?= e(COMPANY_PHONE_INTL) ?>"><?= e(COMPANY_PHONE) ?></a>.</p></div>
     <?php elseif ($app): ?>
@@ -111,7 +111,7 @@ $gone = $app && (!empty($bn['refund_at']) || !empty($bn['sold_at']) || !empty($b
         <div class="section"><span>Vehicle is in</span><strong><?= !empty($bn['section']) ? e((string) $bn['section']) : 'Ask the office' ?></strong></div>
 
         <div class="card">
-            <div class="row"><span>Name</span><strong><?= e((string) $app['name']) ?><br><span class="muted"><?= $isFinance ? 'In-house finance client' : 'Pre-Auction buyer' ?></span></strong></div>
+            <div class="row"><span>Name</span><strong><?= e((string) $app['name']) ?><br><span class="muted"><?= $isFinance ? 'In-house finance client' : 'Cash Deal buyer' ?></span></strong></div>
             <div class="row"><span>ID ends in</span><strong><?= !empty($gate['id_last4']) ? '•••• ' . e((string) $gate['id_last4']) : 'Not given — check their ID' ?></strong></div>
             <div class="row"><span>Phone</span><strong><a href="tel:<?= e((string) $app['phone']) ?>"><?= e((string) $app['phone']) ?></a></strong></div>
             <div class="row"><span>Coming for</span><strong><?= e($vehicle ? vehicle_title($vehicle) : (string) $bn['vehicle']) ?><?= !empty($vehicle['stock_code']) ? '<br><span class="muted">Stock ' . e($vehicle['stock_code']) . '</span>' : '' ?><?= !empty($vehicle['colour']) ? ' <span class="muted">· ' . e(nice_label((string) $vehicle['colour'])) . '</span>' : '' ?></strong></div>
@@ -127,7 +127,7 @@ $gone = $app && (!empty($bn['refund_at']) || !empty($bn['sold_at']) || !empty($b
 
     <h2>Expected today (<?= count($expected) ?>)</h2>
     <p class="muted" style="margin-top:-4px">Always type the code the visitor gives you — never let someone in from this list alone.</p>
-    <?php if (!$expected): ?><p class="muted">No Pre-Auction visitors booked for today.</p><?php else: ?>
+    <?php if (!$expected): ?><p class="muted">No Cash Deal visitors booked for today.</p><?php else: ?>
         <div class="list"><?php foreach ($expected as $x): $xb = $x['details']['bn'] ?? ($x['details'] + ['vehicle' => $x['details']['quote']['vehicle'] ?? '']); ?>
             <div class="item"><span><strong><?= e((string) ($x['details']['viewing']['time'] ?? '')) ?></strong> · <?= e((string) $x['name']) ?><br><span class="muted"><?= e((string) $xb['vehicle']) ?><?= !empty($xb['section']) ? ' · ' . e((string) $xb['section']) : '' ?></span></span>
                 <span class="<?= !empty($xb['arrived_at']) ? 'done' : 'muted' ?>"><?= !empty($xb['arrived_at']) ? 'In ' . e(date('H:i', strtotime((string) $xb['arrived_at']))) : 'Expected' ?></span></div>

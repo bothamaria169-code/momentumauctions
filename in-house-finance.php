@@ -170,7 +170,7 @@ require __DIR__ . '/includes/header.php';
                     if (!o || !o.value) { return; }
                     var min = +o.dataset.min, price = +o.dataset.price;
                     help.textContent = 'Minimum ' + rand(min) + ' on this vehicle. You may put down more — it lowers your instalment.';
-                    vhelp.textContent = 'Pre-Auction price ' + rand(price) + ' · terms from 6 to ' + o.dataset.maxTerm + ' months.';
+                    vhelp.textContent = 'Cash Deal price ' + rand(price) + ' · terms from 6 to ' + o.dataset.maxTerm + ' months.';
                     var cur = +String(dep.value).replace(/[^\d.]/g, '');
                     if (setMin && (!cur || cur < min)) { dep.value = min; }
                     dep.min = min;
@@ -210,7 +210,7 @@ require __DIR__ . '/includes/header.php';
                 <div class="panel-head">Other ways to buy</div>
                 <div class="panel-body">
                     <ul class="footer-links" style="color:inherit">
-                        <li><a href="<?= url('pre-auction.php') ?>">Pre-Auction purchase</a></li>
+                        <li><a href="<?= url('pre-auction.php') ?>">Cash Deal purchase</a></li>
                         <li><a href="<?= url('live-auction.php') ?>">Live &amp; online auctions</a></li>
                         <li><a href="<?= url('finance.php') ?>">Finance through a bank</a></li>
                     </ul>
@@ -292,7 +292,7 @@ require __DIR__ . '/includes/header.php';
             <div class="callout-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
             <div>
                 <h3>Eligibility — no bids yet</h3>
-                <p>Just like Pre-Auction purchase, in-house finance only applies to vehicles that have not received a bid.
+                <p>Just like Cash Deal purchase, in-house finance only applies to vehicles that have not received a bid.
                    If a lot has no bids at all you can apply at any time. The moment a lot receives its first bid it moves
                    fully into competitive auction and can no longer be financed this way.</p>
             </div>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Pre-Auction requests, in five clear steps (pre-auction.php → buy-now-request.php → Admin → Finance & Pre-Auction):
+ * Cash Deal requests, in five clear steps (pre-auction.php → buy-now-request.php → Admin → Finance & Cash Deal):
  *
  *   1. Request    the buyer picks a vehicle with no bids, the commitment they want to pay up front
  *                 (30%–50% of the price), and when they want to view it at our head office.
@@ -29,7 +29,7 @@ function buynow_range(): array
     return [$min, max($min, min(100, $max))];
 }
 
-/** The Pre-Auction price, or 0 when the lot cannot be bought this way. */
+/** The Cash Deal price, or 0 when the lot cannot be bought this way. */
 function buynow_price(array $vehicle): float
 {
     if ((int) ($vehicle['bid_count'] ?? 0) > 0) {
@@ -39,7 +39,7 @@ function buynow_price(array $vehicle): float
     return $offer['can'] ? (float) $offer['price'] : 0.0;
 }
 
-/** @return list<array> vehicles that can be bought with Pre-Auction right now. */
+/** @return list<array> vehicles that can be bought with Cash Deal right now. */
 function buynow_lots(): array
 {
     $lots = fetch_vehicles("v.status IN ('active','coming_soon','ended') AND v.bid_count = 0 AND v.starting_bid > 0",
@@ -63,9 +63,9 @@ function buynow_create(array $data, array $vehicle, int $percent, string $date, 
 {
     $price = buynow_price($vehicle);
     $token = bin2hex(random_bytes(16));
-    $data['subject'] = 'Pre-Auction: ' . vehicle_title($vehicle) . ' · ' . $percent . '% commitment';
+    $data['subject'] = 'Cash Deal: ' . vehicle_title($vehicle) . ' · ' . $percent . '% commitment';
     create_enquiry('offer', $data, (int) $vehicle['id'], [
-        'request'           => 'Pre-Auction with a ' . $percent . '% commitment',
+        'request'           => 'Cash Deal with a ' . $percent . '% commitment',
         'lot'               => $vehicle['stock_code'] ?? null,
         'pre_auction_price' => $price,
         'backup'            => $backup !== '' ? $backup : null,
@@ -78,7 +78,7 @@ function buynow_create(array $data, array $vehicle, int $percent, string $date, 
     if ($app) {
         mail_after_response(static function () use ($app, $vehicle): void {
             buynow_mark_letter((int) $app['id'], mail_buynow_received($app, $vehicle));
-            mail_buynow_office($app, 'New Pre-Auction request', 'asked to Pre-Auction with a ' . (int) $app['details']['bn']['percent']
+            mail_buynow_office($app, 'New Cash Deal request', 'asked to Cash Deal with a ' . (int) $app['details']['bn']['percent']
                 . '% commitment. Approve it, suggest a percentage, or decline.');
         });
     }
@@ -183,7 +183,7 @@ function buynow_draft_invoice(array &$app): int
         'vehicle_summary' => $vehicle ? trim(vehicle_title($vehicle) . (!empty($vehicle['stock_code']) ? ' (' . $vehicle['stock_code'] . ')' : '')) : (string) $bn['vehicle'],
         'total_price'     => $f['price'],
         'deposit_amount'  => $f['commitment'],
-        'notes'           => 'Pre-Auction commitment of ' . $f['percent'] . '%. It comes off the price — it is not an extra cost. The balance of '
+        'notes'           => 'Cash Deal commitment of ' . $f['percent'] . '%. It comes off the price — it is not an extra cost. The balance of '
             . format_rand($f['balance']) . ' is due only if you go ahead after your inspection and test drive.',
         'valid_days'      => 3,
     ]);
@@ -236,7 +236,7 @@ function buynow_accept_counter(array $app): void
     buynow_save($app);
     if (!empty($app['details']['bn']['confirmed_at'])) {   // confirmed already: accepting the new % is enough
         buynow_draft_invoice($app);
-        mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: suggested commitment accepted',
+        mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: suggested commitment accepted',
             'accepted the ' . (int) $app['details']['bn']['approved_percent'] . '% commitment you suggested (already confirmed, gate pass given). The commitment invoice is drafted — check it and send it.'));
     }
 }
@@ -275,7 +275,7 @@ function buynow_mark_letter(int $enquiryId, bool $ok): void
 }
 
 /**
- * Pre-Auction requests still waiting on the client whose commitment letter never reached them: older
+ * Cash Deal requests still waiting on the client whose commitment letter never reached them: older
  * requests from before the letter went out automatically, and ones whose email failed. Not those
  * who have already confirmed, or that are closed, paid or past the commitment.
  */
@@ -293,7 +293,7 @@ function buynow_letter_missing(): array
         if ($waiting && empty($bn['confirmed_at']) && empty($bn['letter_sent_at']) && filter_var((string) $app['email'], FILTER_VALIDATE_EMAIL)) {
             // Sent before this was recorded? The "please confirm" email in the log counts.
             $log = db()->prepare("SELECT 1 FROM email_log WHERE recipient = ? AND status = 'sent' AND subject LIKE ? LIMIT 1");
-            $log->execute([(string) $app['email'], 'Your Pre-Auction request — please confirm — %']);
+            $log->execute([(string) $app['email'], 'Your Cash Deal request — please confirm — %']);
             if (!$log->fetchColumn()) {
                 $out[] = $app;
             }
@@ -303,8 +303,8 @@ function buynow_letter_missing(): array
 }
 
 /**
- * An older Pre-Auction enquiry where the client never chose a percentage: the office offers one. The enquiry
- * becomes a Pre-Auction request approved at that percentage, and the commitment letter goes out asking them
+ * An older Cash Deal enquiry where the client never chose a percentage: the office offers one. The enquiry
+ * becomes a Cash Deal request approved at that percentage, and the commitment letter goes out asking them
  * to confirm they understood (buynow_request_confirmation). Returns an error message, or '' when sent.
  */
 function buynow_offer_percent(int $enquiryId, int $percent): string
@@ -317,7 +317,7 @@ function buynow_offer_percent(int $enquiryId, int $percent): string
     }
     $details = json_decode((string) $row['details'], true) ?: [];
     if (!empty($details['bn'])) {
-        return 'This one is already a Pre-Auction request — use the buttons on it.';
+        return 'This one is already a Cash Deal request — use the buttons on it.';
     }
     $vehicle = $row['vehicle_id'] ? find_vehicle(null, (int) $row['vehicle_id']) : null;
     if (!$vehicle) {
@@ -325,7 +325,7 @@ function buynow_offer_percent(int $enquiryId, int $percent): string
     }
     $price = buynow_price($vehicle);
     if ($price <= 0) {
-        return vehicle_title($vehicle) . ' is no longer on Pre-Auction (it has bids, or no Pre-Auction price). Offer them another vehicle.';
+        return vehicle_title($vehicle) . ' is no longer on Cash Deal (it has bids, or no Cash Deal price). Offer them another vehicle.';
     }
     if (!filter_var((string) $row['email'], FILTER_VALIDATE_EMAIL)) {
         return $row['name'] . ' has no valid email address — phone or WhatsApp them instead.';
@@ -338,11 +338,11 @@ function buynow_offer_percent(int $enquiryId, int $percent): string
     $details['pre_auction_price'] = $price;
     db()->prepare("UPDATE enquiries SET type = 'offer', details = ? WHERE id = ?")->execute([json_encode($details, JSON_UNESCAPED_UNICODE), $enquiryId]);
     $app = buynow_get($enquiryId);
-    return $app && buynow_request_confirmation($app) ? '' : 'The Pre-Auction offer is set up, but the email did not go out — ' . mail_why_not() . ' WhatsApp them their Pre-Auction link.';
+    return $app && buynow_request_confirmation($app) ? '' : 'The Cash Deal offer is set up, but the email did not go out — ' . mail_why_not() . ' WhatsApp them their Cash Deal link.';
 }
 
 /**
- * A proof of payment uploaded in My account → Payments may be for a Pre-Auction invoice: the client's
+ * A proof of payment uploaded in My account → Payments may be for a Cash Deal invoice: the client's
  * commitment (or balance) on that vehicle, or one quoting the invoice number. Returns the open invoice
  * row, or null. Approving the payment then marks it paid — the commitment issues the Buyer's Code.
  */
@@ -357,13 +357,13 @@ function buynow_invoice_for_payment(array $payment, string $email): ?array
     return $invoice ?: null;
 }
 
-/** The Buyer's Code and visit details on WhatsApp, for a Pre-Auction buyer whose commitment is paid. */
+/** The Buyer's Code and visit details on WhatsApp, for a Cash Deal buyer whose commitment is paid. */
 function buynow_code_whatsapp(array $app): string
 {
     $bn = $app['details']['bn'];
     $first = trim(explode(' ', trim((string) $app['name']))[0] ?? '') ?: 'there';
     $v = $app['details']['viewing'] ?? [];
-    $text = 'Hi ' . $first . ', this is ' . SITE_NAME . ' Pre-Auction. Your commitment for the ' . $bn['vehicle'] . " has reflected — it is off the auction and held in your name.\n\n"
+    $text = 'Hi ' . $first . ', this is ' . SITE_NAME . ' Cash Deal. Your commitment for the ' . $bn['vehicle'] . " has reflected — it is off the auction and held in your name.\n\n"
         . "Your Buyer's Code: *" . buynow_code($app) . "*\n"
         . (!empty($v['date']) ? appt_client_line($v, true) . "\n" : "Your test drive is not booked yet — we will confirm a time with you.\n")
         . 'Where: our head office, ' . COMPANY_HEAD_OFFICE . "\n"
@@ -384,16 +384,16 @@ function buynow_whatsapp_letter(array $app): string
     $first = trim(explode(' ', trim((string) $app['name']))[0] ?? '') ?: 'there';
     $bn = $app['details']['bn'];
     $f = buynow_figures($bn);
-    $text = 'Hi ' . $first . ', this is ' . SITE_NAME . ' Pre-Auction. Here is your commitment letter for the ' . $bn['vehicle']
-        . ' (Pre-Auction price ' . format_rand($f['price']) . ', commitment ' . $f['percent'] . '% = ' . format_rand($f['commitment']) . ', deducted from the price — not an extra cost):'
+    $text = 'Hi ' . $first . ', this is ' . SITE_NAME . ' Cash Deal. Here is your commitment letter for the ' . $bn['vehicle']
+        . ' (Cash Deal price ' . format_rand($f['price']) . ', commitment ' . $f['percent'] . '% = ' . format_rand($f['commitment']) . ', deducted from the price — not an extra cost):'
         . "\n" . buynow_letter_link($app)
-        . "\n\nPlease read it, then confirm on your Pre-Auction page that you understand it and are going ahead:\n" . buynow_link($app) . '#confirm'
+        . "\n\nPlease read it, then confirm on your Cash Deal page that you understand it and are going ahead:\n" . buynow_link($app) . '#confirm'
         . "\n\nThe commitment is required to reserve the vehicle and receive your Buyer's Code — viewings at our head office by appointment only (no walk-ins), or a test drive on delivery."
         . ' Not ready to commit? You can register and bid at auction instead, with previews every ' . viewing_day_name() . ' at our auction warehouse.';
     return wa_link_to((string) $app['phone'], $text);
 }
 
-/** A signed-in client's Pre-Auction requests (by their email), newest first — for My account. */
+/** A signed-in client's Cash Deal requests (by their email), newest first — for My account. */
 function buynow_for_email(string $email): array
 {
     if ($email === '') {
@@ -436,13 +436,13 @@ function buynow_confirm(array $app, array $gate): int
     $app['details']['bn']['gate'] = $gate;
     buynow_save($app);
     if (($app['details']['bn']['status'] ?? '') !== 'approved') {   // confirmed while we review: the invoice follows on approval
-        mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: buyer confirmed — ready to approve',
+        mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: buyer confirmed — ready to approve',
             'read the commitment letter and confirmed they are going ahead, with their gate-pass details. Approve it (or suggest a %) and the invoice is drafted straight away.'));
         return 0;
     }
     $invoiceId = buynow_draft_invoice($app);
     $f = buynow_figures($app['details']['bn']);
-    mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: buyer confirmed — send the commitment invoice',
+    mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: buyer confirmed — send the commitment invoice',
         'confirmed they are going ahead with the ' . format_rand($f['commitment']) . ' commitment and gave their gate-pass details. The commitment invoice is drafted — check it and send it.'));
     return $invoiceId;
 }
@@ -454,8 +454,8 @@ function buynow_not_ready(array $app, string $reason = ''): void
     $app['details']['bn']['not_ready_reason'] = mb_substr(trim($reason), 0, 300);
     buynow_save($app);
     db()->prepare("UPDATE enquiries SET status = 'closed' WHERE id = ?")->execute([(int) $app['id']]);
-    mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: buyer not ready to commit',
-        'is not ready to pay the Pre-Auction commitment' . ($reason !== '' ? ' (' . $reason . ')' : '') . '. They were pointed to registering and bidding, with the ' . viewing_day_name() . ' previews.'));
+    mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: buyer not ready to commit',
+        'is not ready to pay the Cash Deal commitment' . ($reason !== '' ? ' (' . $reason . ')' : '') . '. They were pointed to registering and bidding, with the ' . viewing_day_name() . ' previews.'));
 }
 
 /**
@@ -485,7 +485,7 @@ function buynow_gate_lookup(string $code): ?array
     return null;
 }
 
-/** Pre-Auction visitors expected at head office on a day (Y-m-d): paid, with a viewing that day. */
+/** Cash Deal visitors expected at head office on a day (Y-m-d): paid, with a viewing that day. */
 function buynow_expected(string $date): array
 {
     $out = [];
@@ -541,7 +541,7 @@ function buynow_on_invoice_paid(int $invoiceId): void
             return;
         }
     }
-    // An invoice from the older "Offer" tool, not linked to a Pre-Auction request: still hold the vehicle and send the Buyer's Code.
+    // An invoice from the older "Offer" tool, not linked to a Cash Deal request: still hold the vehicle and send the Buyer's Code.
     $invoice = find_invoice($invoiceId);
     if ($invoice && $invoice['kind'] === 'pre_auction' && !str_contains((string) $invoice['vehicle_summary'], 'balance after')
         && !empty($invoice['buyer_code']) && !empty($invoice['vehicle_id']) && setting('buyer_code_sent_' . $invoiceId, '') === '') {
@@ -558,7 +558,7 @@ function buynow_on_invoice_paid(int $invoiceId): void
 }
 
 /**
- * Takes a lot off the auction for a buyer who has paid (Pre-Auction commitment or finance deposit): status
+ * Takes a lot off the auction for a buyer who has paid (Cash Deal commitment or finance deposit): status
  * 'withdrawn' hides it from the site and from bidding. Only lots that still have no bids are held.
  */
 function vehicle_hold(int $vehicleId): bool
@@ -568,7 +568,7 @@ function vehicle_hold(int $vehicleId): bool
     return $stmt->rowCount() > 0;
 }
 
-/** Back on sale after a buyer withdrew: as a closed lot with no bids, so Pre-Auction works and the autopilot relists it. */
+/** Back on sale after a buyer withdrew: as a closed lot with no bids, so Cash Deal works and the autopilot relists it. */
 function vehicle_release(int $vehicleId): bool
 {
     $stmt = db()->prepare("UPDATE vehicles SET status = 'ended' WHERE id = ? AND status = 'withdrawn'");
@@ -576,7 +576,7 @@ function vehicle_release(int $vehicleId): bool
     return $stmt->rowCount() > 0;
 }
 
-/** The sale went through: Pre-Auction ('pre_auction') or in-house finance ('finance'). */
+/** The sale went through: Cash Deal ('pre_auction') or in-house finance ('finance'). */
 function vehicle_mark_sold(int $vehicleId, float $price, string $via): void
 {
     db()->prepare("UPDATE vehicles SET status = 'sold', sold_price = ?, sold_via = ?, sold_at = NOW() WHERE id = ?")
@@ -600,7 +600,7 @@ function buynow_balance_invoice(array &$app): int
         'vehicle_summary' => $bn['vehicle'] . ' — balance after your ' . format_rand($f['commitment']) . ' commitment',
         'total_price'     => $f['balance'],
         'deposit_amount'  => $f['balance'],
-        'notes'           => 'Pre-Auction price ' . format_rand($f['price']) . ', less your commitment of ' . format_rand($f['commitment'])
+        'notes'           => 'Cash Deal price ' . format_rand($f['price']) . ', less your commitment of ' . format_rand($f['commitment'])
             . ' already paid = balance of ' . format_rand($f['balance']) . '. Pay only into the account on this invoice; bring your Buyer\'s Code to collect.',
         'valid_days'      => 3,
     ]);
@@ -609,7 +609,7 @@ function buynow_balance_invoice(array &$app): int
     return (int) $made['id'];
 }
 
-/** Other open Pre-Auction or finance requests on the same vehicle (first to pay gets it), for the admin warning. */
+/** Other open Cash Deal or finance requests on the same vehicle (first to pay gets it), for the admin warning. */
 function vehicle_open_requests(int $vehicleId, int $exceptId): int
 {
     $stmt = db()->prepare("SELECT COUNT(*) FROM enquiries WHERE vehicle_id = ? AND id <> ? AND type IN ('offer','finance') AND status <> 'closed'
@@ -618,7 +618,7 @@ function vehicle_open_requests(int $vehicleId, int $exceptId): int
     return (int) $stmt->fetchColumn();
 }
 
-/** Finance and Pre-Auction requests waiting on the office, for the admin menu badge. */
+/** Finance and Cash Deal requests waiting on the office, for the admin menu badge. */
 function buynow_finance_waiting(string $only = ''): int
 {
     $n = 0;
@@ -661,13 +661,13 @@ function buynow_viewing_answer(array $app, string $status, array $slots = [], st
     mail_after_response(static function () use ($app, $by): void {
         mail_buynow_viewing($app);
         if ($by === 'client') {
-            mail_buynow_office($app, 'Pre-Auction: viewing slot accepted', 'accepted the head-office viewing slot you offered: '
+            mail_buynow_office($app, 'Cash Deal: viewing slot accepted', 'accepted the head-office viewing slot you offered: '
                 . finance_viewing_label((string) $app['details']['viewing']['date'], (string) $app['details']['viewing']['time']) . '.');
         }
     });
 }
 
-/** The apologetic decline letter (PDF) for a Pre-Auction request we cannot approve: the reason, and the other ways to buy. */
+/** The apologetic decline letter (PDF) for a Cash Deal request we cannot approve: the reason, and the other ways to buy. */
 function buynow_decline_pdf(array $app, ?array $vehicle): string
 {
     require_once __DIR__ . '/fpdf/fpdf.php';
@@ -677,36 +677,36 @@ function buynow_decline_pdf(array $app, ?array $vehicle): string
     $title = $vehicle ? vehicle_title($vehicle) : (string) $bn['vehicle'];
     $note = trim((string) ($bn['office_note'] ?? ''));
     $L = [
-        'doc'      => 'Pre-Auction Letter of Decline',
-        'title'    => 'About your Pre-Auction request',
+        'doc'      => 'Cash Deal Letter of Decline',
+        'title'    => 'About your Cash Deal request',
         'refs'     => ['Date: ' . date('j F Y'), 'Ref.: BN-' . date('Ymd') . '-' . (int) $app['id']],
         'to'       => array_values(array_filter(['<b>' . str_replace(['<', '>'], '', (string) $app['name']) . '</b>', (string) $app['phone'], (string) $app['email']])),
         'greeting' => 'Dear ' . $first . ',',
-        're'       => 'RE: PRE-AUCTION — ' . strtoupper($title),
-        'intro'    => 'Thank you for choosing ' . SITE_NAME . ' and for your interest in this vehicle. We are sorry to let you know that we are <b>unable to approve your Pre-Auction request</b> at this time. '
+        're'       => 'RE: CASH DEAL — ' . strtoupper($title),
+        'intro'    => 'Thank you for choosing ' . SITE_NAME . ' and for your interest in this vehicle. We are sorry to let you know that we are <b>unable to approve your Cash Deal request</b> at this time. '
             . 'We understand this is disappointing, and we sincerely apologise for any inconvenience. No commitment has been charged, so <b>you owe us nothing</b>.',
         'table_title' => 'YOUR REQUEST',
         'rows'     => [
             ['Vehicle', str_replace(['<', '>'], '', $title) . (!empty($vehicle['stock_code']) ? '  (stock no. ' . $vehicle['stock_code'] . ')' : '')],
-            ['Pre-Auction price', 'R' . number_format($f['price'], 0, '.', ',')],
+            ['Cash Deal price', 'R' . number_format($f['price'], 0, '.', ',')],
             ['Commitment asked for', (int) $bn['percent'] . '% — R' . number_format($f['commitment'], 0, '.', ',')],
             ['Requested on', date('j F Y', strtotime((string) ($bn['at'] ?? $app['created_at'] ?? 'now')))],
         ],
         'sections' => [
             ['WHY WE COULD NOT APPROVE IT', $note !== ''
                 ? [str_replace(['<', '>'], '', $note)]
-                : ['Pre-Auction is only possible while a vehicle has no bids and the seller accepts a sale before the auction. On this vehicle we are not able to go ahead this time — '
-                   . 'for example because it has received a bid, another buyer\'s commitment was paid first, or the seller has not accepted a Pre-Auction sale.']],
+                : ['Cash Deal is only possible while a vehicle has no bids and the seller accepts a sale before the auction. On this vehicle we are not able to go ahead this time — '
+                   . 'for example because it has received a bid, another buyer\'s commitment was paid first, or the seller has not accepted a Cash Deal sale.']],
             ['WHAT YOU CAN DO NEXT', [
                 '<b>Bid on it at auction.</b> Register as a bidder — your registration deposit is refundable and goes towards your purchase. View on a ' . viewing_day_name()
                     . ' at our auction warehouse, ' . COMPANY_ADDRESS . ', with a trusted mechanic, and bid online: the highest bid when the auction closes wins.',
-                '<b>Choose another Pre-Auction vehicle.</b> New stock arrives every week. Reply to this letter or call ' . COMPANY_PHONE . ' and we will suggest vehicles that suit your budget.',
+                '<b>Choose another Cash Deal vehicle.</b> New stock arrives every week. Reply to this letter or call ' . COMPANY_PHONE . ' and we will suggest vehicles that suit your budget.',
                 '<b>In-house finance.</b> No credit check, on vehicles with no bids — get an instant quotation on our website.',
             ]],
         ],
         'note'     => 'Thank you for your understanding. We value your interest and hope to help you find the right vehicle soon. '
             . 'Our banking details never change by email, SMS or WhatsApp.',
-        'from'     => 'Pre-Auction Department',
+        'from'     => 'Cash Deals Department',
     ];
     return (new FinanceQuotationPdf(['plans' => []]))->renderLetter($L);
 }
@@ -724,54 +724,54 @@ function buynow_letter_pdf(array $app, ?array $vehicle): string
     $title = $vehicle ? vehicle_title($vehicle) : (string) $bn['vehicle'];
     $refund = $f['fee'] > 0 ? 'refunded less an admin charge of R' . number_format($f['fee'], 0, '.', ',') : 'refunded in full';
     $L = [
-        'doc'      => 'Pre-Auction Commitment Letter',
-        'title'    => $requested ? 'Your Pre-Auction request — please confirm' : ($countered ? 'Your Pre-Auction commitment proposal' : 'Your Pre-Auction commitment is approved'),
+        'doc'      => 'Cash Deal Commitment Letter',
+        'title'    => $requested ? 'Your Cash Deal request — please confirm' : ($countered ? 'Your Cash Deal commitment proposal' : 'Your Cash Deal commitment is approved'),
         'refs'     => ['Date: ' . date('j F Y'), 'Ref.: BN-' . date('Ymd') . '-' . (int) $app['id']],
         'to'       => array_values(array_filter(['<b>' . str_replace(['<', '>'], '', (string) $app['name']) . '</b>', (string) $app['phone'], (string) $app['email']])),
         'greeting' => 'Dear ' . $first . ',',
-        're'       => 'RE: PRE-AUCTION — ' . strtoupper($title),
+        're'       => 'RE: CASH DEAL — ' . strtoupper($title),
         'intro'    => $requested
-            ? 'Thank you for your Pre-Auction request with a commitment of <b>' . $f['percent'] . '%</b>. Our team reviews it shortly, normally within one working day. '
-              . 'Please read this letter and confirm on your Pre-Auction page that you understand it and are going ahead — buyers who confirm are approved first, '
+            ? 'Thank you for your Cash Deal request with a commitment of <b>' . $f['percent'] . '%</b>. Our team reviews it shortly, normally within one working day. '
+              . 'Please read this letter and confirm on your Cash Deal page that you understand it and are going ahead — buyers who confirm are approved first, '
               . 'and once approved your invoice comes straight to you. The moment your commitment is paid, the vehicle is withdrawn from the auction and held in your name.'
             : ($countered
-            ? 'Thank you for your Pre-Auction request. We are able to approve a commitment of <b>' . $f['percent'] . '%</b> on this vehicle (you asked for '
-              . (int) $bn['percent'] . '%). If you accept and confirm the points below on your Pre-Auction page, your commitment invoice follows and the vehicle is held in your name the moment it is paid.'
+            ? 'Thank you for your Cash Deal request. We are able to approve a commitment of <b>' . $f['percent'] . '%</b> on this vehicle (you asked for '
+              . (int) $bn['percent'] . '%). If you accept and confirm the points below on your Cash Deal page, your commitment invoice follows and the vehicle is held in your name the moment it is paid.'
             : (!empty($bn['office_offered'])
-                ? 'Thank you for your Pre-Auction enquiry. We are pleased to offer you this vehicle at its Pre-Auction price with a commitment of <b>' . $f['percent'] . '%</b>. Before we send your invoice, please read this letter '
-                : 'Thank you for choosing Pre-Auction. We are pleased to approve your commitment of <b>' . $f['percent'] . '%</b>. Before we send your invoice, please read this letter ')
-              . 'and confirm on your Pre-Auction page that you understand it and are going ahead. The moment your commitment is paid, the vehicle is withdrawn from the auction and held in your name.'),
+                ? 'Thank you for your Cash Deal enquiry. We are pleased to offer you this vehicle at its Cash Deal price with a commitment of <b>' . $f['percent'] . '%</b>. Before we send your invoice, please read this letter '
+                : 'Thank you for choosing Cash Deal. We are pleased to approve your commitment of <b>' . $f['percent'] . '%</b>. Before we send your invoice, please read this letter ')
+              . 'and confirm on your Cash Deal page that you understand it and are going ahead. The moment your commitment is paid, the vehicle is withdrawn from the auction and held in your name.'),
         'highlight'   => [($requested ? 'Commitment requested (' : 'Commitment payable (') . $f['percent'] . '%)', 'R' . number_format($f['commitment'], 0, '.', ',')],
         'table_title' => $requested ? 'REQUESTED TERMS (SUBJECT TO APPROVAL)' : ($countered ? 'PROPOSED TERMS' : 'APPROVED TERMS'),
         'rows'     => [
             ['Vehicle', str_replace(['<', '>'], '', $title) . (!empty($vehicle['stock_code']) ? '  (stock no. ' . $vehicle['stock_code'] . ')' : '')],
-            ['Pre-Auction price', 'R' . number_format($f['price'], 0, '.', ',')],
+            ['Cash Deal price', 'R' . number_format($f['price'], 0, '.', ',')],
             ['Commitment', $f['percent'] . '% — R' . number_format($f['commitment'], 0, '.', ',') . ' (deducted from the price)'],
             ['Balance', 'R' . number_format($f['balance'], 0, '.', ',') . ' — only if you go ahead after your test drive'],
             ['Preferred viewing', !empty($v['date']) ? finance_viewing_label((string) $v['date'], (string) $v['time']) . ' at our head office (confirmed or rescheduled once you have your Buyer\'s Code)' : 'To be booked'],
         ],
         'sections' => [
             ['WHAT YOUR COMMITMENT MEANS', [
-                '<b>Not an extra or hidden cost.</b> It is deducted from the Pre-Auction price and counts directly toward what you pay.',
+                '<b>Not an extra or hidden cost.</b> It is deducted from the Cash Deal price and counts directly toward what you pay.',
                 '<b>You are not forced to take the vehicle.</b> After your inspection and test drive, pay the balance and drive away — or ask for your commitment back: it is ' . $refund . '.',
                 '<b>The vehicle is yours alone.</b> Once paid, it is withdrawn from the auction: nobody else can bid on it or buy it.',
             ]],
             ['PLEASE CONFIRM — BEFORE YOUR INVOICE IS SENT', [
-                'On your Pre-Auction page, confirm that you understand: <b>(1)</b> the commitment of R' . number_format($f['commitment'], 0, '.', ',') . ' is required to reserve the vehicle and to receive your Buyer\'s Code; '
+                'On your Cash Deal page, confirm that you understand: <b>(1)</b> the commitment of R' . number_format($f['commitment'], 0, '.', ',') . ' is required to reserve the vehicle and to receive your Buyer\'s Code; '
                     . '<b>(2)</b> you pay within 3 days of your invoice, only into the account on it; <b>(3)</b> viewings are at our head office only, by appointment, with your Buyer\'s Code.',
                 'Give your gate-pass details (ID or passport number — we keep only the last four digits — and who is coming with you), so our security team knows who you are, '
                     . 'which vehicle you are coming for and where it stands in our yard.',
                 'Not ready to pay a commitment? You can register as a bidder, view on a ' . viewing_day_name() . ' at our auction warehouse and bid instead.',
             ]],
             ['YOUR NEXT STEPS', [
-                'Pay the commitment only into the bank account on your official invoice, and upload your proof of payment on your Pre-Auction page.',
+                'Pay the commitment only into the bank account on your official invoice, and upload your proof of payment on your Cash Deal page.',
                 'We then send your six-digit <b>Buyer\'s Code</b>, and confirm your preferred time or agree a new one with you, at our head office, ' . COMPANY_HEAD_OFFICE
                     . '. <b>No Buyer\'s Code, no entry</b> — no walk-ins. A trusted mechanic is welcome.',
             ]],
         ],
         'note'     => 'Vehicles are sold as they stand (voetstoots), which is why we ask you to inspect and test drive before you pay the balance. '
             . 'Our banking details never change by email, SMS or WhatsApp.',
-        'from'     => 'Pre-Auction Department',
+        'from'     => 'Cash Deals Department',
         'photos'   => letter_photos((int) $bn['vehicle_id']),
     ];
     return (new FinanceQuotationPdf(['plans' => []]))->renderLetter($L);
@@ -793,7 +793,7 @@ function buynow_code_pdf(array $app, ?array $vehicle, string $code): string
         'refs'     => ['Date: ' . date('j F Y'), 'Ref.: BN-' . date('Ymd') . '-' . (int) $app['id']],
         'to'       => array_values(array_filter(['<b>' . str_replace(['<', '>'], '', (string) $app['name']) . '</b>', (string) $app['phone']])),
         'greeting' => 'Dear ' . $first . ',',
-        're'       => 'RE: PRE-AUCTION — ' . strtoupper($title),
+        're'       => 'RE: CASH DEAL — ' . strtoupper($title),
         'intro'    => 'Thank you — your commitment of <b>R' . number_format($f['commitment'], 0, '.', ',') . '</b> has reflected. The ' . str_replace(['<', '>'], '', $title)
             . ' is now withdrawn from the auction and held in your name. Below is your six-digit Buyer\'s Code: it is your entry pass to our head office.',
         'highlight'   => ['Buyer\'s Code', $code !== '' ? implode(' ', str_split($code, 3)) : 'Sent by SMS'],
@@ -816,9 +816,9 @@ function buynow_code_pdf(array $app, ?array $vehicle, string $code): string
                 'Inspect it and take a supervised test drive. Then decide: pay the balance and drive away, or ask for your commitment back.',
             ]],
         ],
-        'note'     => 'Pre-Auction viewings take place at our head office or on delivery; the ' . viewing_day_name() . ' previews at the auction warehouse are for auction bidders. '
+        'note'     => 'Cash Deal viewings take place at our head office or on delivery; the ' . viewing_day_name() . ' previews at the auction warehouse are for auction bidders. '
             . 'Pay the balance only into the account on your official invoice.',
-        'from'     => 'Pre-Auction Department',
+        'from'     => 'Cash Deals Department',
         'photos'   => letter_photos((int) $bn['vehicle_id']),
     ];
     return (new FinanceQuotationPdf(['plans' => []]))->renderLetter($L);
@@ -831,17 +831,17 @@ function buynow_whatsapp(array $app): string
     $bn = $app['details']['bn'];
     $f = buynow_figures($bn);
     $text = match (buynow_stage($app['details'])['key']) {
-        'requested' => 'we have your Pre-Auction request for the ' . $bn['vehicle'] . ' and are reviewing your ' . (int) $bn['percent'] . '% commitment.'
-            . (empty($bn['confirmed_at']) ? ' Please read your commitment letter and confirm on your Pre-Auction page that you are going ahead:' : ''),
-        'confirm'   => 'your ' . $f['percent'] . '% commitment on the ' . $bn['vehicle'] . ' is approved. Please read your commitment letter and confirm on your Pre-Auction page that you are going ahead — your invoice then comes straight to you:',
-        'countered' => 'we can approve a ' . $f['percent'] . '% commitment (R' . number_format($f['commitment'], 0, '.', ' ') . ') on the ' . $bn['vehicle'] . '. Please accept it on your Pre-Auction page:',
+        'requested' => 'we have your Cash Deal request for the ' . $bn['vehicle'] . ' and are reviewing your ' . (int) $bn['percent'] . '% commitment.'
+            . (empty($bn['confirmed_at']) ? ' Please read your commitment letter and confirm on your Cash Deal page that you are going ahead:' : ''),
+        'confirm'   => 'your ' . $f['percent'] . '% commitment on the ' . $bn['vehicle'] . ' is approved. Please read your commitment letter and confirm on your Cash Deal page that you are going ahead — your invoice then comes straight to you:',
+        'countered' => 'we can approve a ' . $f['percent'] . '% commitment (R' . number_format($f['commitment'], 0, '.', ' ') . ') on the ' . $bn['vehicle'] . '. Please accept it on your Cash Deal page:',
         'approved'  => 'your ' . $f['percent'] . '% commitment on the ' . $bn['vehicle'] . ' is approved — your invoice is on its way.',
         'invoiced'  => 'a reminder that your commitment invoice of R' . number_format($f['commitment'], 0, '.', ' ') . ' is waiting. After paying, please upload your proof of payment:',
         'paid'      => 'your Buyer\'s Code is in your email. ' . (appt_confirmed($app['details']['viewing'] ?? []) ? 'See you on ' . finance_viewing_label((string) $app['details']['viewing']['date'], (string) $app['details']['viewing']['time']) . '. No code, no entry.' : 'Your test drive is not booked yet — please wait for our confirmation of the date and time before you come.'),
-        'declined'  => 'thank you for your Pre-Auction request. We could not approve it this time — we are happy to suggest other vehicles.',
-        default     => 'about your Pre-Auction request:',
+        'declined'  => 'thank you for your Cash Deal request. We could not approve it this time — we are happy to suggest other vehicles.',
+        default     => 'about your Cash Deal request:',
     };
-    return wa_link_to((string) $app['phone'], 'Hi ' . $first . ', this is ' . SITE_NAME . ' Pre-Auction — ' . $text . "\n" . buynow_link($app));
+    return wa_link_to((string) $app['phone'], 'Hi ' . $first . ', this is ' . SITE_NAME . ' Cash Deal — ' . $text . "\n" . buynow_link($app));
 }
 
 /** A made-up request on a lot, for the email previews. */
@@ -856,7 +856,7 @@ function buynow_sample(array $vehicle, string $status = 'requested'): array
 
 // ── Expiry: an unpaid commitment invoice lapses (3 days) ─────
 
-/** Expires overdue invoices and tells Pre-Auction buyers (and the office) once. Runs from the cron and when the pages load. */
+/** Expires overdue invoices and tells Cash Deal buyers (and the office) once. Runs from the cron and when the pages load. */
 function buynow_expire_run(): int
 {
     if (!has_tables('invoices')) {
@@ -879,15 +879,15 @@ function buynow_expire_run(): int
         $app['details']['bn']['expired_at'] = date('Y-m-d H:i:s');
         buynow_save($app);
         mail_buynow_expired($app);
-        mail_buynow_office($app, 'Pre-Auction: commitment invoice expired', 'did not pay the commitment invoice in time, so it has expired. Renew it if they still want the vehicle, or close the request.');
+        mail_buynow_office($app, 'Cash Deal: commitment invoice expired', 'did not pay the commitment invoice in time, so it has expired. Renew it if they still want the vehicle, or close the request.');
         $n++;
     }
     return $n;
 }
 
 /**
- * The office puts another vehicle on a client's Pre-Auction enquiry — no need for them to apply again.
- * The new vehicle must still be on Pre-Auction (no bids). Any unpaid commitment invoice for the old
+ * The office puts another vehicle on a client's Cash Deal enquiry — no need for them to apply again.
+ * The new vehicle must still be on Cash Deal (no bids). Any unpaid commitment invoice for the old
  * vehicle is cancelled and, if the request was already approved, a fresh one is drafted for the new
  * vehicle at the same percentage. Returns [error, new invoice id or 0].
  *
@@ -907,7 +907,7 @@ function buynow_change_vehicle(int $enquiryId, int $vehicleId, bool $byClient = 
     }
     $price = buynow_price($vehicle);
     if ($price <= 0) {
-        return [vehicle_title($vehicle) . ' is not on Pre-Auction (it has bids, or no opening bid set). Choose another vehicle.', 0];
+        return [vehicle_title($vehicle) . ' is not on Cash Deal (it has bids, or no opening bid set). Choose another vehicle.', 0];
     }
     $details = json_decode((string) $row['details'], true) ?: [];
     $bn = $details['bn'] ?? null;
@@ -950,7 +950,7 @@ function buynow_change_vehicle(int $enquiryId, int $vehicleId, bool $byClient = 
 }
 
 /**
- * Vehicles the office can put on a Pre-Auction enquiry, with a photo, so the right one is picked.
+ * Vehicles the office can put on a Cash Deal enquiry, with a photo, so the right one is picked.
  *
  * @return list<array{id: int, title: string, stock: string, price: float, photo: string, km: string}>
  */
@@ -980,7 +980,7 @@ function popia_keep_days(): int
     return max(7, min(730, (int) (setting('popia_keep_days', '') ?: 90)));
 }
 
-/** When a finance or Pre-Auction deal finished (sold, refunded, declined, expired), or null while it is still open. */
+/** When a finance or Cash Deal deal finished (sold, refunded, declined, expired), or null while it is still open. */
 function deal_finished_at(array $enquiry, array $d): ?string
 {
     $dates = array_filter([$d['sold_at'] ?? null, $d['bn']['sold_at'] ?? null, $d['bn']['refund_at'] ?? null, $d['bn']['expired_at'] ?? null,

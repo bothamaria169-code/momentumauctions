@@ -109,5 +109,5 @@ function vehicle_own_description(array $v): string
         !empty($v['colour']) ? strtolower((string) $v['colour']) : '',
     ]);
     return implode(', ', $facts) . '. On auction at ' . SITE_NAME . ': inspect it on the viewing day, bid online, '
-        . 'or ask about Pre-Auction and in-house finance while it has no bids.';
+        . 'or ask about Cash Deal and in-house finance while it has no bids.';
 }

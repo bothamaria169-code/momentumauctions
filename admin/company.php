@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin → Company & banking. One place for the banking details every invoice, registration
- * and Pre-Auction email uses, and for the company details buyers can check us against
+ * and Cash Deal email uses, and for the company details buyers can check us against
  * (includes/company.php). Changing the banking details is logged and emailed to the office.
  */
 require_once dirname(__DIR__) . '/config.php';
@@ -38,7 +38,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <form class="admin-card" method="post" id="banking">
         <?= csrf_field() ?><input type="hidden" name="action" value="bank">
         <h2 class="mb-0"><i class="fa-solid fa-building-columns"></i> Our banking details</h2>
-        <p class="help">Used in every invoice, registration and Pre-Auction email, on the invoice page and in Banking requests.
+        <p class="help">Used in every invoice, registration and Cash Deal email, on the invoice page and in Banking requests.
             Change them here and they change everywhere at once.</p>
         <div class="form-grid">
             <?php foreach (BANK_FIELDS as $key => $label): ?>
@@ -63,7 +63,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <form class="admin-card" method="post">
         <?= csrf_field() ?><input type="hidden" name="action" value="verify">
         <h2 class="mb-0"><i class="fa-solid fa-shield-halved"></i> Company details for verification</h2>
-        <p class="help">Shown in a "Check it's really us" box in the registration, Pre-Auction, auction-win, invoice, banking and
+        <p class="help">Shown in a "Check it's really us" box in the registration, Cash Deal, auction-win, invoice, banking and
             Buyer's Code emails, so buyers can confirm they are dealing with the real company before they pay.</p>
         <div class="form-grid">
             <?php foreach (company_verify_fields() as $key => [$label, $default]): ?>

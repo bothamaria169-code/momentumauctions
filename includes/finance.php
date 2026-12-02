@@ -242,7 +242,7 @@ function commitment_band(array|string|null $vehicleOrCategory = null): array
         : (string) ($vehicleOrCategory ?? '');
     $category = strtolower(trim($category));
 
-    // Pre-Auction on every kind of vehicle: a commitment of 30% to 50% of the price, which the buyer
+    // Cash Deal on every kind of vehicle: a commitment of 30% to 50% of the price, which the buyer
     // chooses and the office approves (includes/buy-now.php). Settings: commitment_min/max_percent.
     $min = max(1.0, min(100.0, (float) (setting('commitment_min_percent', '') ?: 30)));
     $max = max($min, min(100.0, (float) (setting('commitment_max_percent', '') ?: 50)));
@@ -266,7 +266,7 @@ function commitment_rule(array|string|null $vehicleOrCategory = null): string
 }
 
 /**
- * What a Pre-Auction buyer owes, set out line by line.
+ * What a Cash Deal buyer owes, set out line by line.
  *
  * A buyer who has already paid a registration deposit has that taken off, and the office
  * can ask for a share of the balance up front rather than all of it. VAT is worked out on

@@ -510,7 +510,7 @@ require __DIR__ . '/includes/header.php';
     <?php if ($m === ''): ?>
         <div class="form-card">
             <h2 class="mb-0">Momentum Academy</h2>
-            <p class="help"><?= count($modules) ?> short lessons: how <?= e(SITE_NAME) ?> works — what we sell, bidding, Pre-Auction and finance, after a sale, advertising the right way —
+            <p class="help"><?= count($modules) ?> short lessons: how <?= e(SITE_NAME) ?> works — what we sell, bidding, Cash Deal and finance, after a sale, advertising the right way —
                plus how to sell on Facebook, Instagram and TikTok. About 2–3 minutes each, with 3 quick questions. Know this and buyers will trust you.</p>
             <div class="cand-bar" style="margin:.4rem 0 1rem"><span style="width: <?= (int) round($score['passed'] / max(1, $score['modules']) * 100) ?>%"></span></div>
             <div class="academy-list">

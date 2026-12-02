@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin → Settings & reports → Lead sources: where registrations, finance applications,
- * Pre-Auction requests and questions came from, so the office knows which effort brings buyers.
+ * Cash Deal requests and questions came from, so the office knows which effort brings buyers.
  * See includes/lead-sources.php.
  */
 require_once dirname(__DIR__) . '/config.php';

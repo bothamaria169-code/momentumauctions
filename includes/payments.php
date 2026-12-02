@@ -137,7 +137,7 @@ function decide_payment(int $paymentId, string $decision, string $note, int $adm
     $verified = $decision === 'approved' && $payment['kind'] === 'deposit'
         && mark_deposit_paid((int) $payment['user_id']);
 
-    // A Pre-Auction payment: approving it marks the invoice paid. The commitment takes the vehicle off the
+    // A Cash Deal payment: approving it marks the invoice paid. The commitment takes the vehicle off the
     // auction and sends the Buyer's Code letter (not a bidder number); the balance settles the deal.
     $buyNowInvoice = null;
     if ($decision === 'approved' && $payment['kind'] !== 'deposit' && function_exists('buynow_invoice_for_payment')

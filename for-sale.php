@@ -97,7 +97,7 @@ $heading = match (true) {
     default => $plural . ' for sale',
 };
 $lede = match (true) {
-    $under !== null => 'Every ' . $singular . ' on auction at ' . SITE_NAME . ' with a current bid or Pre-Auction price of ' . seo_rand($under) . ' or less. Bid what you want to pay — the auction decides the price.',
+    $under !== null => 'Every ' . $singular . ' on auction at ' . SITE_NAME . ' with a current bid or Cash Deal price of ' . seo_rand($under) . ' or less. Bid what you want to pay — the auction decides the price.',
     $kind === 'sadc' => 'Buy ' . strtolower($plural) . ' from South Africa and have them delivered to ' . $placeName . '. Bid online from ' . $placeName . ', we help with the export paperwork and quote delivery per vehicle.',
     $kind === 'near' => strtolower($plural) === 'vehicles' ? 'Vehicles on auction every week, a short drive from ' . $placeName . '. View them at our warehouse in Randfontein and bid from your phone.'
         : $plural . ' on auction every week, a short drive from ' . $placeName . '. View them at our warehouse in Randfontein every ' . VIEWING_DAY . ' and bid from your phone.',
@@ -138,7 +138,7 @@ require __DIR__ . '/includes/header.php';
 <div class="trust-strip">
     <div class="container trust-items">
         <div class="trust-item"><i class="fa-solid fa-gavel"></i><div><strong><?= number_format($total) ?> available</strong><span>New auction every week</span></div></div>
-        <?php if ($from): ?><div class="trust-item"><i class="fa-solid fa-tag"></i><div><strong>From <?= e(seo_rand((int) $from)) ?></strong><span>Current bids &amp; Pre-Auction</span></div></div><?php endif; ?>
+        <?php if ($from): ?><div class="trust-item"><i class="fa-solid fa-tag"></i><div><strong>From <?= e(seo_rand((int) $from)) ?></strong><span>Current bids &amp; Cash Deal</span></div></div><?php endif; ?>
         <div class="trust-item"><i class="fa-solid fa-truck-fast"></i><div><strong><?= $kind === 'sadc' ? 'Delivery to ' . e($placeName) : 'Free delivery' ?></strong><span><?= $kind === 'sadc' ? 'Quoted per vehicle' : 'Anywhere in South Africa' ?></span></div></div>
         <div class="trust-item"><i class="fa-solid fa-hand-holding-dollar"></i><div><strong>In-house finance</strong><span>No bank, no credit check</span></div></div>
     </div>

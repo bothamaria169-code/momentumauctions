@@ -2,15 +2,15 @@
 require_once __DIR__ . '/config.php';
 
 $faqs = [
-    'Does it cost anything to register?' => 'Browsing the catalogue, creating your account and placing a bid are all free. Taking a vehicle home is what costs: a registration deposit of ' . registration_deposit_range() . ' issues your bidder number and makes your bids count when a lot closes. It is refunded in full if you do not win a lot, and it goes towards your purchase if you do — it can also be moved across to a Pre-Auction purchase.',
+    'Does it cost anything to register?' => 'Browsing the catalogue, creating your account and placing a bid are all free. Taking a vehicle home is what costs: a registration deposit of ' . registration_deposit_range() . ' issues your bidder number and makes your bids count when a lot closes. It is refunded in full if you do not win a lot, and it goes towards your purchase if you do — it can also be moved across to a Cash Deal purchase.',
     'Can I bid before my registration is paid?' => 'Yes, and you are welcome to. Your bids show on the lot and push the price along like anybody else' . "'" . 's. But when the lot closes the hammer falls on the highest bid from a bidder whose registration is paid, so an unpaid bid buys nothing. Pay before the lot you want closes and your bid counts.',
     'How do I get a bidder number?' => 'Send us a short motivation — what you are looking for, what you can put down and what you can manage a month. We come back with a quote for the registration deposit and, if you want it, finance on our own paper with no credit check. The number is issued the day the deposit reflects.',
-    'Can I inspect or test drive a lot before I bid?' => 'Yes, and we encourage it. Viewing is every ' . VIEWING_DAY . ', ' . VIEWING_HOURS . ', at our auction warehouse at ' . COMPANY_ADDRESS . ', for registered bidders only — bring your bidder number. Buying on Pre-Auction or in-house finance? Your test drive is at our head office, ' . COMPANY_HEAD_OFFICE . ', once you have your Buyer\'s Code. Call ' . COMPANY_PHONE . ' if you need a particular lot pulled out for you, and please confirm everything in a listing before you bid.',
+    'Can I inspect or test drive a lot before I bid?' => 'Yes, and we encourage it. Viewing is every ' . VIEWING_DAY . ', ' . VIEWING_HOURS . ', at our auction warehouse at ' . COMPANY_ADDRESS . ', for registered bidders only — bring your bidder number. Buying on Cash Deal or in-house finance? Your test drive is at our head office, ' . COMPANY_HEAD_OFFICE . ', once you have your Buyer\'s Code. Call ' . COMPANY_PHONE . ' if you need a particular lot pulled out for you, and please confirm everything in a listing before you bid.',
     'Is my bid binding?' => 'Yes. A bid is an offer to buy the unit at that amount, so please check the amount before confirming. Bids cannot be withdrawn.',
     'What does "on reserve" mean?' => 'Most lots have a confidential reserve price. The progress bar on a lot turns green once the highest bid meets the reserve. A lot that closes below reserve may still be approved by the seller — we will contact the highest bidder.',
     'Why did the closing time change?' => 'When a bid is placed in the final two minutes of a lot, that lot is extended by two minutes. This gives every bidder a fair chance to respond and stops last-second sniping.',
     'Can I bid against myself?' => 'Only until the reserve is met. Once your bid meets the reserve and you are the highest bidder, you can\'t raise your own bid.',
-    'What is Pre-Auction?' => 'Any lot that has not taken a bid yet can be bought at its Pre-Auction price. You choose a commitment of ' . implode('% to ', buynow_range()) . '% of the price — part of the price, not an extra cost — and we approve it. Once it is paid the vehicle is held in your name and you get a Buyer\'s Code to inspect and test drive it at our head office. Then you pay the balance, or ask for your commitment back. Once a lot receives its first bid it is sold on auction only.',
+    'What is Cash Deal?' => 'Any lot that has not taken a bid yet can be bought at its Cash Deal price. You choose a commitment of ' . implode('% to ', buynow_range()) . '% of the price — part of the price, not an extra cost — and we approve it. Once it is paid the vehicle is held in your name and you get a Buyer\'s Code to inspect and test drive it at our head office. Then you pay the balance, or ask for your commitment back. Once a lot receives its first bid it is sold on auction only.',
     'What happens when I win?' => 'Our sales team contacts the winning bidder to confirm the invoice, payment and collection arrangements. You can follow lots you have won under My account.',
     'Can I get finance?' => 'Yes, from us. We finance the vehicles on our auctions in house: no bank, no credit check, no ITC and no bureau inquiry. Tell us what you are after and what you can put down, and we come back with a quote, so you know what you can spend before you bid.',
     'Do you sell to buyers outside South Africa?' => 'Yes — we regularly supply trucks and equipment to Botswana, Namibia, Zimbabwe, Zambia and Mozambique. Contact us to discuss cross-border arrangements.',
@@ -94,9 +94,9 @@ require __DIR__ . '/includes/header.php';
             </a>
             <a class="buy-option" href="<?= url('pre-auction.php') ?>">
                 <i class="fa-solid fa-lock"></i>
-                <h3>Pre-Auction</h3>
+                <h3>Cash Deal</h3>
                 <p>Reserve a lot that has taken no bids at a fixed price, drive it on a viewing day, then decide.</p>
-                <span class="view-all">How Pre-Auction works</span>
+                <span class="view-all">How Cash Deal works</span>
             </a>
             <a class="buy-option" href="<?= url('in-house-finance.php') ?>">
                 <i class="fa-solid fa-handshake"></i>

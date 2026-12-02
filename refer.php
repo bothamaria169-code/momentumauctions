@@ -103,7 +103,7 @@ require __DIR__ . '/includes/header.php';
 
         <div class="info-cards">
             <div class="info-card"><i class="fa-solid fa-share-nodes"></i><div><h3>1. Share your link</h3><p>WhatsApp, Facebook, your workshop, your transport clients — anyone looking for a vehicle.</p></div></div>
-            <div class="info-card"><i class="fa-solid fa-gavel"></i><div><h3>2. They buy</h3><p>They enquire or register within 30 days of opening your link, then buy on auction or Pre-Auction.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-gavel"></i><div><h3>2. They buy</h3><p>They enquire or register within 30 days of opening your link, then buy on auction or Cash Deal.</p></div></div>
             <div class="info-card"><i class="fa-solid fa-gift"></i><div><h3>3. You get <?= e($reward) ?></h3><p>Paid once their vehicle is paid for. One reward per buyer, no limit on buyers.</p></div></div>
         </div>
     </div>

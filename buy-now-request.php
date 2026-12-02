@@ -1,6 +1,6 @@
 <?php
 /**
- * The buyer's private Pre-Auction page (link in every Pre-Auction email): where the request stands in five
+ * The buyer's private Cash Deal page (link in every Cash Deal email): where the request stands in five
  * steps, accept a suggested commitment, confirm they are going ahead (with their gate-pass details)
  * before any invoice, upload proof of payment, the head-office viewing, and the decision after the
  * test drive — pay the balance or ask for the commitment back. Not ready to commit? Register and bid.
@@ -14,9 +14,9 @@ if (!$app) {
     $page_title = 'Request not found';
     $page_robots = 'noindex, nofollow';
     require __DIR__ . '/includes/header.php';
-    echo '<section class="section"><div class="container" style="max-width:640px"><h1>We could not find that Pre-Auction request</h1>'
-        . '<p>Please use the button in your Pre-Auction email, or call us on ' . e(COMPANY_PHONE_LINES) . '.</p>'
-        . '<a class="btn btn-brand" href="' . e(url('pre-auction.php')) . '#reserve">Make a Pre-Auction request</a></div></section>';
+    echo '<section class="section"><div class="container" style="max-width:640px"><h1>We could not find that Cash Deal request</h1>'
+        . '<p>Please use the button in your Cash Deal email, or call us on ' . e(COMPANY_PHONE_LINES) . '.</p>'
+        . '<a class="btn btn-brand" href="' . e(url('pre-auction.php')) . '#reserve">Make a Cash Deal request</a></div></section>';
     require __DIR__ . '/includes/footer.php';
     exit;
 }
@@ -34,7 +34,7 @@ if (in_array(input('letter'), ['commitment', 'code', 'decline', 'review'], true)
     }
     $isCode = $which === 'code';
     $pdf = match ($which) { 'code' => buynow_code_pdf($app, $vehicle, buynow_code($app)), 'decline' => buynow_decline_pdf($app, $vehicle), 'review' => buynow_review_pdf($app, $vehicle), default => buynow_letter_pdf($app, $vehicle) };
-    $file = 'Momentum ' . ($which === 'decline' ? 'Pre-Auction Letter of Decline' : ($isCode ? 'Buyers Code' : 'Pre-Auction Commitment Letter')) . ' - ' . trim((string) preg_replace('~[^A-Za-z0-9 .\-]+~', '', (string) $bn['vehicle'])) . '.pdf';
+    $file = 'Momentum ' . ($which === 'decline' ? 'Cash Deal Letter of Decline' : ($isCode ? 'Buyers Code' : 'Cash Deal Commitment Letter')) . ' - ' . trim((string) preg_replace('~[^A-Za-z0-9 .\-]+~', '', (string) $bn['vehicle'])) . '.pdf';
     header('Content-Type: application/pdf');
     header('Content-Disposition: inline; filename="' . $file . '"');
     header('X-Robots-Tag: noindex');
@@ -54,8 +54,8 @@ if (is_post()) {
             flash('error', $error);
         } else {
             $app = buynow_get((int) $app['id']);
-            mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: client changed vehicle',
-                'changed their Pre-Auction request to this vehicle (same request, no new application). Approve, suggest or decline it for the new vehicle.'));
+            mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: client changed vehicle',
+                'changed their Cash Deal request to this vehicle (same request, no new application). Approve, suggest or decline it for the new vehicle.'));
             flash('success', 'Done — your request is now for the ' . vehicle_title($new) . '. Any unpaid invoice for the old vehicle is cancelled. We approve it for this vehicle shortly and your commitment invoice follows.');
         }
         redirect($back);
@@ -90,7 +90,7 @@ if (is_post()) {
             $app['details']['docs']['payment']['files'][] = $stored;
             $app['details']['docs']['payment']['status'] = 'pending';
             buynow_save($app);
-            mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: proof of payment uploaded',
+            mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: proof of payment uploaded',
                 'uploaded proof of payment for the commitment. Check the bank; once it has reflected, mark the invoice "Reservation paid" — the Buyer\'s Code letter then goes out by itself.'));
             flash('success', 'Thank you — we check it against our bank account and send your Buyer\'s Code as soon as it reflects.');
         }
@@ -102,7 +102,7 @@ if (is_post()) {
             $app['details']['viewing'] = ['status' => 'requested', 'date' => input('date'), 'time' => input('time'),
                 'mechanic' => input('mechanic') !== '' ? 1 : 0, 'at' => date('Y-m-d H:i:s')] + $handover;
             buynow_save($app);
-            mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: ' . handover_noun($handover) . ' requested',
+            mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: ' . handover_noun($handover) . ' requested',
                 'asked for a ' . handover_noun($handover) . ': ' . handover_where($handover) . (($hf = handover_fee_label($handover)) !== '' ? ' (' . $hf . ')' : '') . '.'));
             flash('success', 'Thank you — we confirm your new time, or offer you the nearest open slots.');
         }
@@ -123,7 +123,7 @@ if (is_post()) {
     } elseif ($action === 'buy' && $stage === 'paid') {
         $app['details']['bn']['buying_at'] = date('Y-m-d H:i:s');
         buynow_save($app);
-        mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: going ahead', 'inspected the vehicle and is going ahead. Send the balance invoice.'));
+        mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: going ahead', 'inspected the vehicle and is going ahead. Send the balance invoice.'));
         flash('success', buynow_figures($app['details']['bn'])['balance'] > 0
             ? 'Congratulations! Your balance invoice follows by email. Pay only into the account on that invoice.'
             : 'Congratulations! Your vehicle is paid in full — we will be in touch to arrange collection.');
@@ -136,7 +136,7 @@ if (is_post()) {
             $app['details']['bn']['refund_id'] = has_column('refund_requests', 'enquiry_id') ? create_guest_refund($app, [
                 'enquiry_id'     => (int) $app['id'],
                 'invoice_id'     => (int) ($app['details']['bn']['invoice_id'] ?? 0),
-                'reason'         => 'Pre-Auction commitment on the ' . $app['details']['bn']['vehicle'] . ' — not going ahead after the test drive.'
+                'reason'         => 'Cash Deal commitment on the ' . $app['details']['bn']['vehicle'] . ' — not going ahead after the test drive.'
                     . (trim(input('reason')) !== '' ? ' ' . input('reason') : ''),
                 'amount'         => max(0, $fig['commitment'] - $fig['fee']),
                 'bank_name'      => input('bank'),
@@ -145,7 +145,7 @@ if (is_post()) {
                 'branch_code'    => input('branch'),
             ]) : null;
             buynow_save($app);
-            mail_after_response(static fn() => mail_buynow_office($app, 'Pre-Auction: refund requested', 'decided not to go ahead and asked for the commitment back. Their bank details are on the Pre-Auction request in the admin.'));
+            mail_after_response(static fn() => mail_buynow_office($app, 'Cash Deal: refund requested', 'decided not to go ahead and asked for the commitment back. Their bank details are on the Cash Deal request in the admin.'));
             flash('success', 'Thank you for letting us know. We process your refund to the account you gave, normally within ' . auction_term_int('deposit_refund_days') . ' working days.');
         }
     }
@@ -158,20 +158,20 @@ $stage = buynow_stage($app['details']);
 $f = buynow_figures($bn);
 $view = $app['details']['viewing'] ?? [];
 $pop = $app['details']['docs']['payment']['files'] ?? [];
-$wa = whatsapp_url('Hi ' . SITE_NAME . ', I am following up on my Pre-Auction request for the ' . $bn['vehicle'] . '. Name: ' . $app['name'] . '. My link: ' . buynow_link($app));
+$wa = whatsapp_url('Hi ' . SITE_NAME . ', I am following up on my Cash Deal request for the ' . $bn['vehicle'] . '. Name: ' . $app['name'] . '. My link: ' . buynow_link($app));
 
-$page_title = 'Your Pre-Auction request';
+$page_title = 'Your Cash Deal request';
 $page_robots = 'noindex, nofollow';
 $active_nav = 'pre-auction';
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="section">
     <div class="container bn-wrap">
-        <span class="eyebrow"><i class="fa-solid fa-bolt"></i> Pre-Auction · no bidding war</span>
-        <h1 class="mb-0">Your Pre-Auction request</h1>
+        <span class="eyebrow"><i class="fa-solid fa-bolt"></i> Cash Deal · no bidding war</span>
+        <h1 class="mb-0">Your Cash Deal request</h1>
         <p class="text-muted">For <strong><?= e((string) $app['name']) ?></strong> · requested <?= e(format_datetime((string) $bn['at'], 'j M Y')) ?></p>
 
-        <ol class="bn-steps" aria-label="Pre-Auction in five steps">
+        <ol class="bn-steps" aria-label="Cash Deal in five steps">
             <?php foreach (['Request', 'Approval', 'Commitment', 'Buyer\'s Code & test drive', 'Your decision'] as $i => $label): $n = $i + 1; ?>
                 <li class="<?= $stage['step'] > $n ? 'done' : ($stage['step'] === $n ? 'now' : '') ?>"><strong><?= $n ?></strong><span><?= e($label) ?></span></li>
             <?php endforeach; ?>
@@ -183,7 +183,7 @@ require __DIR__ . '/includes/header.php';
                 <p class="text-muted mb-0"><?= e($stage['client']) ?></p>
             </div>
             <div class="bn-figs">
-                <div><small>Pre-Auction price</small><strong data-zar="<?= (int) round($f['price']) ?>"><?= e(format_rand($f['price'])) ?></strong></div>
+                <div><small>Cash Deal price</small><strong data-zar="<?= (int) round($f['price']) ?>"><?= e(format_rand($f['price'])) ?></strong></div>
                 <div><small>Commitment (<?= $f['percent'] ?>%)</small><strong data-zar="<?= (int) round($f['commitment']) ?>"><?= e(format_rand($f['commitment'])) ?></strong></div>
                 <div><small>Balance after your test drive</small><strong data-zar="<?= (int) round($f['balance']) ?>"><?= e(format_rand($f['balance'])) ?></strong></div>
             </div>
@@ -247,7 +247,7 @@ require __DIR__ . '/includes/header.php';
                 <?php if ($others > 0): ?>
                     <p class="bn-confirm-hot"><i class="fa-solid fa-fire"></i> <strong><?= $others ?> other buyer<?= $others === 1 ? ' has' : 's have' ?> asked about this vehicle.</strong> The first to pay their commitment gets it.</p>
                 <?php else: ?>
-                    <p class="bn-confirm-hot"><i class="fa-solid fa-hourglass-half"></i> Pre-Auction only holds while the vehicle has <strong>no bids</strong>. Once a bid lands, it goes to auction.</p>
+                    <p class="bn-confirm-hot"><i class="fa-solid fa-hourglass-half"></i> Cash Deal only holds while the vehicle has <strong>no bids</strong>. Once a bid lands, it goes to auction.</p>
                 <?php endif; ?>
 
                 <div class="bn-confirm-perks">
@@ -259,7 +259,7 @@ require __DIR__ . '/includes/header.php';
 
                 <div class="bn-confirm-why">
                     <h3><i class="fa-solid fa-shield-halved"></i> Why the commitment is required</h3>
-                    <p>The Pre-Auction commitment is <strong>mandatory</strong> — it is what reserves the vehicle for you. Once it reflects, we issue your
+                    <p>The Cash Deal commitment is <strong>mandatory</strong> — it is what reserves the vehicle for you. Once it reflects, we issue your
                        <strong>Buyer's Code</strong>. That code is your gate pass: it tells our security team who you are, which vehicle you are coming for,
                        and where it stands in our yard, so your vehicle is ready and guarded when you arrive. <strong>No commitment, no code — no code, no entry.</strong></p>
                 </div>
@@ -294,7 +294,7 @@ require __DIR__ . '/includes/header.php';
             <?php $altOpen = in_array($stage['key'], ['not_ready', 'declined'], true); ?>
             <<?= $altOpen ? 'div' : 'details' ?> class="bn-alt mt-2"<?= $altOpen ? '' : ' id="not-ready"' ?>>
                 <?php if (!$altOpen): ?><summary><i class="fa-solid fa-gavel"></i> Not ready to pay a commitment? Bid on it instead</summary><?php else: ?><h2 class="form-section-title"><i class="fa-solid fa-gavel"></i> Get your deal at auction</h2><?php endif; ?>
-                <p><?= $stage['key'] === 'declined' ? 'You can still buy from our yard the auction way:' : 'No problem. Pre-Auction needs a commitment, but you can still buy from our yard the auction way:' ?></p>
+                <p><?= $stage['key'] === 'declined' ? 'You can still buy from our yard the auction way:' : 'No problem. Cash Deal needs a commitment, but you can still buy from our yard the auction way:' ?></p>
                 <ol class="bn-alt-steps">
                     <li><strong>Register as a bidder</strong> — your registration deposit is refundable and goes towards your purchase.</li>
                     <li><strong>View on a <?= e(viewing_day_name()) ?></strong> — previews at our auction warehouse<?php $pt = preview_times(); echo $pt ? ', ' . e($pt[0]) . '–' . e(end($pt)) : ''; ?>, <?= e(COMPANY_ADDRESS) ?>. Bring a trusted mechanic.</li>
@@ -308,7 +308,7 @@ require __DIR__ . '/includes/header.php';
                 <?php if (!$altOpen): ?>
                     <form method="post" class="bn-alt-close"><?= csrf_field() ?><input type="hidden" name="action" value="not_ready"><input type="hidden" name="t" value="<?= e($bn['token']) ?>">
                         <input class="input" name="reason" maxlength="300" placeholder="Anything we should know? (optional)">
-                        <button class="btn btn-outline btn-sm" type="submit" data-confirm="Close your Pre-Auction request? The vehicle stays on sale.">Close my Pre-Auction request</button>
+                        <button class="btn btn-outline btn-sm" type="submit" data-confirm="Close your Cash Deal request? The vehicle stays on sale.">Close my Cash Deal request</button>
                     </form>
                 <?php endif; ?>
             </<?= $altOpen ? 'div' : 'details' ?>>

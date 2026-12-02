@@ -116,10 +116,10 @@ echo 'A lot with no bids', PHP_EOL;
 preg_match('~href="[^"]*vehicle\.php\?slug=([^"&]+)"~', $list, $m);
 $slug = $m[1] ?? '';
 check('found a lot to work with', $slug !== '');
-check('cards show the opening bid, not a Pre-Auction price', stripos($list, 'vc-buynow') === false && stripos($list, 'Opening bid') !== false);
+check('cards show the opening bid, not a Cash Deal price', stripos($list, 'vc-buynow') === false && stripos($list, 'Opening bid') !== false);
 [$code, $lot] = req('guest', $base . '/vehicle.php?slug=' . $slug);
 check('the lot page opens', $code === 200 && clean($lot), 'HTTP ' . $code);
-check('pre-auction is offered', str_contains($lot, 'Pre-auction price') || str_contains($lot, 'preAuctionModal'));
+check('pre-auction is offered', str_contains($lot, 'Cash deal price') || str_contains($lot, 'preAuctionModal'));
 check('the finance calculator is there', str_contains($lot, 'data-finance-calc'));
 check('WhatsApp is there', str_contains($lot, 'wa.me/'));
 

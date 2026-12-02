@@ -6,7 +6,7 @@
  * From here the office sends the registration invoice with the banking details (or the
  * banking details alone) — always through the review screen first — and marks the
  * registration paid, which issues the bidder number and emails it. A registration has
- * no Buyer's Code: that belongs to Pre-Auction and finance purchases.
+ * no Buyer's Code: that belongs to Cash Deal and finance purchases.
  */
 require_once dirname(__DIR__) . '/config.php';
 $me = require_admin();

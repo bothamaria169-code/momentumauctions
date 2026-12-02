@@ -49,7 +49,7 @@ function weekly_results_text(bool $prices, string $link = ''): string
     }
     if ($d['buy_now'] > 0) {
         $lines[] = '';
-        $lines[] = '💡 ' . $d['buy_now'] . ' vehicle' . ($d['buy_now'] === 1 ? '' : 's') . ' with no bids can still be bought now with Pre-Auction.';
+        $lines[] = '💡 ' . $d['buy_now'] . ' vehicle' . ($d['buy_now'] === 1 ? '' : 's') . ' with no bids can still be bought now with Cash Deal.';
     }
     if ($d['open'] > 0) {
         $lines[] = '🚗 ' . $d['open'] . ' lot' . ($d['open'] === 1 ? '' : 's') . ' on auction now' . ($d['closes'] ? ' — first ones close ' . format_datetime((string) $d['closes'], 'D j M') : '') . '.';

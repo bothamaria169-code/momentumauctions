@@ -2,11 +2,11 @@
 /**
  * Admin → Sales & money → Codes & test drives. One desk for the two things that follow a payment:
  *
- *  1. Buyer's Code outbox. When a Pre-Auction commitment or a finance deposit is paid, the Buyer's Code
- *     email (the Pre-Auction code letter, or the finance approval letter that carries the code) is not sent
+ *  1. Buyer's Code outbox. When a Cash Deal commitment or a finance deposit is paid, the Buyer's Code
+ *     email (the Cash Deal code letter, or the finance approval letter that carries the code) is not sent
  *     straight away: it waits here until the office has checked it and pressed Send (or sent it by
  *     WhatsApp). Admin → Fees & terms can switch the outbox off (setting code_outbox = 0).
- *  2. Test-drive appointments. The time each Pre-Auction and finance client chose: approve it, or offer
+ *  2. Test-drive appointments. The time each Cash Deal and finance client chose: approve it, or offer
  *     open slots (the desk shows which hours are already taken).
  *
  * Nothing new in the database: the queue lives on the application (details code_pending / code_sent_at)
@@ -149,7 +149,7 @@ function code_outbox_whatsapp(array $row): string
 }
 
 /**
- * Every Pre-Auction and finance test drive: waiting for the office, waiting for the client, and booked.
+ * Every Cash Deal and finance test drive: waiting for the office, waiting for the client, and booked.
  * @return list<array{kind: string, id: int, app: array, name: string, phone: string, vehicle: string, date: string, time: string, status: string, slots: array, note: string}>
  */
 function appt_test_drives(): array

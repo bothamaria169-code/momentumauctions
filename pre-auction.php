@@ -1,6 +1,6 @@
 <?php
 /**
- * Pre-Auction — buy a vehicle that has no bids yet, at its Pre-Auction price, without a bidding war.
+ * Cash Deal — buy a vehicle that has no bids yet, at its Cash Deal price, without a bidding war.
  *
  * The buyer chooses the vehicle, the commitment they want to pay up front (30%–50% of the price)
  * and when they want to view it at our head office. The office approves, suggests a percentage or
@@ -59,7 +59,7 @@ if (is_post()) {
         $errors['bank'] = 'Please tell us which bank you are with.';
     }
     if (input('understand') === '') {
-        $errors['understand'] = 'Please confirm you understand how Pre-Auction works.';
+        $errors['understand'] = 'Please confirm you understand how Cash Deal works.';
     }
     if (!$errors) {
         $token = buynow_create($data, $vehicle, $percent, input('date'), input('time'), input('mechanic') !== '', input('backup'), $bank, $handover);
@@ -67,7 +67,7 @@ if (is_post()) {
             $bnApp['details']['whatsapp_ok'] = 1;
             buynow_save($bnApp);
         }
-        flash('success', 'Your Pre-Auction request is in, and your commitment letter is on its way by email. One more step below: confirm you are going ahead — buyers who confirm are approved first.');
+        flash('success', 'Your Cash Deal request is in, and your commitment letter is on its way by email. One more step below: confirm you are going ahead — buyers who confirm are approved first.');
         redirect(url('buy-now-request.php', ['t' => $token]) . '#confirm');
     }
 }
@@ -78,7 +78,7 @@ $fee = buynow_withdrawal_fee();
 $refundWords = $fee > 0 ? 'refunded less a small admin charge of ' . format_rand($fee) : 'refunded in full';
 
 $privileges = [
-    ['fa-tags', 'A bargain price', 'Buy at the vehicle\'s Pre-Auction price — its opening bid, set well below what dealers ask. These are some of the best deals in our yard.'],
+    ['fa-tags', 'A bargain price', 'Buy at the vehicle\'s Cash Deal price — its opening bid, set well below what dealers ask. These are some of the best deals in our yard.'],
     ['fa-hand', 'No bidding war', 'No clock, no outbidding at the last second. One fixed price, agreed up front.'],
     ['fa-lock', 'Yours alone once paid', 'The moment your commitment reflects, the vehicle comes off the auction. Nobody else can bid on it or buy it.'],
     ['fa-magnifying-glass', 'Inspect before you commit fully', 'Take a supervised test drive at our head office, or test drive it on delivery once your commitment is paid — then decide. A trusted mechanic is welcome.'],
@@ -93,12 +93,12 @@ $steps = [
     ['fa-flag-checkered', 'Your decision', 'Happy? Pay the balance and drive away. Not for you? Ask for your commitment back.'],
 ];
 $faqs = [
-    'Is the commitment an extra cost?' => 'No. It is part of the price, not on top of it, and there are no hidden costs. It comes straight off the Pre-Auction price; the balance is all that is left.',
-    'Am I forced to buy after I pay the commitment?' => 'No. You inspect and test drive first. If it is not right for you, ask for your commitment back on your Pre-Auction page — it is ' . $refundWords . '.',
+    'Is the commitment an extra cost?' => 'No. It is part of the price, not on top of it, and there are no hidden costs. It comes straight off the Cash Deal price; the balance is all that is left.',
+    'Am I forced to buy after I pay the commitment?' => 'No. You inspect and test drive first. If it is not right for you, ask for your commitment back on your Cash Deal page — it is ' . $refundWords . '.',
     'How much is the commitment?' => 'You choose between ' . $minPct . '% and ' . $maxPct . '% of the price. We approve it, or suggest a percentage we can approve — you decide whether to go ahead.',
-    'Where do I view a Pre-Auction vehicle?' => 'At our head office, ' . COMPANY_HEAD_OFFICE . ', by appointment, with your Buyer\'s Code — or we deliver it to you (free in South Africa) once your commitment is paid, and you test drive it on delivery. The ' . viewing_day_name() . ' previews at the auction warehouse are for auction bidders.',
+    'Where do I view a Cash Deal vehicle?' => 'At our head office, ' . COMPANY_HEAD_OFFICE . ', by appointment, with your Buyer\'s Code — or we deliver it to you (free in South Africa) once your commitment is paid, and you test drive it on delivery. The ' . viewing_day_name() . ' previews at the auction warehouse are for auction bidders.',
     'Why no walk-ins?' => 'So your vehicle is ready, a staff member is free to take you through it, and nobody else is looking at "your" vehicle. Appointments keep every viewing calm, private and fair.',
-    'What if the vehicle gets a bid first?' => 'Pre-Auction only applies while a vehicle has no bids. The moment it takes a bid it goes to competitive auction — you are welcome to bid on it there.',
+    'What if the vehicle gets a bid first?' => 'Cash Deal only applies while a vehicle has no bids. The moment it takes a bid it goes to competitive auction — you are welcome to bid on it there.',
 ];
 
 $page_title = 'Pre-Auction Cash Deals';
@@ -114,13 +114,13 @@ require __DIR__ . '/includes/header.php';
         <span class="eyebrow"><i class="fa-solid fa-bolt"></i> No bidding · no hidden costs</span>
         <h1>Pre-Auction Cash Deals</h1>
         <p>Secure your vehicle before it reaches the auction floor. Financial institutions release these vehicles to us from liquidations, insolvencies and repossessions; with a Pre-Auction Cash Deal we classify you as the buyer, so you need not bid or pay more.</p>
-        <a class="btn btn-brand mt-1" href="#reserve"><i class="fa-solid fa-bolt"></i> Request Pre-Auction</a>
+        <a class="btn btn-brand mt-1" href="#reserve"><i class="fa-solid fa-bolt"></i> Request Cash Deal</a>
     </div>
 </section>
 
 <section class="section">
     <div class="container">
-        <div class="section-head"><div><h2>Your Pre-Auction privileges</h2><p>Why a Pre-Auction Cash Deal is the most certain way to buy from Momentum Auctions.</p></div></div>
+        <div class="section-head"><div><h2>Your Cash Deal privileges</h2><p>Why a Pre-Auction Cash Deal is the most certain way to buy from Momentum Auctions.</p></div></div>
         <div class="bn-privileges">
             <?php foreach ($privileges as [$icon, $title, $text]): ?>
                 <div><i class="fa-solid <?= e($icon) ?>"></i><h3><?= e($title) ?></h3><p><?= e($text) ?></p></div>
@@ -131,7 +131,7 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section section-alt">
     <div class="container">
-        <div class="section-head"><div><h2>How it works: five clear steps</h2><p>Our finance and legal department confirms every step in writing: an offer to purchase with a sales agreement attached, followed on your own Pre-Auction page.</p></div></div>
+        <div class="section-head"><div><h2>How it works: five clear steps</h2><p>Our finance and legal department confirms every step in writing: an offer to purchase with a sales agreement attached, followed on your own Cash Deal page.</p></div></div>
         <ol class="bidder-guide">
             <?php foreach ($steps as $i => [$icon, $title, $text]): ?>
                 <li><span class="bg-num"><?= $i + 1 ?></span><div><strong><i class="fa-solid <?= e($icon) ?>"></i> <?= e($title) ?></strong><p><?= e($text) ?></p></div></li>
@@ -145,7 +145,7 @@ require __DIR__ . '/includes/header.php';
         <div>
             <h2>Your price: the opening bid</h2>
             <p>Every vehicle has an <strong>opening bid</strong> — the figure auction bidding starts from, set well below what dealers ask.
-               With Pre-Auction you buy it at exactly that figure. On auction, bidders would push it higher; with Pre-Auction nobody can.</p>
+               With Cash Deal you buy it at exactly that figure. On auction, bidders would push it higher; with Cash Deal nobody can.</p>
             <h2 class="mt-2">The commitment, explained</h2>
             <p>To take a vehicle off the auction for you, we ask for a commitment of <strong><?= $minPct ?>% to <?= $maxPct ?>%</strong> of the price — you choose how much.</p>
             <ul class="check-list">
@@ -158,7 +158,7 @@ require __DIR__ . '/includes/header.php';
             <div class="panel-head">Example: a R120 000 vehicle at 40%</div>
             <div class="panel-body">
                 <ul class="spec-list mb-0">
-                    <li><span>Pre-Auction price</span><span>R120 000</span></li>
+                    <li><span>Cash Deal price</span><span>R120 000</span></li>
                     <li><span>Commitment (40%) — paid up front</span><span>R48 000</span></li>
                     <li><span>Balance — only if you go ahead</span><span>R72 000</span></li>
                     <li><span>Total you pay</span><span><strong>R120 000</strong></span></li>
@@ -173,8 +173,8 @@ require __DIR__ . '/includes/header.php';
         <div class="section-head"><div><h2>Viewing: by appointment, with your Buyer's Code</h2><p>Clear rules keep it calm, fair and safe for everyone.</p></div></div>
         <div class="bn-rules">
             <div class="hot"><h3><i class="fa-solid fa-key"></i> No Buyer's Code, no entry</h3><p>Your six-digit code is sent once your commitment reflects. Keep it safe and never share it.</p></div>
-            <div><h3><i class="fa-solid fa-building"></i> Pre-Auction viewings: head office</h3><p><?= e(COMPANY_HEAD_OFFICE) ?> — by appointment. Bring your ID, licence and a trusted mechanic if you like.</p></div>
-            <div><h3><i class="fa-solid fa-warehouse"></i> <?= e(viewing_day_name()) ?> previews: auction warehouse</h3><p>The weekly previews at <?= e(COMPANY_ADDRESS_SHORT) ?> are for auction bidders, not Pre-Auction.</p></div>
+            <div><h3><i class="fa-solid fa-building"></i> Cash Deal viewings: head office</h3><p><?= e(COMPANY_HEAD_OFFICE) ?> — by appointment. Bring your ID, licence and a trusted mechanic if you like.</p></div>
+            <div><h3><i class="fa-solid fa-warehouse"></i> <?= e(viewing_day_name()) ?> previews: auction warehouse</h3><p>The weekly previews at <?= e(COMPANY_ADDRESS_SHORT) ?> are for auction bidders, not Cash Deal.</p></div>
             <div><h3><i class="fa-solid fa-ban"></i> No walk-ins</h3><p>Appointments mean your vehicle is ready and someone is free to take you through it. This keeps every viewing calm, private and safe.</p></div>
         </div>
     </div>
@@ -184,9 +184,9 @@ require __DIR__ . '/includes/header.php';
     <div class="container content-grid" style="align-items:start">
         <form class="form-card" method="post" novalidate>
             <?= csrf_field() ?><?= honeypot_field() ?>
-            <h2 class="form-section-title">Request Pre-Auction</h2>
+            <h2 class="form-section-title">Request Cash Deal</h2>
             <?php if ($taken): ?>
-                <div class="flash flash-error mb-1"><?= e($takenTitle) ?> has taken a bid, so it can no longer be bought with Pre-Auction. Choose another, or bid on it.</div>
+                <div class="flash flash-error mb-1"><?= e($takenTitle) ?> has taken a bid, so it can no longer be bought with Cash Deal. Choose another, or bid on it.</div>
             <?php endif; ?>
             <div class="form-grid">
                 <div class="<?= $fieldClass('vehicle', 'field-full') ?>"><label for="bn-vehicle">Vehicle</label>
@@ -201,7 +201,7 @@ require __DIR__ . '/includes/header.php';
                         <?php endforeach; ?>
                     </select><?= $fieldError('vehicle') ?>
                     <?php $pickerFor = 'bn-vehicle'; require APP_ROOT . '/includes/vehicle-photo-picker.php'; ?>
-                    <span class="help"><?= count($lots) ?> vehicles available — Pre-Auction applies only while a vehicle has no bids.</span></div>
+                    <span class="help"><?= count($lots) ?> vehicles available — Cash Deal applies only while a vehicle has no bids.</span></div>
 
                 <div class="<?= $fieldClass('percent', 'field-full') ?>">
                     <div class="bn-percent">
@@ -209,7 +209,7 @@ require __DIR__ . '/includes/header.php';
                         <input type="range" id="bn-pct" name="percent" min="<?= $minPct ?>" max="<?= $maxPct ?>" step="5" value="<?= (int) (old('percent') ?: $minPct + 10) ?>">
                         <div class="bn-out"><span id="bn-pct-out"></span><span id="bn-amt-out"></span></div>
                         <table class="bn-calc" aria-live="polite">
-                            <tr><td>Pre-Auction price <small>(the opening bid)</small></td><td id="c-price">—</td></tr>
+                            <tr><td>Cash Deal price <small>(the opening bid)</small></td><td id="c-price">—</td></tr>
                             <tr class="hl"><td>Commitment <span id="c-pct"></span> — pay now</td><td id="c-com">—</td></tr>
                             <tr><td>Balance — only if you go ahead after your test drive</td><td id="c-bal">—</td></tr>
                             <tr class="tot"><td>Total you pay</td><td id="c-tot">—</td></tr>
@@ -242,7 +242,7 @@ require __DIR__ . '/includes/header.php';
                     <label class="check"><input type="checkbox" name="understand" value="1"<?= !empty($_POST['understand']) ? ' checked' : '' ?>> <span>I understand: the commitment comes off the price (no extra or hidden cost); for a test drive I view only at the head office by appointment with my Buyer&rsquo;s Code (no walk-ins), or I choose delivery or to meet at the border; and I then either pay the balance or ask for my commitment back.</span></label>
                     <?= $fieldError('understand') ?></div>
             </div>
-            <button class="btn btn-brand btn-lg btn-block mt-2" type="submit"><i class="fa-solid fa-bolt"></i> Send my Pre-Auction request</button>
+            <button class="btn btn-brand btn-lg btn-block mt-2" type="submit"><i class="fa-solid fa-bolt"></i> Send my Cash Deal request</button>
             <p class="help mt-1 mb-0"><i class="fa-solid fa-link"></i> Already applied? <a href="<?= url(current_user() ? 'account.php' : 'my-applications.php', current_user() ? ['tab' => 'enquiries'] : []) ?>">Find my applications</a></p>
             <p class="help mt-1 mb-0">Nothing is payable now. You get your commitment letter and invoice once we have approved it.</p>
         </form>
@@ -260,7 +260,7 @@ require __DIR__ . '/includes/header.php';
                 <div class="panel-head">Talk to us</div>
                 <div class="panel-body"><ul class="spec-list">
                     <li><span>Call</span><span><a href="tel:<?= e(COMPANY_PHONE_INTL) ?>"><?= e(COMPANY_PHONE_LINES) ?></a></span></li>
-                    <li><span>WhatsApp</span><span><a href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I have a question about Pre-Auction.')) ?>" target="_blank" rel="noopener">Message us</a></span></li>
+                    <li><span>WhatsApp</span><span><a href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I have a question about Cash Deal.')) ?>" target="_blank" rel="noopener">Message us</a></span></li>
                     <li><span>Head office</span><span><?= e(COMPANY_HEAD_OFFICE_SHORT) ?></span></li>
                 </ul></div>
             </div>

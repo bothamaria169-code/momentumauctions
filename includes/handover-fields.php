@@ -1,6 +1,6 @@
 <?php
 /**
- * "How would you like to receive the vehicle?" — inside the Pre-Auction and finance appointment forms.
+ * "How would you like to receive the vehicle?" — inside the Cash Deal and finance appointment forms.
  * Head-office test drive, delivery (South Africa free, SADC at the delivery price), or meet at the border (SADC, border price).
  * Expects $hv (the current viewing record, may be empty) and $hvHeavy (bool).
  */

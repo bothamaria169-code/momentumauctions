@@ -1,9 +1,9 @@
 <?php
 /**
- * The in-house finance and Pre-Auction invoices, in the client-facing layout: bill-to and dates, the
+ * The in-house finance and Cash Deal invoices, in the client-facing layout: bill-to and dates, the
  * vehicle banner, the line, the balance due, the four next steps, banking details and terms.
- * Included by invoice.php for kinds 'finance' and 'pre_auction' (Pre-Auction commitment, and the
- * Pre-Auction balance after the test drive); $invoice, $bank, $statusClass come from there.
+ * Included by invoice.php for kinds 'finance' and 'pre_auction' (Cash Deal commitment, and the
+ * Cash Deal balance after the test drive); $invoice, $bank, $statusClass come from there.
  * Prints cleanly to A4 (Print or save as PDF).
  */
 require_once __DIR__ . '/invoice-styled-data.php';
@@ -44,7 +44,7 @@ extract(invoice_styled_data($invoice));
             <div class="mi-vehicle-photos mi-photos-<?= count($finPhotos) ?>"><?php foreach ($finPhotos as $src): ?><img src="<?= e($src) ?>" alt="" loading="eager"><?php endforeach; ?></div>
         <?php endif; ?>
         <div class="mi-vehicle-text">
-            <span class="fin-inv-label"><?= $finIsBuyNow ? 'Pre-Auction · reserved at the opening bid' : 'Vehicle' ?></span>
+            <span class="fin-inv-label"><?= $finIsBuyNow ? 'Cash Deal · reserved at the opening bid' : 'Vehicle' ?></span>
             <h2><?= e($finTitle) ?></h2>
             <?php if ($finPills): ?><div class="fin-inv-pills"><?php foreach ($finPills as $pill): ?><span><?= e($pill) ?></span><?php endforeach; ?></div><?php endif; ?>
         </div>

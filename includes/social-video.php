@@ -411,11 +411,11 @@ function video_nowrap(string $text): string
 /** One selling point per photo, strongest first. @return list<string> */
 function video_sales_points(array $lot): array
 {
-    // Live lots lead with bidding; Pre-Auction is only a selling point before a lot goes on auction.
+    // Live lots lead with bidding; Cash Deal is only a selling point before a lot goes on auction.
     $offer = pre_auction_offer($lot);
     $live = in_array(auction_state($lot), ['live', 'closing'], true);
     return array_values(array_filter([
-        $live ? 'BID ONLINE FROM YOUR PHONE' : ($offer['can'] ? 'PRE-AUCTION ' . format_rand($offer['price']) : ''),
+        $live ? 'BID ONLINE FROM YOUR PHONE' : ($offer['can'] ? 'CASH DEAL ' . format_rand($offer['price']) : ''),
         'FINANCE - NO CREDIT CHECK',
         (int) ($lot['mileage'] ?? 0) > 0 ? 'ONLY ' . strtoupper(format_km($lot['mileage'])) : '',
         'FREE DELIVERY ANYWHERE IN SA',
@@ -471,7 +471,7 @@ function video_card_outro_sales(GdImage $im, ?array $lot): void
     $live = $lot && in_array(auction_state($lot), ['live', 'closing'], true);
     $ways = array_values(array_filter([
         'BID ONLINE - PAY LESS',
-        $offer['can'] && !$live ? 'PRE-AUCTION ' . format_rand($offer['price']) : 'REGISTER FOR YOUR BIDDER NUMBER',
+        $offer['can'] && !$live ? 'CASH DEAL ' . format_rand($offer['price']) : 'REGISTER FOR YOUR BIDDER NUMBER',
         'FINANCE - NO CREDIT CHECK',
     ]));
     $y += 60;

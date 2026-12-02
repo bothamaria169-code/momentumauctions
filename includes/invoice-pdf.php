@@ -2,8 +2,8 @@
 /**
  * The invoice as a PDF, drawn to look like the invoice page (includes/invoice-styled.php):
  * brand and invoice number, Bill to and dates, the green vehicle banner (photos and perks on
- * Pre-Auction), the line, the totals with the gold "Balance due", What happens next, banking
- * details, terms and the green footer. Finance and Pre-Auction use the same data as the page
+ * Cash Deal), the line, the totals with the gold "Balance due", What happens next, banking
+ * details, terms and the green footer. Finance and Cash Deal use the same data as the page
  * (invoice_styled_data()); registration and auction invoices use invoice_layout() in the same design.
  */
 
@@ -16,7 +16,7 @@ function invoice_pdf_data(array $invoice): array
     if (in_array($invoice['kind'], ['finance', 'pre_auction'], true)) {
         $d = invoice_styled_data($invoice);
         $d['finLineNote'] = $d['finIsBuyNow'] ? $d['finCfg']['note'] : (trim((string) $invoice['notes']) ?: $d['finCfg']['note']);
-        $d['finBanner'] = $d['finIsBuyNow'] ? 'Pre-Auction · reserved at the opening bid' : 'Vehicle';
+        $d['finBanner'] = $d['finIsBuyNow'] ? 'Cash Deal · reserved at the opening bid' : 'Vehicle';
         return $d;
     }
     // Registration and auction purchase: the same design, from invoice_layout().
@@ -288,7 +288,7 @@ class InvoicePdf extends FPDF
         }
         $y += $vh + ($d['finIsBuyNow'] ? 8 : 12);
 
-        // ── Pre-Auction: photos and the four perks ──
+        // ── Cash Deal: photos and the four perks ──
         $photos = $d['finIsBuyNow'] && $d['finVehicle'] && function_exists('letter_photos') ? letter_photos((int) $d['finVehicle']['id']) : [];
         if ($photos) {
             $gap = 6.0;

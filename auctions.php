@@ -118,7 +118,7 @@ require __DIR__ . '/includes/header.php';
             <div class="info-card"><i class="fa-solid fa-hourglass-half"></i><div><h3>Staggered closing</h3><p>Lots close two minutes apart, so you can move on to the next unit if you're outbid.</p></div></div>
             <div class="info-card"><i class="fa-solid fa-shield-halved"></i><div><h3>No sniping</h3><p>A bid in a lot's final two minutes extends that lot by two minutes.</p></div></div>
             <div class="info-card"><i class="fa-solid fa-scale-balanced"></i><div><h3>Reserve prices</h3><p>The bar turns green once the reserve is met. Lots below reserve are subject to approval.</p></div></div>
-            <div class="info-card"><i class="fa-solid fa-bolt"></i><div><h3>Pre-Auction</h3><p>A lot that has taken no bids can be bought outright at its opening bid, if you'd rather not wait for the hammer.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-bolt"></i><div><h3>Cash Deal</h3><p>A lot that has taken no bids can be bought outright at its opening bid, if you'd rather not wait for the hammer.</p></div></div>
         </div>
     </div>
 </section>

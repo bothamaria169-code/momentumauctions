@@ -1,7 +1,7 @@
 <?php
 /**
- * Moving a payment when a client changes their mind. Somebody who paid a finance deposit or a Pre-Auction
- * commitment and then switches (to Pre-Auction, to finance on another vehicle, or to registering as a
+ * Moving a payment when a client changes their mind. Somebody who paid a finance deposit or a Cash Deal
+ * commitment and then switches (to Cash Deal, to finance on another vehicle, or to registering as a
  * bidder) does not pay again and does not wait for a refund: the office moves what they paid onto
  * their new invoice.
  *
@@ -49,7 +49,7 @@ function invoice_paid_amount(array $invoice): float
     };
 }
 
-/** A payment can be moved off a paid finance deposit or Pre-Auction commitment (not a registration or an auction win). */
+/** A payment can be moved off a paid finance deposit or Cash Deal commitment (not a registration or an auction win). */
 function invoice_can_move(array $invoice): bool
 {
     return in_array($invoice['kind'], ['finance', 'pre_auction'], true) && in_array($invoice['status'], ['deposit_paid', 'paid'], true);
@@ -88,7 +88,7 @@ function invoice_transfer(int $fromId, int $toId, ?int $adminId = null): array
     $from = find_invoice($fromId);
     $to = find_invoice($toId);
     if (!$from || !$to || !invoice_can_move($from)) {
-        return ['ok' => false, 'message' => 'Only a paid finance deposit or Pre-Auction commitment can be moved.'];
+        return ['ok' => false, 'message' => 'Only a paid finance deposit or Cash Deal commitment can be moved.'];
     }
     if (!in_array((int) $to['id'], array_map(static fn($r) => (int) $r['id'], invoice_transfer_targets($from)), true)) {
         return ['ok' => false, 'message' => 'Choose an open invoice of the same client (same email or cellphone) to move the payment to.'];

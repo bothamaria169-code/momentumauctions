@@ -214,7 +214,7 @@ function social_closing_lots(int $hours = 30, int $limit = 8): array
  * Marketplace "Vehicle for sale" form asks for them. Meta has no API for Marketplace, so
  * this is copied in by hand from Admin → Social media.
  *
- * Price: the Pre-Auction price when there is one, otherwise the current or opening bid, with
+ * Price: the Cash Deal price when there is one, otherwise the current or opening bid, with
  * the description saying it is on auction. No clickable link, since Marketplace can reject
  * listings that send buyers off Facebook; the site name and lot number are enough to find it.
  *
@@ -223,7 +223,7 @@ function social_closing_lots(int $hours = 30, int $limit = 8): array
 function social_marketplace_listing(array $lot): array
 {
     $hasBid = (float) ($lot['current_bid'] ?? 0) > 0;
-    // Pre-Auction is at the opening bid while nobody has bid. The listed price is the market value
+    // Cash Deal is at the opening bid while nobody has bid. The listed price is the market value
     // and stays inside the admin — it is never posted.
     $buyNow = !$hasBid && (float) ($lot['starting_bid'] ?? 0) > 0;
     $amount = (float) ($hasBid ? $lot['current_bid'] : $lot['starting_bid']);
@@ -248,7 +248,7 @@ function social_marketplace_listing(array $lot): array
     ], static fn($v) => trim($v) !== '');
 
     $priceLine = $buyNow
-        ? 'Opening bid ' . format_rand($lot['starting_bid']) . ' — bid on it on auction, or Pre-Auction at that price before the first bid.'
+        ? 'Opening bid ' . format_rand($lot['starting_bid']) . ' — bid on it on auction, or Cash Deal at that price before the first bid.'
         : ($hasBid
             ? 'On auction: current bid ' . format_rand($lot['current_bid']) . '. The price shown is the current bid.'
             : 'On auction: opening bid ' . format_rand($lot['starting_bid']) . ', no bids yet. The price shown is the opening bid.');

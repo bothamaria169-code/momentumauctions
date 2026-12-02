@@ -143,10 +143,10 @@ if (is_post()) {
             'name'    => trim($user['first_name'] . ' ' . $user['last_name']),
             'email'   => (string) $user['email'],
             'phone'   => (string) ($user['phone'] ?? ''),
-            'subject' => 'Move my registration deposit to a Pre-Auction purchase',
+            'subject' => 'Move my registration deposit to a Cash Deal purchase',
             'message' => input('message'),
         ], $lot ? (int) $lot['id'] : null, [
-            'request'       => 'move the registration deposit to a Pre-Auction purchase',
+            'request'       => 'move the registration deposit to a Cash Deal purchase',
             'bidder_number' => $user['bidder_number'] ?: null,
             'deposit'       => registration_deposit($lot),
             'lot'           => $lot['stock_code'] ?? null,
@@ -290,7 +290,7 @@ require __DIR__ . '/includes/header.php';
         foreach (array_filter($myApps, static fn($a) => $a['open']) as $ap): ?>
             <div class="account-buynow">
                 <div class="account-buynow-main">
-                    <span class="account-buynow-tag"><i class="fa-solid <?= e($ap['icon']) ?>"></i> Your <?= e($ap['kind']) ?> <?= $ap['kind'] === 'Pre-Auction' ? 'reservation' : 'application' ?> · step <?= (int) $ap['step'] ?> of <?= (int) $ap['steps'] ?></span>
+                    <span class="account-buynow-tag"><i class="fa-solid <?= e($ap['icon']) ?>"></i> Your <?= e($ap['kind']) ?> <?= $ap['kind'] === 'Cash Deal' ? 'reservation' : 'application' ?> · step <?= (int) $ap['step'] ?> of <?= (int) $ap['steps'] ?></span>
                     <strong><?= e($ap['vehicle']) ?></strong>
                     <span class="help"><?= e($ap['text']) ?></span>
                 </div>
@@ -737,7 +737,7 @@ require __DIR__ . '/includes/header.php';
                     </table>
                 </div>
             <?php else: ?>
-                <div class="empty-state"><i class="fa-solid fa-envelope-open-text"></i><h3><?= $allApps ? 'No other enquiries' : 'No applications or enquiries yet' ?></h3><p class="text-muted">Pre-Auction requests, questions and sell requests you send while logged in appear here.</p></div>
+                <div class="empty-state"><i class="fa-solid fa-envelope-open-text"></i><h3><?= $allApps ? 'No other enquiries' : 'No applications or enquiries yet' ?></h3><p class="text-muted">Cash Deal requests, questions and sell requests you send while logged in appear here.</p></div>
             <?php endif; ?>
 
         <?php elseif ($tab === 'invoices'): $invoices = invoices_for_user($uid); ?>

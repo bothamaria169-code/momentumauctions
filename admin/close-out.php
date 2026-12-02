@@ -61,7 +61,7 @@ if (is_post() && input('action') === 'close_out') {
         $lots = $lots->fetchAll();
         shuffle($lots);
 
-        // Hand out the routes in proportion. Pre-auction only fits a lot nobody bid on.
+        // Hand out the routes in proportion. Cash deal only fits a lot nobody bid on.
         $total = count($lots);
         $quota = array_map(static fn($share) => (int) round($total * $share / array_sum($mix)), $mix);
         $tally = array_fill_keys(array_keys($mix), 0);

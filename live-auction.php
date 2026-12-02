@@ -15,7 +15,7 @@ $faqs = [
     'Is my registration deposit refundable?' => 'Yes — in full, if you do not win a lot. If you do win, it is applied directly toward your purchase price.',
     'Can online bidders win against floor bidders?' => 'Yes. The auctioneer takes bids from both the floor and the online platform in the same live auction — the highest bid wins, wherever it came from.',
     'What happens if I win and do not pay?' => 'Pay within ' . payment_window_label() . ' of the auction closing. Unpaid after that, the sale can be cancelled and your registration deposit may be forfeited.',
-    'What happens to a vehicle with no bids?' => 'A vehicle that receives no bids on the online auction moves to live bidding at our next live auction. Until then you can buy it outright with Pre-Auction.',
+    'What happens to a vehicle with no bids?' => 'A vehicle that receives no bids on the online auction moves to live bidding at our next live auction. Until then you can buy it outright with Cash Deal.',
     'Can I bring a mechanic?' => 'Yes. You are welcome to bring a trusted mechanic to your preview, and again when you come to view and collect a vehicle you have won.',
     'Can I walk in to view a vehicle?' => 'No. Previews and test drives happen on one day a week — every ' . VIEWING_DAY . ', ' . VIEWING_HOURS . ' — and are limited to registered bidders, so bring your bidder number. Photos and inspection reports stay open online to everybody, any day of the week.',
 ];
@@ -212,7 +212,7 @@ require __DIR__ . '/includes/header.php';
                 <div class="panel-head">Other ways to buy</div>
                 <div class="panel-body">
                     <ul class="footer-links" style="color:inherit">
-                        <li><a href="<?= url('pre-auction.php') ?>">Pre-auction purchase — no bidding</a></li>
+                        <li><a href="<?= url('pre-auction.php') ?>">Cash deal purchase — no bidding</a></li>
                         <li><a href="<?= url('in-house-finance.php') ?>">In-house finance — no credit checks</a></li>
                         <li><a href="<?= url('how-it-works.php') ?>">Bidding rules, increments &amp; FAQ</a></li>
                     </ul>

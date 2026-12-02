@@ -110,7 +110,7 @@ require APP_ROOT . '/includes/admin-header.php';
        <a href="<?= url('buy-from-south-africa.php') ?>" target="_blank">buying from outside SA</a> page show these as
        <em>"From R…"</em> estimates to each country's main centres. Delivery in South Africa is always free.
        Leave a box empty and buyers see <em>"We quote"</em> with a WhatsApp button instead.<br>
-       <strong>Meet at the border</strong> prices are what a Pre-Auction or finance client pays when they choose to collect at the border instead of a head-office test drive
+       <strong>Meet at the border</strong> prices are what a Cash Deal or finance client pays when they choose to collect at the border instead of a head-office test drive
        (delivery prices apply when they choose delivery). Empty = the office quotes it.</p>
     <div class="table-wrap">
         <table class="table">
@@ -130,7 +130,7 @@ require APP_ROOT . '/includes/admin-header.php';
     </div>
     <?php $fxNow = fx_on() ? fx_rates() : ['at' => 0, 'rates' => []]; ?>
     <label class="check mt-2"><input type="checkbox" name="fx_on" value="1"<?= fx_on() ? ' checked' : '' ?>>
-        <span><strong>Show amounts in the client's currency</strong> on Pre-Auction (US dollar, pula, kwacha, metical…) — approximate, updated daily;
+        <span><strong>Show amounts in the client's currency</strong> on Cash Deal (US dollar, pula, kwacha, metical…) — approximate, updated daily;
         invoices and payments stay in rand by EFT.<?= fx_on() ? ($fxNow['rates'] ? ' Rates of ' . e(date('j M Y H:i', $fxNow['at'])) . ': $1 ≈ ' . e('R' . number_format(1 / max(0.0001, (float) ($fxNow['rates']['USD'] ?? 1)), 2)) . '.' : ' Rates could not be fetched yet — the selector stays hidden until they are.') : '' ?></span></label>
     <button class="btn btn-brand mt-2" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save delivery prices</button>
 </form>
@@ -139,7 +139,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <h2>Set elsewhere</h2>
     <ul class="mb-0">
         <li><strong>Registration deposit:</strong> <?= e(registration_deposit_range()) ?> (BIDDER_DEPOSIT in the server's .env).</li>
-        <li><strong>Pre-auction reservation:</strong> 50% of the price under R100 000, 30% from R100 000 (Admin → Invoices can change it per quote).</li>
+        <li><strong>Cash deal reservation:</strong> 50% of the price under R100 000, 30% from R100 000 (Admin → Invoices can change it per quote).</li>
         <li><strong>VAT:</strong> <?= (int) round(VAT_RATE * 100) ?>%.</li>
         <li><strong>Company details:</strong> <?= e(COMPANY_LEGAL_NAME) ?> · <?= e(COMPANY_REGISTRATION) ?>.</li>
     </ul>
@@ -147,7 +147,7 @@ require APP_ROOT . '/includes/admin-header.php';
 
 <div class="admin-card" id="assistant">
     <h2><i class="fa-solid fa-comments"></i> Ask Momentum — the website assistant</h2>
-    <p class="help">A chat bubble on every public page. It answers questions about bidding, Pre-Auction, in-house finance and costs using the figures on this page
+    <p class="help">A chat bubble on every public page. It answers questions about bidding, Cash Deal, in-house finance and costs using the figures on this page
         (they update it automatically), knows the vehicle a visitor is looking at, and turns call-back requests into enquiries in your Inbox.
         It uses the AI connection set under Social media.
         <?php if (!assistant_ready() && setting('assistant_on', '1') === '1'): ?><br><strong>No AI is connected yet, so the assistant is hidden: add a Claude key below (or set up Groq under Social media).</strong><?php endif; ?></p>
@@ -166,7 +166,7 @@ require APP_ROOT . '/includes/admin-header.php';
     </form>
     <?php $kb = json_decode(setting('assistant_kb', ''), true); ?>
     <form method="post" class="mt-1"><?= csrf_field() ?><input type="hidden" name="action" value="assistant_learn">
-        <span class="help">What it knows: every fee and rule on this page, the vehicles on sale now, and the questions answered on How it works, Live auction, Pre-Auction and In-house finance
+        <span class="help">What it knows: every fee and rule on this page, the vehicles on sale now, and the questions answered on How it works, Live auction, Cash Deal and In-house finance
             <?= is_array($kb) ? '(' . (int) ($kb['count'] ?? 0) . ' answers, read ' . e(format_datetime(date('Y-m-d H:i:s', (int) $kb['at']), 'j M H:i')) . '; it re-reads them daily)' : '(not read yet)' ?>.</span>
         <button class="btn btn-outline btn-sm">Read the site again now</button></form>
 </div>

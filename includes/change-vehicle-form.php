@@ -1,6 +1,6 @@
 <?php
 /**
- * "Choose a different vehicle" on the client's own Pre-Auction or finance page: pick another vehicle
+ * "Choose a different vehicle" on the client's own Cash Deal or finance page: pick another vehicle
  * (with photos) on the same request instead of applying again. Set before including:
  * $cvLots (vehicle rows), $cvPrice (fn(array): float), $cvToken, $cvCurrentId, $cvNote.
  */

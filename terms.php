@@ -70,7 +70,7 @@ require __DIR__ . '/includes/header.php';
         <p>A lot may have a confidential reserve price. If the highest bid meets the reserve when the lot closes, the lot is sold to that bidder.
            If it closes below the reserve, we may offer it to the highest bidder at that bid, subject to the seller's approval.</p>
 
-        <h2 id="pre-auction">7. Pre-auction reservations</h2>
+        <h2 id="pre-auction">7. Cash deal reservations</h2>
         <p>A lot that has not received a bid can be reserved at its opening bid, with no bidding. You do not need a bidder account or a
            registration deposit.</p>
         <ul>
@@ -78,7 +78,7 @@ require __DIR__ . '/includes/header.php';
             <li>The commitment is not an extra or hidden cost: it is deducted from the price. Pay it only into the account on your official invoice.</li>
             <li>Once your reservation payment clears, the vehicle is withdrawn from the auction and nobody else can buy, bid on or reserve it.
                 We send a six-digit Buyer's Code to your phone. With it we book your inspection and supervised test drive at our head office, <?= e(COMPANY_HEAD_OFFICE) ?>, or deliver the vehicle and you test drive it on delivery — not at the auction warehouse.
-                No Buyer's Code, no entry: Pre-Auction viewings are by appointment only, with no walk-ins.</li>
+                No Buyer's Code, no entry: Cash Deal viewings are by appointment only, with no walk-ins.</li>
             <li>If you are not happy after the test drive, you can switch to the back-up vehicle you nominated, or withdraw.
                 <?= ($wFee = buynow_withdrawal_fee()) > 0 ? 'If you withdraw, we keep a charge of ' . e(format_rand($wFee)) . ' and refund the rest of your reservation.' : 'If you withdraw, we refund your reservation.' ?></li>
             <li>The balance is due before the vehicle is released, within the time in section 10.</li>

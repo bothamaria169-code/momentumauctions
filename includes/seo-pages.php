@@ -99,7 +99,7 @@ function seo_faq(string $plural, string $singular, ?array $place): array
     $faq = [];
     $faq[] = ['How do I buy ' . a_or_an($singular) . ' ' . $singular . ' on auction at ' . SITE_NAME . '?',
         'Register for free, pay the refundable registration deposit to get your bidder number, and bid online from your phone. '
-        . 'The highest bid when the lot closes wins. Lots without bids can be bought outright with Pre-Auction.'];
+        . 'The highest bid when the lot closes wins. Lots without bids can be bought outright with Cash Deal.'];
     if ($kind === 'sadc') {
         $faq[] = ['Can I buy from ' . $name . '?',
             'Yes. Buyers from ' . $name . ' bid online like anyone else. We help with the export paperwork, and we quote delivery to ' . $name . ' per vehicle. You can also collect at our Randfontein warehouse.'];

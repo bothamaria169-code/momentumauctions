@@ -1,16 +1,16 @@
 <?php
 /**
- * Pre-Auction invoices — the quote a buyer gets when they take a lot off the auction.
+ * Cash Deal invoices — the quote a buyer gets when they take a lot off the auction.
  *
  * It carries the full price, the reservation amount, the balance and the six-digit
- * Buyer's Code described in the Pre-Auction Purchase guide. The buyer opens their own
+ * Buyer's Code described in the Cash Deal Purchase guide. The buyer opens their own
  * invoice with a link that carries a token, so they do not need an account, and uploads
  * proof of payment against it.
  */
 declare(strict_types=1);
 
 const INVOICE_KINDS = [
-    'pre_auction' => 'Pre-Auction purchase',
+    'pre_auction' => 'Cash Deal purchase',
     'finance'     => 'In-house finance',
     'purchase'    => 'Won at auction',
     'deposit'     => 'Bidder registration',
@@ -138,7 +138,7 @@ function create_invoice(array $data, ?int $adminId = null): array
  *   bidder (bidder number application) -> registration deposit, the heavier one for trucks,
  *                                         trailers, plant or farm equipment
  *   finance                            -> in-house finance, with the deposit they offered
- *   anything else                      -> Pre-Auction, at the lot's Pre-Auction price
+ *   anything else                      -> Cash Deal, at the lot's Cash Deal price
  *
  * @return array{kind: string, price: float, deposit: float, name: string, id_number: string, address: string, note: string}
  */
@@ -164,13 +164,13 @@ function invoice_draft_from_enquiry(array $enquiry, array $details, ?array $acco
             $price = (float) (pre_auction_offer($lot)['price'] ?: ($lot['current_bid'] ?? $lot['starting_bid'] ?? 0));
         }
         $deposit = $kind === 'finance' ? $num($details['deposit'] ?? 0) : 0.0;
-        // A pre-auction (Pre-Auction) request: the price and the percentage the client chose on the
+        // A pre-auction (Cash Deal) request: the price and the percentage the client chose on the
         // pre-auction page (or the one the office approved with them) — never a fixed rule.
         if ($kind === 'pre_auction' && !empty($details['bn']['percent']) && function_exists('buynow_figures')) {
             $f = buynow_figures($details['bn']);
             $price = $f['price'] > 0 ? $f['price'] : $price;
             $deposit = buynow_money($price, $f['percent']);
-            $bnNote = 'Pre-Auction commitment of ' . $f['percent'] . '%, ' . ($f['percent'] === (int) $details['bn']['percent'] ? 'as you chose' : 'as agreed with you') . '. It comes off the price — it is not an extra cost.';
+            $bnNote = 'Cash Deal commitment of ' . $f['percent'] . '%, ' . ($f['percent'] === (int) $details['bn']['percent'] ? 'as you chose' : 'as agreed with you') . '. It comes off the price — it is not an extra cost.';
         }
     }
     return [
@@ -192,7 +192,7 @@ function invoice_draft_from_enquiry(array $enquiry, array $details, ?array $acco
 }
 
 /**
- * What each kind of invoice says, so a registration never carries Pre-Auction wording and the
+ * What each kind of invoice says, so a registration never carries Cash Deal wording and the
  * other way round. Used by the client's invoice page and by the invoice email.
  *
  * @return array{title: string, party: string, lines: list<array{0: string, 1: float, 2?: bool}>, due_label: string,
@@ -275,15 +275,15 @@ function invoice_layout(array $invoice): array
             'pay_now'   => $due,
             'slip'      => 'payment',
         ],
-        default => [   // pre_auction: Pre-Auction
-            'title'     => 'Pre-Auction invoice',
+        default => [   // pre_auction: Cash Deal
+            'title'     => 'Cash Deal invoice',
             'party'     => 'Buyer',
-            'lines'     => [[$item . ' — Pre-Auction price (opening bid)', $total], ['Commitment — pay now', $due, true], ['Balance — only if you go ahead after your test drive', $balance]],
+            'lines'     => [[$item . ' — Cash Deal price (opening bid)', $total], ['Commitment — pay now', $due, true], ['Balance — only if you go ahead after your test drive', $balance]],
             'due_label' => 'Commitment due',
             'code'      => $buyerCode,
             'steps'     => [
                 'Pay the commitment of ' . format_rand($due) . ' and the vehicle comes off the auction, held in your name.',
-                'Upload your proof of payment on your Pre-Auction page (or send it to us).',
+                'Upload your proof of payment on your Cash Deal page (or send it to us).',
                 'We send your Buyer\'s Code and confirm your test drive at our head office, ' . $headOffice . ', or deliver it (or meet you at the border) and you test drive it there. No Buyer\'s Code, no entry or handover.',
                 'Happy? Settle the balance of ' . format_rand($balance) . ' and collect. Not for you? Ask for your commitment back.',
             ],
@@ -413,7 +413,7 @@ function set_invoice_status(int $id, string $status, ?int $adminId = null): bool
         try {
             finance_inhouse_on_invoice_paid($id);
             if (function_exists('buynow_on_invoice_paid')) {
-                buynow_on_invoice_paid($id);   // a paid Pre-Auction commitment sends the Buyer's Code letter
+                buynow_on_invoice_paid($id);   // a paid Cash Deal commitment sends the Buyer's Code letter
             }
         } catch (Throwable $e) {
             error_log('Finance approval after payment failed: ' . $e->getMessage());
@@ -467,7 +467,7 @@ function create_refund(int $userId, array $data): int
 }
 
 /**
- * A Pre-Auction buyer asks for their commitment back: it goes on Admin → Refunds with everyone else's.
+ * A Cash Deal buyer asks for their commitment back: it goes on Admin → Refunds with everyone else's.
  * They need no account, so their name, email and phone are kept on the row.
  */
 function create_guest_refund(array $person, array $data): int
@@ -514,7 +514,7 @@ function refunds_pending(): int
 
 function find_refund(int $id): ?array
 {
-    $guest = has_column('refund_requests', 'enquiry_id');   // Pre-Auction buyers without an account (name/email on the row)
+    $guest = has_column('refund_requests', 'enquiry_id');   // Cash Deal buyers without an account (name/email on the row)
     $stmt = db()->prepare('SELECT r.*, i.invoice_number, ' . ($guest
             ? "COALESCE(u.first_name, SUBSTRING_INDEX(r.name, ' ', 1)) AS first_name, COALESCE(u.last_name, '') AS last_name, COALESCE(u.email, r.email) AS email,"
             : 'u.first_name, u.last_name, u.email,') . ' u.bidder_number
@@ -616,8 +616,8 @@ JS;
 
 /**
  * The plain "this money is refundable" line shown on the invoice (page, PDF and email) for money
- * paid up front: the registration deposit, the Pre-Auction commitment and the finance start-up deposit.
- * '' for invoices that are a final payment (auction purchase, Pre-Auction balance).
+ * paid up front: the registration deposit, the Cash Deal commitment and the finance start-up deposit.
+ * '' for invoices that are a final payment (auction purchase, Cash Deal balance).
  */
 function invoice_refund_note(array $invoice): string
 {

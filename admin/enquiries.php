@@ -3,7 +3,7 @@ require_once dirname(__DIR__) . '/config.php';
 require_admin();
 
 $pdo = db();
-const ENQUIRY_TYPES = ['contact' => 'Contact', 'sell' => 'Sell a vehicle', 'finance' => 'Finance', 'buy_now' => 'Pre-Auction', 'offer' => 'Offer / pre-auction', 'bidder' => 'Bidder number'];
+const ENQUIRY_TYPES = ['contact' => 'Contact', 'sell' => 'Sell a vehicle', 'finance' => 'Finance', 'buy_now' => 'Cash Deal', 'offer' => 'Offer / pre-auction', 'bidder' => 'Bidder number'];
 const ENQUIRY_STATUSES = ['new' => 'New', 'in_progress' => 'In progress', 'closed' => 'Closed'];
 
 if (is_post() && input('action') === 'bank_only') {
