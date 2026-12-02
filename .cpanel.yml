@@ -2,6 +2,6 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/momentumauctions/public_html/
-    - /bin/cp -Rf * $DEPLOYPATH
-    - /bin/cp -f .htaccess $DEPLOYPATH
-    - /bin/mkdir -p $DEPLOYPATH/uploads/auctions $DEPLOYPATH/uploads/gallery $DEPLOYPATH/uploads/proof_of_payment $DEPLOYPATH/uploads/proofs
+    - /bin/cp -Rf admin ajax assets database includes scripts $DEPLOYPATH
+    - /bin/cp -f *.php robots.txt .htaccess .user.ini logo.png logo-rectangle.png $DEPLOYPATH
+    - /bin/mkdir -p $DEPLOYPATH/uploads/vehicles $DEPLOYPATH/uploads/enquiries $DEPLOYPATH/uploads/finance $DEPLOYPATH/uploads/payments $DEPLOYPATH/storage/logs

@@ -1,101 +1,128 @@
-# ============================================================
-#  Momentum Auctions — Apache config
-#  Canonical host · sitemap route · compression · caching
-#  All redirects are guarded so local XAMPP dev is unaffected.
-# ============================================================
+# Momentum Auctions — Apache / LiteSpeed rules (XAMPP locally; cPanel or DirectAdmin online)
+Options -Indexes
+DirectoryIndex index.php
 
+# Private folders are never served
+<IfModule mod_alias.c>
+    RedirectMatch 404 /(includes|database|scripts|storage|deploy)(/|$)
+    RedirectMatch 404 /uploads/(payments|enquiries|careers|finance)(/|$)
+    RedirectMatch 404 /\.(git|claude)(/|$)
+</IfModule>
+
+# Hidden files (.env, .user.ini) and data / log files.
+# (Matches file names only, so /.well-known/ SSL checks keep working.)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|md|log|bak|ini|env|ps1)$">
+    Require all denied
+</FilesMatch>
+<Files "error_log">
+    Require all denied
+</Files>
+
+# This site's own rewrite settings. Having them stops rewrite rules in a parent folder's .htaccess
+# from applying here (a DirectAdmin subdomain's folder sits inside the main site's public_html).
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # ── Let's Encrypt challenge must stay on plain HTTP ──────
-    # Certbot proves we own the domain by fetching
-    #   http://momentumauctions.co.za/.well-known/acme-challenge/<token>
-    # The HTTPS redirect below would bounce that to port 443. Before the
-    # certificate exists there is no HTTPS vhost for this domain, so the
-    # request lands on whichever site Apache lists first and validation
-    # fails. This exception has to stay: the same fetch runs at every
-    # automatic renewal, roughly every 60 days.
-    RewriteRule ^\.well-known/acme-challenge/ - [L]
-
-    # ── Force HTTPS on the live domain only ──────────────────
-    RewriteCond %{HTTP_HOST} momentumauctions\.co\.za [NC]
-    RewriteCond %{HTTPS} !=on
-    RewriteCond %{HTTP:X-Forwarded-Proto} !https
-    RewriteRule ^ https://momentumauctions.co.za%{REQUEST_URI} [R=301,L]
-
-    # ── One canonical host: strip www ────────────────────────
-    # Two URLs for the same page splits your ranking signals in half.
+    # One address for Google: https://momentumauctions.co.za. www. and http:// redirect to it,
+    # so search results do not split between copies. Only the live domain is touched.
     RewriteCond %{HTTP_HOST} ^www\.momentumauctions\.co\.za$ [NC]
-    RewriteRule ^ https://momentumauctions.co.za%{REQUEST_URI} [R=301,L]
+    RewriteRule ^ https://momentumauctions.co.za%{REQUEST_URI} [L,R=301]
+    RewriteCond %{HTTP_HOST} ^momentumauctions\.co\.za$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://momentumauctions.co.za%{REQUEST_URI} [L,R=301]
 
-    # ── Sitemap: /sitemap.xml is what Search Console expects ─
-    RewriteRule ^sitemap\.xml$      sitemap.php      [L]
-    RewriteRule ^news-sitemap\.xml$ news-sitemap.php [L]
+    # ── Old Momentum addresses (before the move to this system, Dec 2026) ──
+    # Region landing pages keep their address.
+    RewriteRule ^auctions-in/([a-z0-9-]+)/?$ region.php?r=$1 [L,QSA]
+    # Old article links: news-post.php?slug=x -> /guides/x; topics, feeds and the news sitemap.
+    RewriteCond %{QUERY_STRING} (?:^|&)slug=([a-z0-9-]+)
+    RewriteRule ^news-post\.php$ /guides/%1? [R=301,L]
+    RewriteRule ^topic/[a-z0-9-]+/?$ /guides [R=301,L]
+    RewriteRule ^(feed|rss)\.xml$ /guides [R=301,L]
+    RewriteRule ^news-sitemap\.xml$ /sitemap.xml [R=301,L]
+    RewriteRule ^upcoming-auctions\.php$ /auctions.php [R=301,L,QSD]
+    RewriteRule ^sold_auctions\.php$ /sold.php [R=301,L,QSD]
+    RewriteRule ^preauction\.php$ /pre-auction.php [R=301,L,QSD]
+    RewriteRule ^buy_now\.php$ /pre-auction.php [R=301,L,QSD]
+    RewriteRule ^financing\.php$ /in-house-finance.php [R=301,L,QSD]
+    RewriteRule ^user_dashboard\.php$ /account.php [R=301,L,QSD]
+    RewriteRule ^bids\.php$ /account.php [R=301,L,QSD]
+    RewriteRule ^faq\.php$ /how-it-works.php [R=301,L,QSD]
+    RewriteRule ^auction-guide\.php$ /how-it-works.php [R=301,L,QSD]
+    RewriteRule ^team\.php$ /about.php [R=301,L,QSD]
+    RewriteRule ^search-filter\.php$ /inventory.php [R=301,L,QSD]
+    RewriteRule ^tag\.php$ /guides [R=301,L,QSD]
+    RewriteRule ^feed\.php$ /guides [R=301,L,QSD]
+    RewriteRule ^news-sitemap\.php$ /sitemap.xml [R=301,L,QSD]
+    RewriteRule ^admin_dashboard\.php$ /admin/ [R=301,L,QSD]
+    RewriteRule ^admin_email_centre\.php$ /admin/ [R=301,L,QSD]
+    RewriteRule ^manage_auction\.php$ /admin/ [R=301,L,QSD]
+    RewriteRule ^edit_auction\.php$ /admin/ [R=301,L,QSD]
+    RewriteRule ^users\.php$ /admin/ [R=301,L,QSD]
+    RewriteRule ^verify_otp\.php$ /login.php [R=301,L,QSD]
+    RewriteRule ^verify\.php$ /login.php [R=301,L,QSD]
+    RewriteRule ^auth0_callback\.php$ /login.php [R=301,L,QSD]
+    RewriteRule ^callback\.php$ /login.php [R=301,L,QSD]
+    # Files of the old site that cPanel's copy-deploy leaves behind in public_html.
+    RewriteRule ^(api|classes|config|vendor|logo)/ - [G,L]
+    RewriteRule ^(auction-email-helper|banking-email-helper|cron_fetch_rss|cron_generate_article|faq-data|footer|header|mailer|nav|regions|seo)\.php$ - [G,L]
+    RewriteRule ^(composer\.(json|lock)|momentum_auction_schema\.json|footer-style\.css)$ - [G,L]
+    RewriteRule ^reset-admin\.php$ - [G,L]
+    # Old form and AJAX endpoints are gone for good.
+    RewriteRule ^api\.php$ - [G,L]
+    RewriteRule ^auth\.php$ - [G,L]
+    RewriteRule ^get_latest_bid\.php$ - [G,L]
+    RewriteRule ^get_ticker\.php$ - [G,L]
+    RewriteRule ^live_ticker\.php$ - [G,L]
+    RewriteRule ^place_bid\.php$ - [G,L]
+    RewriteRule ^refresh_all_auctions\.php$ - [G,L]
+    RewriteRule ^set_all_auctions_time\.php$ - [G,L]
+    RewriteRule ^serve_pop\.php$ - [G,L]
+    RewriteRule ^process_[a-z_]+\.php$ - [G,L]
 
-    # ── Outbound RSS: the URL you give Publisher Center ──────
-    RewriteRule ^feed\.xml$         feed.php         [L]
-    RewriteRule ^rss\.xml$          feed.php         [L]
+    # /sitemap.xml is generated by sitemap.php
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
-    # ── Readable article URLs ────────────────────────────────
-    #    /guides/how-to-buy  ->  news-post.php?slug=how-to-buy
-    #    /topic/hilux        ->  tag.php?slug=hilux
-    RewriteRule ^guides/([a-z0-9\-]+)/?$ news-post.php?slug=$1 [L,QSA]
-    RewriteRule ^topic/([a-z0-9\-]+)/?$  tag.php?slug=$1       [L,QSA]
+    # Buying guides: /guides and /guides/<slug>
+    RewriteRule ^guides/?$ guides.php [L,QSA]
+    RewriteRule ^guides/([a-z0-9-]+)/?$ guide.php?slug=$1 [L,QSA]
 
-    # ── Readable region URLs (nicer in ads and in the SERP) ──
-    #    /auctions-in/botswana  ->  region.php?r=botswana
-    RewriteRule ^auctions-in/([a-z0-9\-]+)/?$ region.php?r=$1 [L,QSA]
+    # TikTok's domain check file (/tiktokXXXX.txt), answered from Admin → Social media
+    # A real file uploaded through File Manager wins; otherwise the text saved in the admin.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(tiktok[A-Za-z0-9]+\.txt)$ tiktok-verify.php?file=$1 [L]
 
-    # ── Drop index.php from the URL ──────────────────────────
-    RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
-    RewriteRule ^index\.php$ / [R=301,L]
+    # A readable address per make and model: /make/toyota and /make/toyota/hilux.
+    # Search engines rank these far better than inventory.php?make=toyota.
+    # Area and budget pages: /for-sale, /for-sale/bakkies, /for-sale/bakkies/polokwane, /for-sale/cars/under-100000
+    RewriteRule ^for-sale/?$ for-sale.php [L,QSA]
+    RewriteRule ^for-sale/([a-z]+)/?$ for-sale.php?type=$1 [L,QSA]
+    RewriteRule ^for-sale/([a-z]+)/([a-z0-9-]+)/?$ for-sale.php?type=$1&place=$2 [L,QSA]
+    RewriteRule ^make/([A-Za-z0-9-]+)/([A-Za-z0-9-]+)/?$ make.php?make=$1&model=$2 [L,QSA]
+    RewriteRule ^make/([A-Za-z0-9-]+)/?$ make.php?make=$1 [L,QSA]
+
 </IfModule>
 
-# ── Compression: smaller pages rank better on mobile ─────────
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
-    AddOutputFilterByType DEFLATE application/javascript application/x-javascript
-    AddOutputFilterByType DEFLATE application/json application/xml
-    AddOutputFilterByType DEFLATE application/rss+xml image/svg+xml
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
 </IfModule>
 
-# ── Browser caching: Core Web Vitals / repeat-visit speed ────
 <IfModule mod_expires.c>
     ExpiresActive On
-    ExpiresByType image/jpeg              "access plus 6 months"
-    ExpiresByType image/png               "access plus 6 months"
-    ExpiresByType image/webp              "access plus 6 months"
-    ExpiresByType image/svg+xml           "access plus 6 months"
-    ExpiresByType text/css                "access plus 1 month"
-    ExpiresByType application/javascript  "access plus 1 month"
-    ExpiresByType text/html               "access plus 0 seconds"
+    ExpiresByType image/jpeg "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType image/x-icon "access plus 30 days"
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
 </IfModule>
-
-# ── Security headers (Google treats HTTPS hygiene as a signal) ──
-<IfModule mod_headers.c>
-    Header always set X-Content-Type-Options "nosniff"
-    Header always set X-Frame-Options "SAMEORIGIN"
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    # Keep the XML sitemap out of any proxy cache while you iterate
-    <FilesMatch "sitemap\.php$">
-        Header set Cache-Control "max-age=3600, public"
-    </FilesMatch>
-</IfModule>
-
-# ── Keep config and dumps out of the browser ─────────────────
-<FilesMatch "\.(sql|json|md|log|ini)$">
-    Require all denied
-</FilesMatch>
-<Files "config.php">
-    Require all denied
-</Files>
-<Files "auth0_config.php">
-    Require all denied
-</Files>
-<Files "composer.json">
-    Require all denied
-</Files>
-
-
-# ── Custom error pages keep crawlers from seeing a bare 500 ──
-ErrorDocument 404 /index.php

@@ -1,163 +1,126 @@
-<?php 
-session_start();
-require_once __DIR__ . '/seo.php';
-$isLoggedIn = isset($_SESSION['user_id']);
-$userName = $_SESSION['user_name'] ?? '';
-$userRole = $_SESSION['user_role'] ?? '';
+<?php
+require_once __DIR__ . '/config.php';
+close_expired_auctions();
+
+$stats = site_stats();
+$options = filter_options();
+
+$page_title = 'About us';
+$page_description = 'Momentum Auctions (Pty) Ltd auctions vehicles, trucks and equipment released by financial institutions. Established in 2010. Head office in Centurion, auction warehouse in Randfontein.';
+$active_nav = 'about';
+require __DIR__ . '/includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php seo_head([
-    'title'       => 'About Momentum Auctions | Vehicle Auctioneers Since 2010',
-    'title_raw'   => true,
-    'description' => 'Momentum Auctions (Pty) Ltd auctions vehicles, trucks and equipment across Southern Africa. Head office in Centurion, auction warehouse in Randfontein.',
-    'canonical'   => 'about.php',
-    'schema'      => [seo_breadcrumbs([['name' => 'About Us', 'url' => 'about.php']])],
-]); ?>
 
-    
-    <!-- Primary Meta Tags -->
-    
-    <!-- Open Graph / Facebook -->
-    
-    <!-- Twitter -->
-    
-    <!-- Canonical URL -->
-    
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-</head>
-<body>
-    <!-- NAVIGATION -->
-    <?php include __DIR__ . '/nav.php'; ?>
-
-    <!-- Header -->
-    <div class="header">
-        <h1>About Momentum Auctions</h1>
-        <p>Excellence, Honesty & Integrity Since 2010</p>
-    </div>
-
+<section class="page-banner page-banner-image" style="background-image:url('<?= asset('img/hero-truck-sunset.jpg') ?>')">
     <div class="container">
-        <!-- Company Description -->
-        <div class="content-card">
-            <h2>Company Overview</h2>
-            <p>Momentum Auctions (Pty) Ltd was established in 2010. In 2015, management took the decision to change the CC to a (Pty) Ltd to conform with BBEEE standards.</p>
-            
-            <p>Momentum Auctions (Pty) Ltd is an experienced service provider that specializes in the auctioning and selling of Private Vehicles, earthmoving equipment, trucks, commercial vehicles, and construction equipment.</p>
-            
-            <p>We will tailor make each deal through our specialist team of professional auctioneers and valuators, ensuring you get peace of mind buying through us and at one of our prestigious auctions.</p>
-            
-            <p>We deal with world renowned brand names such as <strong>CAT, Bell, Komatsu, Mercedes Benz, Scania, Volvo, Hyundai and BMW</strong> to name a few. This enables us to supply both local and international cross southern Africa border clients with quality products.</p>
-            
-            <p>Our staff compliment consists of trained specialists working in various fields along with personalizing customer service by having a qualified specialist for every client need. Momentum Auctions (Pty) Ltd result-driven marketing strategies deliver faster results with customer satisfaction. Our success and growth are due, in part, to our staff's determination, expertise, and professionalism coupled with successfully blending traditional vehicle auctioneering with our unique auction & marketing methods.</p>
-        </div>
+        <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>About us</span></div>
+        <h1>About <?= e(SITE_NAME) ?></h1>
+        <p>Excellence, honesty and integrity since <?= COMPANY_FOUNDED ?>.</p>
+    </div>
+</section>
 
-        <!-- Vision & Mission -->
-        <div class="content-card">
-            <h2>Our Vision & Mission</h2>
-            
-            <div class="highlight-box">
-                <h3><i class="fas fa-eye"></i> Vision</h3>
-                <p>To remain the leading, commercially sustainable, and innovative auctioneering company in Southern Africa for many years to come. To conduct business in a manner that it is to the benefit of our clients, staff and shareholders and to produce productive and fair auctions with the highest level of professionalism and excellence.</p>
-            </div>
-
-            <div class="highlight-box">
-                <h3><i class="fas fa-bullseye"></i> Mission</h3>
-                <p>To deliver cost effective and efficient services to all our clients by continuously developing and applying divergent auctioneering strategies of the highest standards. To hold our position as a recognized and formidable player & brand in the auctioneering industry. To positively contribute to the new generation of industry entrepreneurship and enterprises.</p>
+<section class="section">
+    <div class="container content-grid">
+        <div>
+            <span class="eyebrow"><i class="fa-solid fa-gavel"></i> Company overview</span>
+            <h2>A Proudly South African auction house</h2>
+            <p><?= e(COMPANY_LEGAL_NAME) ?> was established in <?= COMPANY_FOUNDED ?>. In 2015, management took the decision to convert the close corporation to a (Pty) Ltd to conform with B-BBEE standards.</p>
+            <p>We are an experienced service provider specialising in the auctioning and selling of private vehicles, earthmoving equipment, trucks, commercial vehicles and construction equipment. Each deal is tailor-made by our specialist team of professional auctioneers and valuators, so that you have peace of mind buying through us and at one of our auctions.</p>
+            <p>We do not buy vehicles or keep stock of our own. Financial institutions release vehicles to us from <strong>liquidations, insolvencies and repossessions</strong>, and we sell them on their behalf. Only what is advertised is available, and once a lot is sold it is gone. You bid, pay and collect through us.</p>
+            <p>Our timed online auctions run every week. Registered bidders view the lots at our auction warehouse in Randfontein on viewing day; Pre-Auction and in-house finance clients test drive at our head office in Centurion. Documents, payment and handover are completed in one stop.</p>
+            <div class="row mt-2">
+                <a class="btn btn-brand" href="<?= url('auctions.php') ?>"><i class="fa-solid fa-gavel"></i> Browse auctions</a>
+                <a class="btn btn-outline" href="<?= url('contact.php') ?>">Contact our team</a>
             </div>
         </div>
-
-        <!-- Keys to Success -->
-        <div class="content-card">
-            <h2>Keys to Success</h2>
-            <p>Experience has taught us that <strong>quality should always take priority over quantity</strong> and that <strong>transparency coupled with immaculate client service is imperative</strong>. As such, we invest a vast amount of resources into each individual matter. As a result, our client service continues to improve in quality and the risk associated with human error is minimized.</p>
-        </div>
-
-        <!-- Operations -->
-        <div class="content-card">
-            <h2>More About Our Operation</h2>
-            <ul>
-                <li>Live & Online Auctions weekly</li>
-                <li>More than 150 vehicles are sold monthly at well below market prices</li>
-                <li>A Sales team consisting of 15x Full-time Sales Consultants to promote and sell your vehicle promptly off the floor</li>
-                <li>A Comprehensive advertising programme to promote sales to our weekly auctions</li>
-                <li>Free delivery courtesy for South African citizens</li>
-                <li>We also deliver within the SADC Region</li>
-                <li>One of the biggest independent vehicle auction companies in South Africa</li>
-                <li>Top Auctioneers with many years of experience</li>
-                <li>A unique computerized auctioneering system for swift and efficient completion of administration</li>
-                <li>Ability to conduct individual auctions for any financial institutions</li>
+        <div class="panel" style="padding:1.5rem">
+            <h3 style="margin-top:0">Our operation</h3>
+            <ul class="check-list">
+                <li>Timed online auctions every week, with live floor auctions in Randfontein</li>
+                <li>More than 150 vehicles sold monthly, well below retail prices</li>
+                <li>A sales team of 15 full-time consultants to sell vehicles promptly off the floor</li>
+                <li>A comprehensive advertising programme behind every weekly auction</li>
+                <li>Free delivery anywhere in South Africa; delivery quoted across the SADC region</li>
+                <li>Experienced auctioneers and a computerised auction system for swift, accurate administration</li>
+                <li>Dedicated auctions conducted for individual financial institutions</li>
             </ul>
+            <p class="help" style="margin-bottom:0"><strong>Head office:</strong> <?= e(COMPANY_HEAD_OFFICE) ?><br><strong>Auction warehouse:</strong> <?= e(COMPANY_ADDRESS) ?><br><?= e(COMPANY_REGISTRATION) ?></p>
         </div>
+    </div>
+</section>
 
-        <!-- Why Choose Us -->
-        <div class="content-card">
-            <h2>Why Choose Momentum Auctions?</h2>
-            <p>We are a <strong>Proudly South African</strong> auction house whose company policy is built on the foundations of excellence, honesty and integrity in all its dealings. We have identified the need in the market and we continuously strive to fulfill this need by utilizing our expertise in liquidations and sequestrations. We operate in a cost effective and efficient manner. We understand that time is invaluable and costs should be kept to a minimum. Our staff are educated, professional and experienced in the Insolvency & Liquidated Industry.</p>
-            
-            <p>Our pre-auction sales are an excellent way to get a top quality vehicle at an affordable price. At Momentum Auctions (Pty) Ltd, we believe in giving our customers access to a great selection of makes and models that will meet your driving needs.</p>
+<section class="section section-alt">
+    <div class="container">
+        <div class="info-cards">
+            <div class="info-card"><i class="fa-solid fa-eye"></i><div><h3>Our vision</h3><p>To remain the leading, commercially sustainable and innovative auctioneering company in Southern Africa: conducting business to the benefit of our clients, staff and shareholders, and producing productive, fair auctions with the highest level of professionalism and excellence.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-bullseye"></i><div><h3>Our mission</h3><p>To deliver cost-effective and efficient services to all our clients by continuously developing and applying auctioneering strategies of the highest standard; to hold our position as a recognised brand in the auctioneering industry; and to contribute positively to the next generation of entrepreneurs.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-key"></i><div><h3>Keys to success</h3><p>Experience has taught us that quality takes priority over quantity, and that transparency coupled with immaculate client service is imperative. We invest in every individual matter, so our service keeps improving and the risk of human error is kept to a minimum.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-scale-balanced"></i><div><h3>Our values</h3><p>Excellence, honesty, integrity, customer focus, innovation and professionalism, in every auction and every transaction.</p></div></div>
         </div>
+    </div>
+</section>
 
-        <!-- Core Values -->
-        <div class="content-card">
-            <h2>Our Core Values</h2>
-            <div class="values-grid">
-                <div class="value-card">
-                    <h3><i class="fas fa-handshake"></i> Excellence</h3>
-                    <p>We strive for the highest standards in everything we do, from vehicle selection to customer service.</p>
-                </div>
-
-                <div class="value-card">
-                    <h3><i class="fas fa-heart"></i> Honesty</h3>
-                    <p>Transparency and truthfulness form the foundation of our relationships with clients and partners.</p>
-                </div>
-
-                <div class="value-card">
-                    <h3><i class="fas fa-shield-alt"></i> Integrity</h3>
-                    <p>We conduct business ethically and maintain the highest moral principles in all dealings.</p>
-                </div>
-
-                <div class="value-card">
-                    <h3><i class="fas fa-users"></i> Customer Focus</h3>
-                    <p>Our clients' needs drive our decisions and shape our personalized service approach.</p>
-                </div>
-
-                <div class="value-card">
-                    <h3><i class="fas fa-chart-line"></i> Innovation</h3>
-                    <p>We blend traditional auctioneering with modern marketing methods for optimal results.</p>
-                </div>
-
-                <div class="value-card">
-                    <h3><i class="fas fa-award"></i> Professionalism</h3>
-                    <p>Our team's expertise and dedication ensure smooth, efficient auction experiences.</p>
-                </div>
+<div class="source-band source-band-page" id="our-vehicles">
+    <div class="container">
+        <h2>Understanding our vehicles: what you see is what you get</h2>
+        <p class="source-intro">We don't keep a retail showroom or order vehicles to spec. Every vehicle we auction comes to us through
+            <strong>liquidation, repossession or insolvency</strong> — it was previously owned by a company or individual and is now being sold
+            to settle debts or obligations. We auction exactly what we receive. There is no "ordering in" a specific model, colour or spec.</p>
+        <p class="source-sub">What this means for you</p>
+        <div class="source-points source-points-5">
+            <?php foreach ([
+                ['fa-fingerprint', 'Every vehicle is one of a kind', 'Each vehicle is unique in our yard. We can\'t source a second unit of the same vehicle if you miss one — once it\'s sold, it\'s gone.'],
+                ['fa-shuffle', 'Availability is unpredictable', 'Stock depends entirely on what comes in through liquidations and repossessions. After a specific make or model? Watch our auctions regularly rather than expect it on demand.'],
+                ['fa-magnifying-glass', 'Condition reflects prior use', 'Vehicles are sold as is (voetstoots). They may have wear, missing parts or unknown history — we recommend inspecting before bidding.'],
+                ['fa-ban', 'No custom orders', 'We can\'t promise a future unit. The best strategy is to register, monitor upcoming auctions, and bid when your target appears.'],
+                ['fa-scale-balanced', 'Fair, transparent pricing', 'Because these are forced sales, you often get below-market prices — but you compete with other bidders on the day.'],
+            ] as [$icon, $head, $text]): ?>
+                <div class="source-point"><i class="fa-solid <?= e($icon) ?>"></i><div><strong><?= e($head) ?></strong><span><?= e($text) ?></span></div></div>
+            <?php endforeach; ?>
+        </div>
+        <div class="source-bottom">
+            <p><strong>Bottom line:</strong> we are an auction channel for liquidated, repossessed and insolvent assets — not a dealership.
+                What's in the auction is what's available, so if you want something specific, stay close to our auction schedule and be ready to act when it appears.</p>
+            <div class="source-actions">
+                <a class="btn btn-brand btn-sm" href="<?= url('auctions.php') ?>"><i class="fa-solid fa-calendar-days"></i> Upcoming auctions</a>
+                <a class="btn btn-outline btn-sm" href="<?= url('alerts.php') ?>"><i class="fa-solid fa-bell"></i> Alert me when it comes in</a>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Footer -->
-    <?php require 'footer.php'; ?>
+<section class="stats-band" style="background-image:url('<?= asset('img/band-quarry.jpg') ?>')">
+    <div class="container stats-grid">
+        <div><div class="stat-num" data-count="<?= $stats['years'] ?>"><?= $stats['years'] ?></div><div class="stat-label">Years of experience</div></div>
+        <div><div class="stat-num" data-count="<?= $stats['sold'] ?>"><?= number_format($stats['sold']) ?></div><div class="stat-label">Vehicles sold</div></div>
+        <div><div class="stat-num" data-count="<?= $stats['auctions_held'] ?>"><?= number_format($stats['auctions_held']) ?></div><div class="stat-label">Auctions held</div></div>
+        <div><div class="stat-num" data-count="<?= $stats['in_stock'] ?>"><?= number_format($stats['in_stock']) ?></div><div class="stat-label">Lots on auction now</div></div>
+    </div>
+</section>
 
-    <script>
-        function toggleMenu() {
-            const navLinks = document.getElementById('navLinks');
-            navLinks.classList.toggle('active');
-        }
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-head"><div><h2>What we do</h2><p>One team for buying, selling, financing and collecting.</p></div></div>
+        <div class="info-cards">
+            <div class="info-card"><i class="fa-solid fa-gavel"></i><div><h3>Timed online auctions</h3><p>Cars, bakkies, trucks, trailers and plant, all on a published closing schedule and open to registered bidders anywhere.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-car-side"></i><div><h3>Viewing every <?= e(VIEWING_DAY) ?></h3><p>Registered bidders can drive a lot in our pre-auction area, <?= e(VIEWING_HOURS) ?>, then collect with documents and handover in one stop.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-hand-holding-dollar"></i><div><h3>We sell for you</h3><p>One vehicle or a whole fleet — we handle the photos, the reserve, the sale and the paperwork.</p></div></div>
+            <div class="info-card"><i class="fa-solid fa-handshake"></i><div><h3>Finance, through us</h3><p>We finance the vehicles on our auctions in house — no bank, no credit check, no ITC.</p></div></div>
+        </div>
+    </div>
+</section>
 
-        function toggleDropdown(event) {
-            if (window.innerWidth <= 768) {
-                event.stopPropagation();
-                const dropdown = event.currentTarget;
-                dropdown.classList.toggle('active');
-            }
-        }
+<section class="cta-split">
+    <div class="cta-dark">
+        <h2>Looking for your next <span>vehicle?</span></h2>
+        <p>Hatchbacks, SUVs, double cabs, trucks, trailers and plant closing on auction now.</p>
+        <a class="btn btn-outline-accent" href="<?= url('inventory.php') ?>">See all stock</a>
+    </div>
+    <div class="cta-yellow">
+        <h2>Want a specific vehicle?</h2>
+        <p>Stock changes every week. Set an alert and we email you when the make, type or budget you want comes in.</p>
+        <a class="btn btn-dark btn-lg" href="<?= url('alerts.php') ?>"><i class="fa-solid fa-bell"></i> Set a vehicle alert</a>
+    </div>
+</section>
 
-        document.addEventListener('click', function(event) {
-            const navLinks = document.getElementById('navLinks');
-            if (!event.target.closest('.nav-container')) {
-                navLinks.classList.remove('active');
-            }
-        });
-    </script>
-</body>
-</html>
+<?php require __DIR__ . '/includes/footer.php'; ?>

@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300">
-  <rect width="500" height="300" fill="#e9ecef"/>
-  <g fill="none" stroke="#adb5bd" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="150" y="110" width="200" height="140" rx="8"/>
-    <circle cx="250" cy="180" r="35"/>
-    <path d="M190 110 L210 85 H290 L310 110"/>
-  </g>
-  <text x="250" y="270" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="20" fill="#868e96" text-anchor="middle">No Image Available</text>
-</svg>

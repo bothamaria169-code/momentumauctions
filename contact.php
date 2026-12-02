@@ -1,209 +1,110 @@
-<?php 
-session_start();
-require_once __DIR__ . '/seo.php';
-$isLoggedIn = isset($_SESSION['user_id']);
-$userName = $_SESSION['user_name'] ?? '';
-$userRole = $_SESSION['user_role'] ?? '';
+<?php
+require_once __DIR__ . '/config.php';
+
+const CONTACT_SUBJECTS = ['Buy A Vehicle', 'Auctions & Bidding', 'Help with Finance', 'Other'];
+
+$user = current_user();
+$errors = [];
+
+if (is_post()) {
+    require_csrf();
+    if (is_spam_submission()) {
+        flash('success', 'Thank you for your message — we will be in touch.');
+        redirect(url('contact.php'));
+    }
+    $data = [
+        'name'     => input('name'),
+        'phone'    => input('phone'),
+        'email'    => input('email'),
+        'location' => input('location'),
+        'subject'  => in_array(input('subject'), CONTACT_SUBJECTS, true) ? input('subject') : '',
+        'message'  => input('message'),
+    ];
+    if ($data['name'] === '') {
+        $errors['name'] = 'Please enter your name.';
+    }
+    if (!valid_phone($data['phone'])) {
+        $errors['phone'] = 'Please enter a valid contact number.';
+    }
+    if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+        $errors['email'] = 'Please enter a valid email address.';
+    }
+    if ($data['subject'] === '') {
+        $errors['subject'] = 'Please choose a subject.';
+    }
+    if (mb_strlen($data['message']) < 5) {
+        $errors['message'] = 'Please tell us a little more.';
+    }
+    if (!$errors) {
+        create_enquiry($data['subject'] === 'Help with Finance' ? 'finance' : ($data['subject'] === 'Sell A Vehicle' ? 'sell' : 'contact'), $data);
+        flash('success', 'Thank you, ' . $data['name'] . '! Your message has been sent and our team will get back to you shortly.');
+        redirect(url('contact.php'));
+    }
+}
+
+$selectedSubject = old('subject', in_array(input('subject'), CONTACT_SUBJECTS, true) ? input('subject') : '');
+$fieldClass = static fn(string $field, string $extra = ''): string => trim('field ' . $extra . (isset($errors[$field]) ? ' field-error' : ''));
+$fieldError = static fn(string $field): string => isset($errors[$field]) ? '<span class="error-text">' . e($errors[$field]) . '</span>' : '';
+
+$page_title = 'Contact us';
+$page_description = 'Contact Momentum Auctions: call ' . COMPANY_PHONE . ', email ' . company_email() . ', visit our auction warehouse in Randfontein or our head office in Centurion.';
+$active_nav = 'contact';
+require __DIR__ . '/includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php seo_head([
-    'title'       => 'Contact Momentum Auctions | Centurion & Randfontein',
-    'title_raw'   => true,
-    'description' => 'Call +27 10 516 0683 or email info@momentumauctions.co.za. Head office: 53 Sterling Road, Centurion. Auction warehouse: 1 Leyland Rd, Randfontein.',
-    'canonical'   => 'contact.php',
-    'schema'      => [seo_breadcrumbs([['name' => 'Contact', 'url' => 'contact.php']])],
-]); ?>
 
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-</head>
-<body>
-    <!-- Navigation -->
-    <?php include __DIR__ . '/nav.php'; ?>
-
-    <!-- Header -->
-    <div class="header">
-        <h1>Get In Touch</h1>
-        <p>We're here to help with any questions or concerns</p>
-    </div>
-
+<section class="page-banner">
     <div class="container">
-        <div class="contact-wrapper">
-            <!-- Contact Information -->
-            <div class="contact-info">
-                <h2>Contact Information</h2>
-                <p>Have a question about our auctions? Our friendly team is here to help. Reach out to us using any of the methods below.</p>
+        <div class="crumbs"><a href="<?= url('index.php') ?>">Home</a><span>Contact us</span></div>
+        <h1>Contact us</h1>
+        <p>Questions about a lot, bidding, a pre-auction purchase or finance? Our specialist team is ready to assist. Office hours: Monday to Friday, 08:00 – 17:00.</p>
+    </div>
+</section>
 
-                <div class="info-item">
-                    <div class="info-icon">📞</div>
-                    <div class="info-content">
-                        <h3>Phone</h3>
-                        <p><a href="tel:+27719652014">+27 71 965 2014</a></p>
-                        <p>Mon-Fri: 8AM - 5PM</p>
-                    </div>
+<section class="section-tight">
+    <div class="container info-cards">
+        <div class="info-card"><i class="fa-solid fa-phone"></i><div><h3>Call the office</h3><p><a href="tel:<?= e(COMPANY_PHONE_INTL) ?>"><?= e(COMPANY_PHONE_LINES) ?></a></p></div></div>
+        <div class="info-card"><i class="fa-solid fa-envelope"></i><div><h3>Email</h3><p><a href="mailto:<?= e(company_email()) ?>"><?= e(company_email()) ?></a></p></div></div>
+        <div class="info-card"><i class="fa-brands fa-whatsapp"></i><div><h3>WhatsApp</h3><p><a href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I have a question.')) ?>" target="_blank" rel="noopener">Chat to us now</a></p></div></div>
+        <div class="info-card"><i class="fa-solid fa-location-dot"></i><div><h3>Auction warehouse</h3><p><?= e(COMPANY_ADDRESS) ?></p></div></div>
+        <div class="info-card"><i class="fa-solid fa-building"></i><div><h3>Head office</h3><p><?= e(COMPANY_HEAD_OFFICE) ?><br><small class="text-muted"><?= e(COMPANY_LEGAL_NAME) ?> · <?= e(COMPANY_REGISTRATION) ?></small></p></div></div>
+        <div class="info-card"><i class="fa-brands fa-facebook-f"></i><div><h3>Follow us</h3><p><a href="<?= e(COMPANY_FACEBOOK) ?>" target="_blank" rel="noopener">Facebook</a> · <a href="<?= e(COMPANY_INSTAGRAM) ?>" target="_blank" rel="noopener">Instagram</a></p></div></div>
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="container content-grid" style="align-items:start">
+        <form class="form-card" method="post" novalidate>
+            <?= csrf_field() ?><?= honeypot_field() ?>
+            <h2 class="form-section-title">Send us a message</h2>
+            <div class="form-grid">
+                <div class="<?= $fieldClass('name') ?>"><label for="name">Name</label><input class="input" id="name" name="name" autocomplete="name" value="<?= e(old('name', $user ? trim($user['first_name'] . ' ' . $user['last_name']) : '')) ?>" required><?= $fieldError('name') ?></div>
+                <div class="<?= $fieldClass('phone') ?>"><label for="phone">Contact number</label><input class="input" id="phone" type="tel" name="phone" autocomplete="tel" value="<?= e(old('phone', (string) ($user['phone'] ?? ''))) ?>" required><?= $fieldError('phone') ?></div>
+                <div class="<?= $fieldClass('email') ?>"><label for="email">Email</label><input class="input" id="email" type="email" name="email" autocomplete="email" value="<?= e(old('email', $user['email'] ?? '')) ?>" required><?= $fieldError('email') ?></div>
+                <div class="field"><label for="location">Location</label><input class="input" id="location" name="location" value="<?= e(old('location')) ?>" placeholder="Town or country"></div>
+                <div class="<?= $fieldClass('subject', 'field-full') ?>"><label for="subject">Subject</label>
+                    <select class="select" id="subject" name="subject" required>
+                        <option value="">Select your subject</option>
+                        <?php foreach (CONTACT_SUBJECTS as $subject): ?><option<?= $selectedSubject === $subject ? ' selected' : '' ?>><?= e($subject) ?></option><?php endforeach; ?>
+                    </select><?= $fieldError('subject') ?>
                 </div>
+                <div class="<?= $fieldClass('message', 'field-full') ?>"><label for="message">Message</label><textarea class="textarea" id="message" name="message" required><?= e(old('message')) ?></textarea><?= $fieldError('message') ?></div>
+            </div>
+            <button class="btn btn-brand btn-lg mt-2" type="submit"><i class="fa-solid fa-paper-plane"></i> Send message</button>
+            <a class="btn btn-whatsapp btn-lg mt-2" href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I have a question.')) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Or chat on WhatsApp</a>
+        </form>
 
-                <div class="info-item">
-                    <div class="info-icon">📧</div>
-                    <div class="info-content">
-                        <h3>Email</h3>
-                        <p>info@momentumauctions.co.za</p>
-                        <p>We'll respond within 24 hours</p>
-                    </div>
-                </div>
-
-                <div class="info-item">
-                    <div class="info-icon">📍</div>
-                    <div class="info-content">
-                        <h3>Head Office</h3>
-                        <p>53 Sterling Road</p>
-                        <p>Samrand Business Park</p>
-                        <p>Centurion 0187</p>
-                    </div>
-                </div>
-
-                <div class="info-item">
-                    <div class="info-icon">🏭</div>
-                    <div class="info-content">
-                        <h3>Auction Warehouse</h3>
-                        <p>1 Leyland Rd, Aureus</p>
-                        <p>Randfontein 1706</p>
-                    </div>
-                </div>
-
-                <div class="hours-section">
-                    <h3>Business Hours</h3>
-                    <div class="hours-item">
-                        <span class="hours-day">Monday - Friday</span>
-                        <span class="hours-time">8:00 AM - 5:00 PM</span>
-                    </div>
-                    <div class="hours-item">
-                        <span class="hours-day">Saturday</span>
-                        <span class="hours-time">9:00 AM - 1:00 PM</span>
-                    </div>
-                    <div class="hours-item">
-                        <span class="hours-day">Sunday</span>
-                        <span class="hours-time">Closed</span>
-                    </div>
+        <div class="stack">
+            <iframe class="panel" title="Map of our Randfontein auction warehouse" src="https://maps.google.com/maps?q=1%20Leyland%20Road%2C%20Aureus%2C%20Randfontein&amp;z=13&amp;output=embed" style="width:100%;height:360px;border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <div class="panel">
+                <div class="panel-head">Visiting the auction warehouse</div>
+                <div class="panel-body">
+                    <p>Viewing is every <?= e(VIEWING_DAY) ?>, <?= e(VIEWING_HOURS) ?>, at <?= e(COMPANY_ADDRESS) ?>, and is for <strong>registered bidders only</strong> — bring your bidder number.
+                       Buying on Pre-Auction or in-house finance? Your test drive is at our head office, <?= e(COMPANY_HEAD_OFFICE) ?>, or on delivery, once you have your Buyer&rsquo;s Code. Collection is by arrangement on any working day — please call ahead so a member of our team can meet you.</p>
+                    <a class="btn btn-outline btn-block" href="https://www.google.com/maps/search/?api=1&amp;query=1+Leyland+Road+Aureus+Randfontein" target="_blank" rel="noopener"><i class="fa-solid fa-diamond-turn-right"></i> Get directions</a>
                 </div>
             </div>
-
-            <!-- Contact Form -->
-            <div class="contact-form">
-                <h2>Send Us a Message</h2>
-                
-                <div id="alertBox" class="alert"></div>
-
-                <form id="contactForm">
-                    <div class="form-group">
-                        <label>Full Name *</label>
-                        <input type="text" name="name" required placeholder="Your full name">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Email Address *</label>
-                        <input type="email" name="email" required placeholder="your@email.com">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Phone Number</label>
-                        <input type="tel" name="phone" placeholder="+27 XX XXX XXXX">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Subject *</label>
-                        <select name="subject" required>
-                            <option value="">Select a subject</option>
-                            <option value="general">General Inquiry</option>
-                            <option value="bidding">Bidding Question</option>
-                            <option value="payment">Payment & Financing</option>
-                            <option value="vehicle">Vehicle Inspection</option>
-                            <option value="technical">Technical Support</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Message *</label>
-                        <textarea name="message" required placeholder="Tell us how we can help..."></textarea>
-                    </div>
-
-                    <button type="submit" class="submit-btn" id="submitBtn">Send Message</button>
-                </form>
-            </div>
-        </div>
-
-        <!-- Map Section -->
-        <div class="map-section">
-            <h2>Visit Our Facility</h2>
-            <div class="map-placeholder">
-                📍 Centurion, South Africa
-            </div>
-            <p style="color: #666; margin-top: 15px; text-align: center;">
-                Come visit us to inspect vehicles in person! Appointments recommended but walk-ins welcome during business hours.
-            </p>
         </div>
     </div>
+</section>
 
-        <?php require 'footer.php'; ?>
-
-    <script>
-        function toggleMenu() { document.getElementById('navLinks').classList.toggle('active'); }
-        function toggleDropdown(event) {
-            if (window.innerWidth <= 768) {
-                event.stopPropagation();
-                event.currentTarget.classList.toggle('active');
-            }
-        }
-        document.addEventListener('click', function(event) {
-            const nav = document.querySelector('.nav-container');
-            const navLinks = document.getElementById('navLinks');
-            if (!nav.contains(event.target)) {
-                navLinks.classList.remove('active');
-            }
-        });
-
-        const form = document.getElementById('contactForm');
-        const alertBox = document.getElementById('alertBox');
-        const submitBtn = document.getElementById('submitBtn');
-
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Sending...';
-
-            const formData = new FormData(form);
-
-            try {
-                const response = await fetch('process_contact.php', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    alertBox.className = 'alert alert-success show';
-                    alertBox.textContent = result.message;
-                    form.reset();
-                } else {
-                    alertBox.className = 'alert alert-error show';
-                    alertBox.textContent = result.message || 'An unknown error occurred.';
-                }
-            } catch (error) {
-                alertBox.className = 'alert alert-error show';
-                alertBox.textContent = 'A network error occurred. Please try again.';
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Send Message';
-
-                setTimeout(() => {
-                    alertBox.classList.remove('show');
-                }, 5000);
-            }
-        });
-    </script>
-</body>
-</html>
+<?php require __DIR__ . '/includes/footer.php'; ?>
