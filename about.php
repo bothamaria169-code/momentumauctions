@@ -37,7 +37,7 @@ require __DIR__ . '/includes/header.php';
             <h3 style="margin-top:0">Our operation</h3>
             <ul class="check-list">
                 <li>Timed online auctions every week, with live floor auctions in Randfontein</li>
-                <li>More than 150 vehicles sold monthly, well below retail prices</li>
+                <li>More than 150 vehicles sold monthly, well below market prices</li>
                 <li>A sales team of 15 full-time consultants to sell vehicles promptly off the floor</li>
                 <li>A comprehensive advertising programme behind every weekly auction</li>
                 <li>Free delivery anywhere in South Africa; delivery quoted across the SADC region</li>

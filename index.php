@@ -54,8 +54,8 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
     <div class="container hero-inner">
         <div>
             <span class="eyebrow"><i class="fa-solid fa-gavel"></i> Momentum Auctions &middot; Est. <?= COMPANY_FOUNDED ?></span>
-            <h1>Your next vehicle, <em>below retail</em></h1>
-            <p class="hero-lead">Quality vehicles released by financial institutions, sold well below retail every week. Bid online on any lot, view it on a <?= e(VIEWING_DAY) ?> viewing day, and drive away once payment reflects.</p>
+            <h1>Quality vehicles, <em>honestly auctioned</em></h1>
+            <p class="hero-lead">Vehicles released by financial institutions, sold every week at prices the bidders decide. Bid online on any lot, view it on a <?= e(VIEWING_DAY) ?> viewing day, and drive away once payment reflects.</p>
             <div class="hero-actions">
                 <a class="btn btn-accent btn-lg" href="<?= url('auctions.php') ?>"><i class="fa-solid fa-gavel"></i> See this week's auction</a>
                 <?php if (!current_user()): ?>
@@ -229,7 +229,7 @@ $carousel = static function (string $title, string $subtitle, array $vehicles, s
                 ['fa-shuffle', 'New lots every week', 'What arrives depends on the institutions.'],
                 ['fa-magnifying-glass', 'Voetstoots', 'View it on viewing day before you bid.'],
                 ['fa-ban', 'Nothing to order', 'Set an alert and act when it comes in.'],
-                ['fa-scale-balanced', 'Below retail', 'Forced sales, priced by the bidders.'],
+                ['fa-scale-balanced', 'Bidders set the price', 'Forced sales, decided on the auction floor.'],
             ] as [$icon, $head, $text]): ?>
                 <div class="source-point"><i class="fa-solid <?= e($icon) ?>"></i><div><strong><?= e($head) ?></strong><span><?= e($text) ?></span></div></div>
             <?php endforeach; ?>

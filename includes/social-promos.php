@@ -84,7 +84,7 @@ function promo_caption(array $promo, string $platform): string
 {
     $caption = trim((string) ($promo['caption'] ?? ''));
     if ($caption === '') {
-        $caption = 'Real People. Real Auctions. Real Deals. 🚗🔨';
+        $caption = 'Excellence, honesty and integrity. Every auction, every week. 🚗🔨';
     }
     $link = absolute_link(url('inventory.php')) . '?utm_source=' . $platform . '&utm_medium=social&utm_campaign=promo';
     return $caption . "\n\n👉 See what is on auction: " . ($platform === 'instagram' ? 'link in bio (momentumauctions.co.za)' : $link)
