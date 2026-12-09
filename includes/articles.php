@@ -70,7 +70,7 @@ const ARTICLE_FACTS = <<<'TXT'
 - Momentum supplies vehicles to dealerships, and lists stock from dealers it works with; every lot is checked before it goes on the website.
 - Momentum is an auction company, not a dealership: it keeps no retail showroom and does not order vehicles to spec. Every vehicle comes through a liquidation, repossession or insolvency and is auctioned exactly as received. Each vehicle is one of a kind — once sold it is gone, and a second unit cannot be sourced. Stock is unpredictable; there are no custom orders. Vehicles are sold as is (voetstoots) and may have wear, missing parts or unknown history, so buyers should inspect before bidding. Because these are forced sales, prices are often below market, but buyers compete with other bidders.
 - Stock is listed in three groups: Cars & Bakkies, Trucks & Trailers, and Farm & Heavy Equipment (tractors and farm machinery; excavators, loaders, dozers and TLBs).
-- Phone 0719652014, WhatsApp, email info@momentumauctions.co.za.
+- Phone 071 965 2014, WhatsApp, email info@momentumauctions.co.za.
 TXT;
 
 // ── Reading ───────────────────────────────────────────────────

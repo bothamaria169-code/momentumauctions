@@ -134,7 +134,11 @@ require APP_ROOT . '/includes/admin-header.php';
         <?php foreach ($lots as $v):
             $opening = price_check_opening($v);
             $name = 'lot[' . (int) $v['id'] . ']';
-            $photos = $lotPhotos[(int) $v['id']] ?? []; ?>
+            $photos = $lotPhotos[(int) $v['id']] ?? [];
+            // Already on the site, or already sold? (VIN, stock code, or same year/make/model with the km within 500)
+            $dupes = vehicle_find_matches(['make' => $v['make'], 'model' => $v['model'], 'year' => $v['year'], 'mileage' => $v['mileage'],
+                'vin' => $v['vin'] ?? '', 'stock_code' => $v['stock_code'] ?? ''], (int) $v['id']);
+            $sureDupe = array_values(array_filter($dupes, static fn($m) => $m['sure'])); ?>
             <article class="approve-card">
                 <div class="approve-photo">
                     <?php if ($photos): ?>
@@ -164,8 +168,16 @@ require APP_ROOT . '/includes/admin-header.php';
                         <label>Reserve (R)<input class="input" name="<?= $name ?>[reserve]" inputmode="decimal" value="<?= $v['reserve_price'] !== null ? e((string) (int) $v['reserve_price']) : '' ?>" placeholder="none"></label>
                     </div>
                     <?php if ($opening <= 0): ?><span class="help" style="color:var(--live)">No price came with this one — enter the opening bid.</span><?php endif; ?>
+                    <?php if ($dupes): ?>
+                        <div class="approve-dupe<?= $sureDupe ? ' sure' : '' ?>"><i class="fa-solid fa-clone"></i>
+                            <?= $sureDupe ? '<strong>Duplicate?</strong> This looks like a vehicle we already have:' : 'Similar to:' ?>
+                            <?php foreach (array_slice($sureDupe ?: $dupes, 0, 2) as $m): ?>
+                                <a href="<?= e($m['edit']) ?>" target="_blank" rel="noopener"><?= e($m['title']) ?></a> (<?= e(['sold' => 'SOLD', 'active' => 'on auction', 'coming_soon' => 'coming soon', 'draft' => 'draft', 'ended' => 'closed', 'withdrawn' => 'withdrawn'][$m['status']] ?? $m['status']) ?> · <?= e($m['reason']) ?>)
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                     <div class="approve-actions">
-                        <button class="btn btn-brand btn-sm" type="submit" name="approve" value="<?= (int) $v['id'] ?>"><i class="fa-solid fa-check"></i> Put up</button>
+                        <button class="btn btn-brand btn-sm" type="submit" name="approve" value="<?= (int) $v['id'] ?>"<?= $sureDupe ? ' data-confirm="This looks like ' . e($sureDupe[0]['title']) . ' (' . e($sureDupe[0]['status']) . '). Put it up anyway — it is a different vehicle?"' : '' ?>><i class="fa-solid fa-check"></i> Put up</button>
                         <a class="btn btn-outline btn-sm" href="<?= url('admin/vehicle-edit.php', ['id' => $v['id']]) ?>"><i class="fa-solid fa-pen"></i> Edit</a>
                         <button class="btn btn-outline btn-sm" type="submit" name="delete" value="<?= (int) $v['id'] ?>" data-confirm="Delete <?= e(vehicle_title($v)) ?> for good?"><i class="fa-solid fa-trash"></i></button>
                     </div>

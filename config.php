@@ -79,8 +79,8 @@ define('COMPANY_FOUNDED', 2010);
 define('COMPANY_REG_NO', '2023/774786/07');   // CIPC company registration
 define('COMPANY_TAX_NO', '9399106229');       // SARS VAT number
 define('COMPANY_REGISTRATION', 'Reg. no. ' . COMPANY_REG_NO . ' · VAT no. ' . COMPANY_TAX_NO);
-define('COMPANY_PHONE', '0719652014');
-define('COMPANY_PHONE_LINES', '0719652014');
+define('COMPANY_PHONE', '071 965 2014');
+define('COMPANY_PHONE_LINES', '071 965 2014');
 define('COMPANY_PHONE_INTL', '+27719652014');
 define('COMPANY_EMAIL', env('COMPANY_EMAIL', 'info@momentumauctions.co.za'));
 // Payments, banking details and finance applications go to the finance department.

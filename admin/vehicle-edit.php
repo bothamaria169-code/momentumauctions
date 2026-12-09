@@ -130,6 +130,16 @@ if (is_post()) {
         $errors['price'] = 'Set a Cash Deal price or untick Cash Deal.';
     }
 
+    // A new vehicle that is already on the site (same VIN or stock code, or same year, model and km):
+    // not saved until the office ticks that it is a different vehicle.
+    $dupMatches = [];
+    if (!$vehicle && function_exists('vehicle_find_matches')) {
+        $dupMatches = vehicle_find_matches($data + ['vin' => input('vin')]);
+        if (array_filter($dupMatches, static fn($m) => $m['sure']) && !isset($_POST['not_duplicate'])) {
+            $errors['duplicate'] = 'This looks like a vehicle that is already on the site — see the list at the top.';
+        }
+    }
+
     // Putting a lot up (active or coming soon) here is approving it: the admin has confirmed its
     // opening bid, so it leaves Approve new stock.
     $priceChecked = price_check_ready() && in_array($data['status'], ['active', 'coming_soon'], true) && !$errors;
@@ -250,7 +260,8 @@ require APP_ROOT . '/includes/admin-header.php';
             <?php if (!empty($assist['price']) && !empty($assist['buy_now'])): ?><li>Cash Deal price filled in as given: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. Change it under Auction if you need to.</li>
             <?php elseif (!empty($assist['price'])): ?><li>Price in the details: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. It is not filled in anywhere — set your own opening bid and reserve.</li>
             <?php elseif (!empty($assist['buy_now'])): ?><li><strong>No price was found.</strong> Type the Cash Deal price under Auction.</li><?php endif; ?>
-            <?php if (($assist['description'] ?? '') !== ''): ?><li>The description is kept as written, with the partner's lines taken out. Read it once to be sure.</li><?php endif; ?>
+            <?php if (($assist['description'] ?? '') !== '' && !empty($assist['rewritten'])): ?><li><strong>The description is written in Momentum's words</strong><?= $assist['rewritten'] === 'ai' ? '' : ' (standard wording — the AI was not available)' ?> from the vehicle's facts. Read it once and change anything you like.</li>
+            <?php elseif (($assist['description'] ?? '') !== ''): ?><li>The description is kept as written, with the partner's lines taken out. Read it once to be sure.</li><?php endif; ?>
             <?php if (!empty($assist['photos'])): ?><li><strong><?= count($assist['photos']) ?> photo<?= count($assist['photos']) === 1 ? '' : 's' ?> ready</strong> — attached when you save. You can add more at the bottom.
                 <div class="assist-photos"><?php foreach (array_slice($assist['photos'], 0, 12) as $ph): ?><img src="<?= e(media($ph['thumb_path'])) ?>" alt=""><?php endforeach; ?></div></li>
             <?php else: ?><li>Add the vehicle photos at the bottom.</li><?php endif; ?>
@@ -309,7 +320,17 @@ require APP_ROOT . '/includes/admin-header.php';
 </div>
 <?php endif; ?>
 
-<form method="post" enctype="multipart/form-data">
+<?php
+// Same vehicle already listed? Shown as soon as Add stock fills the form in, and again if saving was stopped.
+if (!$vehicle && function_exists('vehicle_matches_html')) {
+    if (is_post()) {
+        echo vehicle_matches_html($dupMatches ?? [], true);
+    } elseif ($assist) {
+        echo vehicle_matches_html(vehicle_find_matches((array) $assist['fields']), true);
+    }
+}
+?>
+<form method="post" id="vehicle-form" enctype="multipart/form-data">
     <?= csrf_field() ?>
     <div class="form-grid" style="align-items:start">
         <div class="admin-card">

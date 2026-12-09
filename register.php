@@ -182,9 +182,10 @@ require __DIR__ . '/includes/header.php';
                 <div class="mt-2"><?= google_login_button(input('redirect'), 'Sign up with Google') ?></div>
             <?php endif; ?>
 
-            <form method="post" class="mt-2" novalidate>
+            <form method="post" class="mt-2" novalidate data-steps>
                 <?= csrf_field() ?><?= honeypot_field() ?>
                 <input type="hidden" name="redirect" value="<?= e(input('redirect')) ?>">
+                <div class="form-step" data-step-title="Your details">
                 <div class="form-grid">
                     <div class="<?= $fieldClass('first_name') ?>">
                         <label for="first_name">First name</label>
@@ -212,6 +213,10 @@ require __DIR__ . '/includes/header.php';
                         <label for="alt_phone">Alternative number (optional)</label>
                         <input class="input" id="alt_phone" type="tel" name="alt_phone" value="<?= e(old('alt_phone')) ?>">
                     </div>
+                </div>
+                </div>
+                <div class="form-step" data-step-title="ID &amp; address">
+                <div class="form-grid">
                     <div class="field">
                         <label for="country">Country you live in</label>
                         <select class="select" id="country" name="country" data-country>
@@ -234,6 +239,10 @@ require __DIR__ . '/includes/header.php';
                         <label for="company">Company (optional)</label>
                         <input class="input" id="company" name="company" autocomplete="organization" value="<?= e(old('company')) ?>">
                     </div>
+                </div>
+                </div>
+                <div class="form-step" data-step-title="Bidding &amp; account">
+                <div class="form-grid">
                     <?php if (!$google): ?>
                     <div class="<?= $fieldClass('password') ?>">
                         <label for="password">Password</label>
@@ -279,6 +288,7 @@ require __DIR__ . '/includes/header.php';
                     </div>
                 </div>
                 <button class="btn btn-brand btn-block btn-lg mt-2" type="submit">Create bidder account</button>
+                </div>
             </form>
             <p class="mt-2 mb-0 text-center">Already registered? <a class="view-all" href="<?= url('login.php', ['redirect' => input('redirect')]) ?>">Log in</a></p>
         </div>

@@ -236,8 +236,8 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
     </div>
 </section>
 
-<div class="container pdp-grid">
-    <div class="pdp-main">
+<section class="pdp-stage">
+    <div class="container">
         <div class="gallery" data-gallery="<?= e(json_encode($photos, JSON_UNESCAPED_SLASHES)) ?>">
             <div class="gallery-main">
                 <img src="<?= e($photos[0]['src']) ?>" alt="<?= e($title) ?>" width="1280" height="960">
@@ -257,7 +257,11 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                 </div>
             <?php endif; ?>
         </div>
+    </div>
+</section>
 
+<div class="container pdp-grid">
+    <div class="pdp-main">
         <div class="panel pdp-specs">
             <div class="panel-head">Vehicle details</div>
             <div class="panel-body">

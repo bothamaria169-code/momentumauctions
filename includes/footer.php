@@ -191,5 +191,6 @@ if (setting('reg_nudge', '0') === '1' && !current_user() && !in_array($nudgePage
 <?php endif; ?>
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 <script src="<?= asset('js/main.js') ?>" defer></script>
+<script src="<?= asset('js/form-steps.js') ?>" defer></script>
 </body>
 </html>
