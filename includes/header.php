@@ -71,6 +71,7 @@ $flashes = array_filter(['success' => flash('success'), 'error' => flash('error'
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="<?= asset('css/style.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/momentum.css') ?>">
+<link rel="stylesheet" href="<?= asset('css/momentum-layout.css') ?>">
 </head>
 <body class="<?= e($body_class ?? '') ?>" data-base="<?= e(BASE_PATH) ?>" data-logged-in="<?= $user ? '1' : '0' ?>" data-server-time="<?= time() * 1000 ?>">
 <a class="skip-link" href="#main">Skip to content</a>

@@ -73,7 +73,7 @@ class InvoicePdf extends FPDF
     private const WHITE = [255, 255, 255];
     private const M = 34.0;          // side margin
     private const W = 527.28;        // 595.28 - 2 × M
-    private const BOTTOM = 805.0;    // keep clear of the page edge
+    private const BOTTOM = 798.0;    // keep clear of the footer line
 
     public function __construct()
     {
@@ -85,13 +85,20 @@ class InvoicePdf extends FPDF
 
     public function Header(): void
     {
-        if ($this->PageNo() === 1) {
-            return;   // page 1 draws its own navy band
-        }
+        // Momentum letterhead: a navy strip down the left edge with a red line beside it, on every page.
         $this->fill(self::DEEP);
-        $this->Rect(0, 0, 595.28, 6, 'F');
+        $this->Rect(0, 0, 12, 841.89, 'F');
         $this->fill(self::GOLD);
-        $this->Rect(0, 6, 595.28, 2.2, 'F');
+        $this->Rect(12, 0, 2.5, 841.89, 'F');
+    }
+
+    public function Footer(): void
+    {
+        $this->stroke(self::RULE);
+        $this->SetLineWidth(.6);
+        $this->Line(self::M, 812, self::M + self::W, 812);
+        $this->put(self::M, 818, self::W - 60, COMPANY_LEGAL_NAME . '   |   ' . COMPANY_PHONE . '   |   ' . company_email() . '   |   ' . COMPANY_REGISTRATION, 6.6, '', self::GREY);
+        $this->put(self::M + self::W - 60, 818, 60, 'Page ' . $this->PageNo(), 6.6, 'B', self::DEEP, 0, 'R');
     }
 
     // ── helpers ──
@@ -105,6 +112,12 @@ class InvoicePdf extends FPDF
     private static function money(float $n): string
     {
         return 'R' . number_format($n, 2, '.', ' ');
+    }
+
+    /** Dashed lines from here on; SetDash() with no arguments goes back to solid. */
+    private function SetDash(float $black = 0, float $white = 0): void
+    {
+        $this->_out($black > 0 ? sprintf('[%.3F %.3F] 0 d', $black * $this->k, $white * $this->k) : '[] 0 d');
     }
 
     private function fill(array $c): void { $this->SetFillColor(...$c); }
@@ -203,90 +216,63 @@ class InvoicePdf extends FPDF
         $this->SetTitle(self::t('Invoice ' . $invoice['invoice_number'] . ' - Momentum Auctions'), false);
         $this->AddPage();
 
-        // ── Navy band: logo on a white tile, the invoice title and number in white ──
+        // ── Letterhead: logo and company on the left, a large INVOICE and its details on the right ──
+        $y = 30.0;
+        $this->Image(APP_ROOT . '/assets/img/momentum-quote-logo.png', $M, $y, 54, 54);
+        $this->put($M + 64, $y + 6, 230, COMPANY_LEGAL_NAME, 11.5, 'B', self::DEEP);
+        $this->put($M + 64, $y + 22, 230, COMPANY_ADDRESS, 7.4, '', self::MUTED, 9.4);
+        $this->put($M + 64, $y + 32, 230, COMPANY_PHONE . '  ·  ' . company_email(), 7.4, '', self::MUTED, 9.4);
+        $this->put($M + 64, $y + 42, 230, COMPANY_REGISTRATION, 6.8, '', self::GREY, 9);
+        $this->put($M + $W - 220, $y - 2, 220, 'INVOICE', 30, 'B', self::DEEP, 0, 'R');
+        $this->put($M + $W - 220, $y + 32, 220, strtoupper($cfg['title']), 7, 'B', self::GOLD, 0, 'R');
+        $y = 102.0;
         $this->fill(self::DEEP);
-        $this->Rect(0, 0, 595.28, 92, 'F');
-        $this->fill(self::GOLD);
-        $this->Rect(0, 92, 595.28, 4, 'F');
-        $y = 18.0;
-        $this->round($M, $y, 58, 58, 8, self::WHITE);
-        $this->Image(APP_ROOT . '/assets/img/momentum-quote-logo.png', $M + 4, $y + 4, 50, 50);
-        $this->put($M + 70, $y + 14, 260, COMPANY_LEGAL_NAME, 12, 'B', self::WHITE);
-        $this->put($M + 70, $y + 32, 260, 'Vehicle, truck & equipment auctions', 8, '', [201, 203, 232]);
-        $this->put($M + $W - 220, $y + 2, 220, strtoupper($cfg['title']), 7.8, 'B', [201, 203, 232], 0, 'R');
-        $this->put($M + $W - 220, $y + 14, 220, (string) $invoice['invoice_number'], 17, 'B', self::WHITE, 0, 'R');
-        $status = strtoupper((string) (INVOICE_STATUSES[$invoice['status']] ?? $invoice['status']));
-        $this->SetFont('Helvetica', 'B', 6.8);
-        $sw = $this->GetStringWidth(self::t($status)) + 14;
-        $tag = match ($invoice['status']) { 'paid' => self::GREEN, 'deposit_paid' => [30, 58, 110], 'cancelled', 'expired' => self::RED, default => self::GOLD };
-        $this->round($M + $W - $sw, $y + 37, $sw, 13, 6.5, $tag);
-        $this->ink(self::WHITE);
-        $this->Text($M + $W - $sw + 7, $y + 46.2, self::t($status));
-        $y = 104.0;
-        $this->put($M, $y, $W, COMPANY_REGISTRATION . '   ·   ' . COMPANY_ADDRESS . '   ·   ' . COMPANY_PHONE . ' · ' . company_email(), 7, '', self::GREY);
-        $y += 18;
+        $this->Rect($M, $y, $W, 1.4, 'F');
+        $y += 10;
 
-        // ── Bill to · dates ──
-        $bw = ($W - 14) / 2;
-        $ref = invoice_payment_reference($invoice);
-        $contact = implode(' · ', array_filter([(string) $invoice['buyer_phone'], (string) $invoice['buyer_email']]));
-        $h1 = 14 + 9 + 18 + $this->put(0, 0, $bw - 24, 'Payment reference: ' . $ref, 8, '', self::MUTED, 0, 'L', false)
-            + $this->put(0, 0, $bw - 24, $contact, 8, '', self::MUTED, 0, 'L', false) + 10;
-        $sub = $d['finDays'] ? 'Payable by EFT within ' . $d['finDays'] . ' day' . ($d['finDays'] === 1 ? '' : 's') . ' — ' . $cfg['held'] : 'Payable by EFT';
-        $h2 = 14 + 9 + 18 + $this->put(0, 0, $bw - 24, $sub, 8, '', self::MUTED, 0, 'L', false) + 10;
-        $bh = max($h1, $h2, 62);
-        foreach ([[$M, self::GOLD], [$M + $bw + 14, self::GREEN]] as [$bx, $edge]) {
-            $this->round($bx, $y, $bw, $bh, 5, self::SOFT);
-            $this->fill($edge);
-            $this->Rect($bx, $y, 4, $bh, 'F');
-        }
-        $this->put($M + 14, $y + 11, $bw, 'BILL TO', 6.8, 'B', self::GREY);
-        $this->put($M + 14, $y + 22, $bw - 24, (string) $invoice['buyer_name'], 12, 'B', self::DEEP);
-        $yy = $y + 40;
-        $this->SetFont('Helvetica', '', 8);
-        $this->ink(self::MUTED);
-        $this->Text($M + 14, $yy + 7, self::t('Payment reference: '));
-        $px = $M + 14 + $this->GetStringWidth(self::t('Payment reference: '));
-        $this->SetFont('Helvetica', 'B', 8);
-        $this->ink(self::INK);
-        $this->Text($px, $yy + 7, self::t($ref));
-        $this->put($M + 14, $yy + 11, $bw - 24, $contact, 8, '', self::MUTED);
-        $x2 = $M + $bw + 28;
-        $this->put($x2, $y + 11, 100, 'INVOICE DATE', 6.8, 'B', self::GREY);
-        $this->put($x2, $y + 22, 100, date('Y/m/d', $d['finIssued']), 12, 'B', self::DEEP);
+        // Number · date · due · status as one row of labelled cells.
+        $status = (string) (INVOICE_STATUSES[$invoice['status']] ?? $invoice['status']);
+        $cells = [['Invoice no.', (string) $invoice['invoice_number'], self::DEEP], ['Invoice date', date('j M Y', $d['finIssued']), self::DEEP]];
         if ($d['finDue']) {
-            $this->put($x2 + 105, $y + 11, 100, 'DUE DATE', 6.8, 'B', self::GREY);
-            $this->put($x2 + 105, $y + 22, 100, date('Y/m/d', $d['finDue']), 12, 'B', self::RED);
+            $cells[] = ['Pay by', date('j M Y', $d['finDue']), self::RED];
         }
-        $this->put($x2, $y + 40, $bw - 24, $sub, 8, '', self::MUTED);
-        $y += $bh + 14;
-
-        // ── Vehicle banner ──
-        $titleH = $this->put(0, 0, $W - 28, strtoupper((string) $d['finTitle']), 14, 'B', self::WHITE, 17, 'L', false);
-        $vh = 14 + 10 + $titleH + ($d['finPills'] ? 26 : 4) + 8;
-        $this->round($M, $y, $W, $vh, 6, self::DEEP);
-        if ($d['finIsBuyNow']) {
-            $this->fill(self::GOLD);
-            $this->Rect($M, $y, 5, $vh, 'F');
-        }
-        $this->put($M + 16, $y + 12, $W, strtoupper((string) $d['finBanner']), 6.8, 'B', self::GOLD);
-        $this->put($M + 16, $y + 24, $W - 28, strtoupper((string) $d['finTitle']), 14, 'B', self::WHITE, 17);
-        if ($d['finPills']) {
-            $px = $M + 16;
-            $py = $y + 24 + $titleH + 6;
-            $this->SetFont('Helvetica', 'B', 7.2);
-            foreach ($d['finPills'] as $pill) {
-                $pw = $this->GetStringWidth(self::t((string) $pill)) + 16;
-                if ($px + $pw > $M + $W - 10) {
-                    break;
-                }
-                $this->round($px, $py, $pw, 15, 7.5, [13, 18, 112]);
-                $this->ink(self::WHITE);
-                $this->Text($px + 8, $py + 10.3, self::t((string) $pill));
-                $px += $pw + 5;
+        $cells[] = ['Status', $status, match ($invoice['status']) { 'paid' => [18, 112, 74], 'cancelled', 'expired' => self::RED, default => self::GOLD }];
+        $cw = $W / count($cells);
+        foreach ($cells as $i => [$label, $value, $color]) {
+            $cx = $M + $i * $cw;
+            if ($i > 0) {
+                $this->stroke(self::RULE);
+                $this->Line($cx, $y, $cx, $y + 30);
             }
+            $this->put($cx + ($i ? 12 : 0), $y + 2, $cw - 14, strtoupper($label), 6.6, 'B', self::GREY);
+            $this->put($cx + ($i ? 12 : 0), $y + 13, $cw - 14, $value, 11, 'B', $color);
         }
-        $y += $vh + ($d['finIsBuyNow'] ? 8 : 12);
+        $y += 40;
+        $this->stroke(self::RULE);
+        $this->Line($M, $y, $M + $W, $y);
+        $y += 14;
+
+        // ── Billed to (left) · the vehicle (right), divided by a thin rule ──
+        $half = ($W - 24) / 2;
+        $ref = invoice_payment_reference($invoice);
+        $contact = implode("\n", array_filter([(string) $invoice['buyer_phone'], (string) $invoice['buyer_email'], (string) ($invoice['buyer_address'] ?? '')]));
+        $this->put($M, $y, $half, 'BILLED TO', 6.8, 'B', self::GOLD);
+        $ly = $y + 12 + $this->put($M, $y + 12, $half, (string) $invoice['buyer_name'], 12.5, 'B', self::DEEP);
+        $ly += 2 + $this->put($M, $ly + 2, $half, $contact, 7.8, '', self::MUTED, 10);
+        $this->round($M, $ly + 6, $half, 20, 3, self::SOFT);
+        $this->put($M + 8, $ly + 12, $half - 16, 'Payment reference:  ' . $ref, 7.8, 'B', self::DEEP);
+        $ly += 30;
+        $rx = $M + $half + 24;
+        $this->stroke(self::RULE);
+        $this->Line($rx - 12, $y, $rx - 12, max($ly, $y + 70));
+        $this->put($rx, $y, $half, strtoupper((string) $d['finBanner']), 6.8, 'B', self::GOLD);
+        $ry = $y + 12 + $this->put($rx, $y + 12, $half, strtoupper((string) $d['finTitle']), 11.5, 'B', self::DEEP, 14);
+        if ($d['finPills']) {
+            $ry += 2 + $this->put($rx, $ry + 2, $half, implode('   ·   ', array_map('strval', $d['finPills'])), 7.8, '', self::MUTED, 10);
+        }
+        $sub = $d['finDays'] ? 'Payable by EFT within ' . $d['finDays'] . ' day' . ($d['finDays'] === 1 ? '' : 's') . ' - ' . $cfg['held'] : 'Payable by EFT';
+        $ry += 4 + $this->put($rx, $ry + 4, $half, $sub, 7.4, '', self::GREY, 9.4);
+        $y = max($ly, $ry) + 14;
 
         // ── Cash Deal: photos and the four perks ──
         $photos = $d['finIsBuyNow'] && $d['finVehicle'] && function_exists('letter_photos') ? letter_photos((int) $d['finVehicle']['id']) : [];
@@ -298,157 +284,160 @@ class InvoicePdf extends FPDF
                 try {
                     $this->Image($file, $M + $i * ($pw + $gap), $y, $pw, $ph, 'JPG');
                 } catch (Throwable) {
-                    $this->round($M + $i * ($pw + $gap), $y, $pw, $ph, 4, self::SOFT);
+                    $this->round($M + $i * ($pw + $gap), $y, $pw, $ph, 2, self::SOFT);
                 }
             }
             $y += $ph + 8;
         }
         if (!empty($cfg['privileges'])) {
             $gap = 6.0;
-            $cw = ($W - $gap * 3) / 4;
+            $pcw = ($W - $gap * 3) / 4;
             foreach ($cfg['privileges'] as $i => [, $head, $text]) {
-                $cx = $M + $i * ($cw + $gap);
-                $this->round($cx, $y, $cw, 30, 4, [251, 231, 234]);
-                $this->fill(self::GOLD);
-                $this->Rect($cx, $y, 3, 30, 'F');
-                $this->put($cx + 9, $y + 6, $cw - 12, $head, 7.6, 'B', self::DEEP);
-                $this->put($cx + 9, $y + 17, $cw - 12, $text, 6.8, '', self::MUTED);
+                $cx = $M + $i * ($pcw + $gap);
+                $this->stroke(self::RULE);
+                $this->Rect($cx, $y, $pcw, 32, 'D');
+                $this->fill(self::DEEP);
+                $this->Rect($cx, $y, $pcw, 2.5, 'F');
+                $this->put($cx + 8, $y + 7, $pcw - 12, $head, 7.6, 'B', self::DEEP);
+                $this->put($cx + 8, $y + 18, $pcw - 12, $text, 6.8, '', self::MUTED);
             }
-            $y += 30 + 12;
+            $y += 32 + 14;
         }
 
-        // ── The line ──
+        // ── The line: an open table with a navy rule over it ──
         $y = $this->room($y, 80);
-        $this->fill(self::GREEN);
-        $this->Rect($M, $y, $W, 20, 'F');
-        $this->SetFont('Helvetica', 'B', 7.6);
-        $this->ink(self::WHITE);
-        $this->Text($M + 10, $y + 13, 'DESCRIPTION');
-        $this->Text($M + $W - 150, $y + 13, 'QTY');
-        $this->Text($M + $W - 10 - $this->GetStringWidth('AMOUNT (ZAR)'), $y + 13, 'AMOUNT (ZAR)');
+        $this->fill(self::DEEP);
+        $this->Rect($M, $y, $W, 2.2, 'F');
+        $this->SetFont('Helvetica', 'B', 7);
+        $this->ink(self::DEEP);
+        $this->Text($M, $y + 14, 'ITEM');
+        $this->Text($M + $W - 150, $y + 14, 'QTY');
+        $this->Text($M + $W - $this->GetStringWidth('AMOUNT (ZAR)'), $y + 14, 'AMOUNT (ZAR)');
         $y += 20;
-        $dw = $W - 180;
-        $lh = 10 + $this->put($M + 10, $y + 10, $dw, (string) $cfg['line'], 10, 'B', self::INK);
-        $lh += 3 + $this->put($M + 10, $y + $lh + 3, $dw, (string) $d['finLineNote'], 7.8, '', self::MUTED);
-        $this->put($M + $W - 150, $y + 10, 30, '1', 9, '', self::INK);
-        $this->put($M + $W - 140, $y + 10, 130, self::money((float) $d['finDeposit']), 9, '', self::INK, 0, 'R');
-        $y += $lh + 10;
         $this->stroke(self::RULE);
-        $this->SetLineWidth(.6);
+        $this->Line($M, $y, $M + $W, $y);
+        $dw = $W - 180;
+        $lh = 9 + $this->put($M, $y + 9, $dw, (string) $cfg['line'], 10, 'B', self::INK);
+        $lh += 3 + $this->put($M, $y + $lh + 3, $dw, (string) $d['finLineNote'], 7.6, '', self::MUTED);
+        $this->put($M + $W - 150, $y + 9, 30, '1', 9, '', self::INK);
+        $this->put($M + $W - 140, $y + 9, 140, self::money((float) $d['finDeposit']), 10, 'B', self::INK, 0, 'R');
+        $y += $lh + 10;
         $this->Line($M, $y, $M + $W, $y);
         $y += 12;
 
-        // ── Totals and Balance due ──
-        $y = $this->room($y, 16 * count($cfg['rows']) + 20);
-        $sw = ($W - 20) / 2;
-        $sy = $y;
-        foreach ($cfg['rows'] as $i => $row) {
+        // ── Totals on the right, ending in the navy balance bar ──
+        $y = $this->room($y, 16 * count($cfg['rows']) + 60);
+        $tw = $W * .5;
+        $tx = $M + $W - $tw;
+        foreach ($cfg['rows'] as $row) {
             $bold = !empty($row[2]);
-            if ($i === count($cfg['rows']) - 1) {
-                $this->Line($M, $sy, $M + $sw, $sy);
-                $sy += 3;
-            }
             $amount = ((float) $row[1] < 0 ? '- ' : '') . self::money(abs((float) $row[1]));
-            $rh = $this->put($M, $sy + 2, $sw - 90, (string) $row[0], 8.2, $bold ? 'B' : '', $bold ? self::INK : self::MUTED);
-            $this->put($M + $sw - 90, $sy + 2, 90, $amount, 8.2, $bold ? 'B' : '', $bold ? self::INK : self::MUTED, 0, 'R');
-            $sy += max($rh, 11) + 4;
+            $rh = $this->put($tx, $y, $tw - 100, (string) $row[0], 8, $bold ? 'B' : '', $bold ? self::INK : self::MUTED);
+            $this->put($tx + $tw - 100, $y, 100, $amount, 8, $bold ? 'B' : '', $bold ? self::INK : self::MUTED, 0, 'R');
+            $y += max($rh, 11) + 3;
+            $this->stroke(self::RULE);
+            $this->Line($tx, $y - 1.5, $M + $W, $y - 1.5);
         }
-        $dh = 52.0;
-        $dy = $y + max(0, ($sy - $y - $dh) / 2);
-        $this->round($M + $sw + 20, $dy, $sw, $dh, 5, $d['finPaid'] ? self::GREEN : self::GOLD);
-        $this->put($M + $sw + 34, $dy + 9, $sw, $d['finPaid'] ? 'PAYMENT RECEIVED' : 'BALANCE DUE', 7.6, 'B', $d['finPaid'] ? self::WHITE : self::WHITE);
-        $this->put($M + $sw + 20, $dy + 24, $sw - 14, $d['finPaid'] ? self::money((float) $d['finDeposit']) : 'ZAR ' . number_format((float) $d['finDeposit'], 2, '.', ' '),
-            17, 'B', self::WHITE, 0, 'R');
-        $y = max($sy, $dy + $dh) + 12;
+        $y += 4;
+        $this->fill($d['finPaid'] ? [18, 112, 74] : self::DEEP);
+        $this->Rect($tx, $y, $tw, 34, 'F');
+        $this->fill(self::GOLD);
+        $this->Rect($tx, $y, 5, 34, 'F');
+        $this->put($tx + 14, $y + 12, 120, $d['finPaid'] ? 'PAYMENT RECEIVED' : 'BALANCE DUE', 7.6, 'B', self::WHITE);
+        $this->put($tx, $y + 9, $tw - 12, ($d['finPaid'] ? '' : 'ZAR ') . number_format((float) $d['finDeposit'], 2, '.', ' '), 15, 'B', self::WHITE, 0, 'R');
+        $y += 34 + 16;
         if (($refund = invoice_refund_note($invoice)) !== '') {
             $rh = $this->put(0, 0, $W - 30, $refund, 8.2, 'B', self::DEEP, 10.5, 'L', false) + 14;
             $y = $this->room($y, $rh);
-            $this->round($M, $y, $W, $rh, 5, [251, 231, 234]);
+            $this->round($M, $y, $W, $rh, 2, [251, 231, 234]);
             $this->fill(self::GOLD);
             $this->Rect($M, $y, 4, $rh, 'F');
             $this->put($M + 14, $y + 7, $W - 30, $refund, 8.2, 'B', self::DEEP, 10.5);
             $y += $rh + 14;
-        } else {
-            $y += 4;
         }
 
-        // ── What happens next ──
-        $steps = $cfg['steps'];
-        $n = max(1, count($steps));
-        $gap = 7.0;
-        $cw = ($W - $gap * ($n - 1)) / $n;
-        $sh = 0.0;
-        foreach ($steps as $step) {
-            $sh = max($sh, 30 + $this->put(0, 0, $cw - 16, (string) $step[1], 7.2, '', self::MUTED, 9.4, 'L', false)
-                + max(0, $this->put(0, 0, $cw - 40, (string) $step[0], 8.4, 'B', self::DEEP, 10, 'L', false) - 10));
-        }
-        $sh += 8;
-        $y = $this->room($y, $sh + 30);
-        $y = $this->heading($y, 'What happens next');
-        foreach ($steps as $i => $step) {
-            $cx = $M + $i * ($cw + $gap);
-            $this->round($cx, $y, $cw, $sh, 5, self::SOFT);
-            $this->fill(!empty($step[2]) ? self::GREEN : self::GOLD);
-            $this->round($cx + 8, $y + 8, 17, 17, 8.5, !empty($step[2]) ? self::GREEN : self::GOLD);
-            if (!empty($step[2])) {   // done: a white tick
-                $this->stroke(self::WHITE);
-                $this->SetLineWidth(1.6);
-                $this->Line($cx + 12.5, $y + 16.8, $cx + 15.5, $y + 19.8);
-                $this->Line($cx + 15.5, $y + 19.8, $cx + 21, $y + 13.5);
-                $this->SetLineWidth(.6);
-            } else {
-                $this->put($cx + 8, $y + 12, 17, (string) ($i + 1), 8.4, 'B', self::INK, 0, 'C');
-            }
-            $hh = $this->put($cx + 30, $y + 12, $cw - 36, (string) $step[0], 8.4, 'B', self::DEEP, 10);
-            $this->put($cx + 8, $y + 12 + max($hh, 14) + 6, $cw - 16, (string) $step[1], 7.2, '', self::MUTED, 9.4);
-        }
-        $y += $sh + 16;
-
-        // ── Banking details · Terms ──
-        $lw = $W * .44;
-        $rx = $M + $lw + 22;
-        $rw = $W - $lw - 22;
-        $termsH = 0.0;
-        foreach ($cfg['terms'] as $term) {
-            $termsH += $this->put(0, 0, $rw - 14, (string) $term, 7.2, '', self::MUTED, 9.4, 'L', false) + 3;
+        // ── Next steps as a numbered timeline (left) · banking details box (right) ──
+        $lw = $W * .54;
+        $bx = $M + $lw + 20;
+        $bw = $W - $lw - 20;
+        $stepsH = 24.0;
+        foreach ($cfg['steps'] as $step) {
+            $stepsH += max(24, 13 + $this->put(0, 0, $lw - 34, (string) $step[1], 7.2, '', self::MUTED, 9.4, 'L', false)) + 8;
         }
         $bankRows = $withBank ? $bank + ['Reference' => invoice_payment_reference($invoice)] : [];
-        $leftH = $withBank ? 14 * count($bankRows) : 30;
-        $y = $this->room($y, min(max($termsH, $leftH) + 30, 130));   // the terms carry on overleaf if they must
+        $y = $this->room($y, min(max($stepsH, 40 + 14 * count($bankRows)), 300));
         $top = $y;
-        $yl = $this->heading($y, 'Banking details');
+        $yy = $this->heading($y, 'What happens next');
+        $count = count($cfg['steps']);
+        foreach ($cfg['steps'] as $i => $step) {
+            $done = !empty($step[2]);
+            $th = 13 + $this->put(0, 0, $lw - 34, (string) $step[1], 7.2, '', self::MUTED, 9.4, 'L', false);
+            if ($i < $count - 1) {
+                $this->fill(self::RULE);
+                $this->Rect($M + 9, $yy + 18, 1.6, max(24, $th) + 8 - 18 + 2, 'F');
+            }
+            $this->fill($done ? [18, 112, 74] : ($i === 0 ? self::GOLD : self::DEEP));
+            $this->Rect($M, $yy, 19, 19, 'F');
+            if ($done) {
+                $this->stroke(self::WHITE);
+                $this->SetLineWidth(1.6);
+                $this->Line($M + 5, $yy + 10, $M + 8, $yy + 13);
+                $this->Line($M + 8, $yy + 13, $M + 14, $yy + 6.5);
+                $this->SetLineWidth(.6);
+            } else {
+                $this->put($M, $yy + 5, 19, (string) ($i + 1), 8.4, 'B', self::WHITE, 0, 'C');
+            }
+            $this->put($M + 30, $yy + 1, $lw - 34, (string) $step[0], 8.6, 'B', self::DEEP);
+            $this->put($M + 30, $yy + 13, $lw - 34, (string) $step[1], 7.2, '', self::MUTED, 9.4);
+            $yy += max(24, $th) + 8;
+        }
+        // Banking box: dashed navy border.
+        $bankH = 34 + ($withBank ? 0 : 30);
+        foreach ($bankRows as $label => $value) {
+            $bankH += 9 + max(11, $this->put(0, 0, $bw - 24, (string) $value, 8.2, 'B', self::INK, 0, 'L', false)) + 4;
+        }
+        $this->fill(self::SOFT);
+        $this->Rect($bx, $top, $bw, $bankH, 'F');
+        $this->stroke(self::DEEP);
+        $this->SetLineWidth(.8);
+        $this->SetDash(3, 2);
+        $this->Rect($bx, $top, $bw, $bankH, 'D');
+        $this->SetDash();
+        $this->SetLineWidth(.6);
+        $this->put($bx + 12, $top + 10, $bw - 24, 'PAY BY EFT INTO', 7.6, 'B', self::GOLD);
+        $by = $top + 26;
         if ($withBank) {
             foreach ($bankRows as $label => $value) {
-                $this->put($M, $yl, 90, (string) $label, 8.2, '', self::GREY);
-                $yl += max(12, $this->put($M + 90, $yl, $lw - 90, (string) $value, 8.2, 'B', self::INK)) + 2;
+                $this->put($bx + 12, $by, $bw - 24, strtoupper((string) $label), 6.4, 'B', self::GREY);
+                $by += 9 + max(11, $this->put($bx + 12, $by + 9, $bw - 24, (string) $value, 8.2, 'B', self::INK)) + 4;
             }
         } else {
-            $yl += $this->put($M, $yl, $lw, 'On your invoice page (link in your message), or phone ' . COMPANY_PHONE . '. EFT only — we do not accept cash.', 8, '', self::MUTED);
+            $this->put($bx + 12, $by, $bw - 24, 'On your invoice page (link in your message), or phone ' . COMPANY_PHONE . '. EFT only - we do not accept cash.', 7.8, '', self::MUTED);
         }
-        // Terms on the right; if they run past the page, they carry on overleaf.
-        $this->heading($top, 'Terms', $rx);
-        $yr = $top + 24;
-        foreach ($cfg['terms'] as $i => $term) {
-            $th = $this->put(0, 0, $rw - 14, (string) $term, 7.2, '', self::MUTED, 9.4, 'L', false);
-            if ($yr + $th > self::BOTTOM) {
-                $this->AddPage();
-                $yr = 30.0;
-                $yl = 30.0;
-            }
-            $this->put($rx, $yr, 14, ($i + 1) . '.', 7.2, '', self::MUTED);
-            $this->put($rx + 14, $yr, $rw - 14, (string) $term, 7.2, '', self::MUTED, 9.4);
-            $yr += $th + 3;
-        }
-        $y = max($yl, $yr) + 14;
+        $y = max($yy, $top + $bankH) + 16;
 
-        // ── Footer ──
-        $y = $this->room($y, 30);
-        $this->fill(self::GOLD);
-        $this->Rect($M, $y, $W, 3, 'F');
-        $this->round($M, $y + 3, $W, 24, 4, self::DEEP);
-        $this->fill(self::DEEP);
-        $this->Rect($M, $y + 3, $W, 8, 'F');
-        $this->put($M, $y + 11, $W, 'Thank you for choosing ' . SITE_NAME . '   |   ' . COMPANY_LEGAL_NAME . '   |   ' . $d['finSite'], 7.6, '', self::WHITE, 0, 'C');
+        // ── Terms: two columns of small print across the page ──
+        $y = $this->room($y, 60);
+        $y = $this->heading($y, 'Terms');
+        $colW = ($W - 20) / 2;
+        $terms = array_values($cfg['terms']);
+        $half = (int) ceil(count($terms) / 2);
+        $colY = [$y, $y];
+        foreach ($terms as $i => $term) {
+            $c = $i < $half ? 0 : 1;
+            $tx = $M + $c * ($colW + 20);
+            $th = $this->put(0, 0, $colW - 14, (string) $term, 7, '', self::MUTED, 9, 'L', false);
+            if ($colY[$c] + $th > self::BOTTOM) {
+                $this->AddPage();
+                $colY = [30.0, 30.0];
+            }
+            $this->put($tx, $colY[$c], 14, ($i + 1) . '.', 7, 'B', self::DEEP);
+            $this->put($tx + 14, $colY[$c], $colW - 14, (string) $term, 7, '', self::MUTED, 9);
+            $colY[$c] += $th + 3;
+        }
+        $y = max($colY) + 12;
+        $y = $this->room($y, 20);
+        $this->put($M, $y, $W, 'Thank you for choosing ' . SITE_NAME . '. Excellence, honesty and integrity since ' . COMPANY_FOUNDED . '.', 8, 'B', self::DEEP, 0, 'C');
 
         return $this->Output('S');
     }

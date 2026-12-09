@@ -151,10 +151,11 @@ require __DIR__ . '/includes/header.php';
                 </div>
             </div>
         <?php else: ?>
-            <form class="panel" method="post">
+            <form class="panel" method="post" data-steps>
                 <div class="panel-head">Apply for your bidder number</div>
                 <div class="panel-body">
                     <?= csrf_field() ?><?= honeypot_field() ?>
+                    <div class="form-step" data-step-title="About you">
                     <div class="form-grid">
                         <div class="<?= $fieldClass('name') ?>">
                             <label for="name">Your name</label>
@@ -174,6 +175,10 @@ require __DIR__ . '/includes/header.php';
                                    value="<?= e(old('email', (string) ($user['email'] ?? ''))) ?>">
                             <?= $fieldError('email') ?>
                         </div>
+                    </div>
+                    </div>
+                    <div class="form-step" data-step-title="What you want">
+                    <div class="form-grid">
                         <div class="field">
                             <label for="looking_for">What are you looking for?</label>
                             <input class="input" id="looking_for" name="looking_for" placeholder="Toyota Hilux double cab"
@@ -223,6 +228,7 @@ require __DIR__ . '/includes/header.php';
                     <button class="btn btn-brand btn-block mt-2" type="submit">
                         <i class="fa-solid fa-id-card"></i> Send it and get my quote
                     </button>
+                    </div>
                     <p class="help mt-1 mb-0">We reply with the registration deposit of
                        <?= e(registration_deposit_range()) ?> and, if you asked, a finance quote. Nothing is owed until
                        you say yes.
