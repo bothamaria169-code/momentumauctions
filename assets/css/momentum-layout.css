@@ -127,8 +127,8 @@
 
 /* Steps inside a form: one panel at a time, a progress bar on top. */
 .form-steps-bar { display: grid; grid-template-columns: repeat(var(--steps, 3), minmax(0, 1fr)); gap: 0; margin: 0 0 1.4rem; counter-reset: fstep; list-style: none; padding: 0; }
-.form-steps-bar li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding-top: .9rem; font-family: var(--font-display); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8a8db0; border-top: 4px solid var(--mom-line); cursor: pointer; }
-.form-steps-bar li::before { counter-increment: fstep; content: 'Step ' counter(fstep); font-size: .66rem; color: #a5a8c6; }
+.form-steps-bar li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding-top: .9rem; font-family: var(--font-display); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #5b5f80; border-top: 4px solid var(--mom-line); cursor: pointer; }
+.form-steps-bar li::before { counter-increment: fstep; content: 'Step ' counter(fstep); font-size: .66rem; color: #6b6f92; }
 .form-steps-bar li.is-done { border-top-color: var(--brand); color: var(--brand); }
 .form-steps-bar li.is-current { border-top-color: var(--accent); color: var(--brand-deep); }
 .form-steps-bar li.is-current::before { color: var(--accent); }
@@ -192,10 +192,10 @@
 
 /* ── Progress trackers (Cash Deal, finance): a connected line of numbered stops ── */
 .bn-steps, .fq-steps { list-style: none; padding: 0; margin: 1.6rem 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
-.bn-steps li, .fq-steps li { position: relative; background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0; padding: 0 .4rem 0 0; text-align: left; color: #8a8db0; font-size: .8rem; line-height: 1.3; display: flex; flex-direction: column; gap: .45rem; }
+.bn-steps li, .fq-steps li { position: relative; background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0; padding: 0 .4rem 0 0; text-align: left; color: #5b5f80; font-size: .8rem; line-height: 1.3; display: flex; flex-direction: column; gap: .45rem; }
 .bn-steps li::before, .fq-steps li::before { content: ''; position: absolute; top: 17px; left: 38px; right: 4px; height: 3px; background: var(--mom-line); }
 .bn-steps li:last-child::before, .fq-steps li:last-child::before { display: none; }
-.bn-steps li strong { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 3px; background: #fff; border: 2px solid var(--mom-line); color: #8a8db0; font-family: var(--font-display); font-size: 1rem; position: relative; z-index: 1; }
+.bn-steps li strong { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 3px; background: #fff; border: 2px solid var(--mom-line); color: #5b5f80; font-family: var(--font-display); font-size: 1rem; position: relative; z-index: 1; }
 .bn-steps li.done strong, .fq-steps li.done strong { background: var(--brand-deep); border-color: var(--brand-deep); color: #fff; }
 .bn-steps li.done::before, .fq-steps li.done::before { background: var(--brand-deep); }
 .bn-steps li.done, .fq-steps li.done { color: var(--brand-deep); }
@@ -215,3 +215,174 @@
     .fq-steps li::before { display: none; }
     .fq-steps li::after { top: 0; }
 }
+
+/* ==========================================================================
+   Site-wide chrome: Momentum's own header, bands, tabs, footer and the
+   careers and login pages. Everything below is Momentum's, not BidCo's:
+   - the header in two rows — a white top row, then a navy menu bar
+   - page bands and the footer in Momentum's light grey, navy words
+   - category and account tabs underlined, not pills
+   - the careers page in navy and red, not navy and gold
+   ========================================================================== */
+
+/* ── Header: a white top row, then a full-width navy menu bar ──────────── */
+.site-header { border-top: 0; border-bottom: 0; box-shadow: 0 3px 14px rgba(5, 5, 58, .1); }
+.header-top { background: #fff; border-top: 4px solid var(--accent); }
+.header-inner { min-height: 72px; gap: 1.2rem; }
+.header-help { margin-left: auto; border-left: 1px solid var(--mom-line); }
+.header-help i { color: var(--accent); }
+.header-help small { text-transform: uppercase; letter-spacing: .07em; font-size: .66rem; font-weight: 700; color: #5b5f80; }
+.header-help strong { font-family: var(--font-display); color: var(--brand-deep); }
+.header-bar { background: var(--brand-deep); }
+.header-bar .main-nav { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0; gap: 0; }
+.header-bar .main-nav a {
+    color: #fff; background: transparent; padding: .85rem .95rem; font-family: var(--font-display); font-weight: 600;
+    font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; border-bottom: 3px solid transparent;
+}
+.header-bar .main-nav a:hover { color: #fff; background: rgba(255, 255, 255, .08); border-bottom-color: rgba(255, 255, 255, .45); }
+.header-bar .main-nav a.active { color: #fff; background: rgba(255, 255, 255, .06); border-bottom-color: var(--accent); }
+
+@media (min-width: 981px) {
+    /* The links have a row of their own now, so they never fold into a menu button on a desktop. */
+    .nav-toggle { display: none; }
+    .header-inner { flex-wrap: nowrap; padding-block: 0; min-height: 72px; }
+    .header-help { display: flex; }
+    .header-actions { display: flex; width: auto; }
+    .header-bar .main-nav { width: auto; }
+    .announce-contact { display: flex; }
+}
+/* Narrower desktops: the links tighten so all eleven stay on one row. */
+@media (min-width: 981px) and (max-width: 1200px) {
+    .header-bar .main-nav a { padding: .8rem .6rem; font-size: .71rem; letter-spacing: .05em; }
+}
+@media (max-width: 1140px) { .header-help { display: none; } .header-actions { margin-left: auto; } }
+@media (max-width: 980px) {
+    .header-bar { display: none; }
+    .site-header.open .header-bar { display: block; padding-bottom: .5rem; }
+    .site-header.open .header-bar .main-nav { display: flex; flex-direction: column; align-items: stretch; }
+    .site-header.open .header-bar .main-nav a { padding: .8rem .25rem; font-size: .84rem; background: transparent; border-bottom: 1px solid rgba(255, 255, 255, .16); }
+    .site-header.open .header-bar .main-nav a.active { border-bottom-color: rgba(255, 255, 255, .16); border-left: 3px solid var(--accent); padding-left: .7rem; }
+}
+
+/* ── The trust band under the hero: light, navy words, red icons ───────── */
+.trust-strip { background: var(--mom-soft); color: var(--brand-deep); border-top: 1px solid var(--mom-line); border-bottom: 1px solid var(--mom-line); }
+.trust-strip strong { color: var(--brand-deep); }
+.trust-strip span { color: #6b6f92; }
+.trust-strip i { color: var(--accent); }
+.trust-strip .eyebrow { color: var(--accent); }
+
+/* ── The dark closing band: Momentum navy, red highlight ───────────────── */
+.cta-dark { background: var(--brand-deep); color: #c9cbe8; border-top: 4px solid var(--accent); }
+.cta-dark h2 span { color: #ff6b81; }
+
+/* ── Category and account tabs: underlined, never pills ───────────────── */
+.group-tabs { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 1.1rem; border-bottom: 2px solid var(--mom-line); }
+.group-tab {
+    border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: .7rem 1.1rem;
+    margin-bottom: -2px; border-bottom: 3px solid transparent; color: #5b5f80;
+    font-family: var(--font-display); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em;
+}
+.group-tab i { color: #6b6f92; font-size: 1rem; }
+.group-tab small { margin-left: .1rem; background: transparent; color: #6b6f92; padding: 0; font-size: .78rem; }
+.group-tab:hover { border-color: transparent; border-bottom-color: var(--mom-line); color: var(--brand-deep); }
+.group-tab.active, .group-tab.active:hover { background: transparent; border-bottom-color: var(--accent); color: var(--brand-deep); }
+.group-tab.active i, .group-tab.active small { color: var(--accent); }
+.group-tab.active small { background: transparent; }
+.chips-row .cat-pill { background: #fff; border: 1px solid var(--mom-line); color: var(--brand-deep); font-family: var(--font-display); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+.chips-row .cat-pill:hover { background: var(--mom-soft); color: var(--brand-deep); border-color: #b9bcdc; }
+.chips-row .cat-pill.active { background: var(--brand-deep); border-color: var(--brand-deep); color: #fff; }
+
+.tabs { gap: 0; border-bottom: 2px solid var(--mom-line); overflow-x: auto; scrollbar-width: thin; }
+.tabs a {
+    flex: none; padding: .75rem 1.05rem; margin-bottom: -2px; border-bottom: 3px solid transparent; color: #5b5f80;
+    font-family: var(--font-display); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em;
+}
+.tabs a:hover { color: var(--brand-deep); border-bottom-color: var(--mom-line); }
+.tabs a.active { color: var(--brand-deep); border-bottom-color: var(--accent); }
+
+/* The account page: its figures beside the bidder card, as four square tiles. */
+.account-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.account-stats .stat-card { border-radius: var(--radius-sm); border: 1px solid var(--mom-line); box-shadow: none; text-align: left; }
+.account-stats .stat-card .num { font-family: var(--font-display); color: var(--brand-deep); }
+.account-stats .stat-card .label { color: #6b6f92; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 720px) { .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* The numbered circle is drawn by the timeline, so the markup's own number goes. */
+.steps .step .step-num { display: none; }
+
+/* ── Footer: light grey, navy words, a red rule under each heading ─────── */
+.site-footer { background: var(--mom-soft); color: #4a4e72; border-top: 4px solid var(--accent); }
+.footer-chevron { border-color: #dcdeec; }
+.site-footer h4 { color: var(--brand-deep); font-family: var(--font-display); font-size: .88rem; text-transform: uppercase; letter-spacing: .08em; border-bottom: 3px solid var(--accent); }
+.footer-brand p { color: #5b5f80; }
+.footer-links a, .footer-contact a, .site-footer p { color: #4a4e72; }
+.footer-links a:hover, .footer-contact a:hover { color: var(--accent); }
+.footer-contact strong { color: var(--brand-deep); }
+.footer-contact i { color: var(--accent); }
+.socials a { border-radius: 3px; background: var(--brand-deep); color: #fff; }
+.socials a:hover { background: var(--accent); color: #fff; }
+.site-footer .btn-outline-light { background: transparent; border-color: var(--brand-deep); color: var(--brand-deep); }
+.site-footer .btn-outline-light:hover { background: var(--brand-deep); color: #fff; }
+.site-footer .btn-outline-accent:hover { color: #fff; }
+.footer-makes { border-top: 1px solid var(--mom-line); }
+.footer-make-links a { border: 1px solid var(--mom-line); border-radius: 3px; background: #fff; color: #4a4e72; }
+.footer-make-links a:hover { border-color: var(--accent); color: var(--accent); }
+.footer-signup { border-top: 1px solid var(--mom-line); }
+.footer-signup p { color: #5b5f80; }
+.footer-signup .btn-accent { color: #fff; }
+.footer-bottom { border-top: 1px solid var(--mom-line); color: #6b6f92; }
+.footer-banks { color: #6b6f92; }
+.site-footer .eyebrow { color: var(--accent); }
+
+/* ── Careers: Momentum's navy and red, in Momentum's fonts ────────────── */
+.career-hero { background: #fff; color: var(--brand-deep); border-bottom: 1px solid var(--mom-line); box-shadow: inset 0 -4px 0 var(--accent); }
+.career-hero h1, .career-h2, .career-me h1 { font-family: var(--font-display); color: var(--brand-deep); }
+.career-hero h1 span { color: var(--accent); }
+.career-kicker { color: var(--accent); }
+.career-live { color: var(--accent); }
+.career-lede { color: #4a4e72; }
+.career-lede strong { color: var(--brand-deep); }
+.career-invited { color: var(--brand-deep); }
+.career-stats div { background: var(--mom-soft); border: 1px solid var(--mom-line); border-radius: var(--radius-sm); }
+.career-stats strong { font-family: var(--font-display); color: var(--brand-deep); }
+.career-stats span { color: #6b6f92; }
+.career-pay { background: var(--accent-tint); border: 1px solid var(--accent); border-radius: var(--radius-sm); color: var(--brand-deep); }
+.career-pay i { color: var(--accent); }
+.career-hero .btn-outline-light { background: transparent; border-color: var(--brand-deep); color: var(--brand-deep); }
+.career-hero .btn-outline-light:hover { background: var(--brand-deep); color: #fff; }
+.career-hero .btn-accent, .career-form .btn-accent { color: #fff; }
+.career-vac-meta.light { color: #6b6f92; }
+.career-vac-meta.light i, .career-vac-meta i { color: var(--accent); }
+.career-steps li { border-radius: var(--radius); border-color: var(--mom-line); }
+.career-steps li:last-child { background: var(--accent-tint); border-color: #f0c3cb; }
+.career-steps li > span { border-radius: 3px; background: var(--brand-deep); font-family: var(--font-display); }
+.career-steps li:last-child > span { background: var(--accent); color: #fff; }
+.career-grid h3 i { color: var(--accent); }
+.career-board li { border-radius: var(--radius-sm); border-color: var(--mom-line); }
+.career-board .pos { border-radius: 3px; background: var(--mom-soft); color: var(--brand-deep); }
+.career-board li:first-child .pos { background: var(--accent); color: #fff; }
+.career-form { border-top: 5px solid var(--brand-deep); }
+.career-ring { background: conic-gradient(var(--accent) calc(var(--pct) * 1%), #e3e5f1 0); }
+.career-ring > div { background: var(--brand-deep); }
+.career-ring strong { font-family: var(--font-display); }
+.career-status { color: #4a4e72; }
+.career-status i { color: var(--accent); }
+.career-dots > span { border: 2px dashed #b9bcdc; color: #6b6f92; border-radius: 3px; }
+.career-dots > span.on { background: var(--accent); border: 2px solid var(--accent); color: #fff; }
+.career-dots > span.goal { border-style: solid; border-color: var(--brand-deep); color: var(--brand-deep); }
+.career-dots.small > span { border-color: #b9bcdc; }
+.career-dots.small > span.on { background: var(--accent); border-color: var(--accent); }
+.career-leads li { border-radius: var(--radius-sm); border-color: var(--mom-line); }
+.career-pill { border-radius: 3px; background: var(--mom-soft); color: #5b5f80; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; }
+.career-everyone { border-radius: var(--radius); }
+.career-role-grid .form-card { border-top: 5px solid var(--brand-deep); }
+
+/* ── Login and the password pages: a tinted column, a square navy card ── */
+.auth-form-col { background: var(--mom-soft); }
+.auth-card.form-card { border: 1px solid var(--mom-line); border-top: 5px solid var(--brand-deep); box-shadow: 0 14px 34px rgba(5, 5, 58, .08); padding: 2.2rem; }
+.auth-card h1 { font-family: var(--font-display); color: var(--brand-deep); }
+.auth-card .view-all { color: var(--accent); font-weight: 700; }
+.btn-google { border-radius: var(--radius-sm); border-color: var(--mom-line); text-transform: none; letter-spacing: 0; font-weight: 600; }
+.auth-or { color: #5b5f80; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.auth-or::before, .auth-or::after { border-top: 1px solid var(--mom-line); }
+.auth-side { background-color: var(--brand-deep); }

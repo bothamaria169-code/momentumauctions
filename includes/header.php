@@ -94,6 +94,7 @@ $flashes = array_filter(['success' => flash('success'), 'error' => flash('error'
 </div>
 
 <header class="site-header" id="siteHeader">
+    <div class="header-top">
     <div class="container header-inner">
         <a href="<?= url('index.php') ?>" class="brand" aria-label="<?= e(SITE_NAME) ?> home">
             <img src="<?= asset('img/momentum-logo.png') ?>" alt="<?= e(SITE_NAME) ?>" width="142" height="50">
@@ -103,11 +104,6 @@ $flashes = array_filter(['success' => flash('success'), 'error' => flash('error'
             <span><small>Need help? Talk to an expert</small><strong><?= e(COMPANY_PHONE) ?></strong></span>
         </a>
         <button class="nav-toggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
-        <nav class="main-nav" id="mainNav" aria-label="Main">
-            <?php foreach ($nav as $key => [$label, $href]): ?>
-                <a href="<?= e($href) ?>"<?= $active_nav === $key ? ' class="active" aria-current="page"' : '' ?>><?= e($label) ?></a>
-            <?php endforeach; ?>
-        </nav>
         <div class="header-actions">
             <?php if ($user): ?>
                 <?php if ($user['role'] === 'admin'): ?>
@@ -123,6 +119,14 @@ $flashes = array_filter(['success' => flash('success'), 'error' => flash('error'
                 <a class="btn btn-brand btn-sm" href="<?= url('register.php') ?>">Register to bid</a>
             <?php endif; ?>
         </div>
+    </div>
+    </div>
+    <div class="header-bar">
+        <nav class="container main-nav" id="mainNav" aria-label="Main">
+            <?php foreach ($nav as $key => [$label, $href]): ?>
+                <a href="<?= e($href) ?>"<?= $active_nav === $key ? ' class="active" aria-current="page"' : '' ?>><?= e($label) ?></a>
+            <?php endforeach; ?>
+        </nav>
     </div>
 </header>
 

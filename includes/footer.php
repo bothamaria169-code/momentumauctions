@@ -4,7 +4,7 @@
     <span class="footer-chevron" aria-hidden="true"></span>
     <div class="container footer-main">
         <div class="footer-brand">
-            <img src="<?= asset('img/momentum-logo-white.png') ?>" alt="<?= e(SITE_NAME) ?>" width="165" height="58" loading="lazy">
+            <img src="<?= asset('img/momentum-logo.png') ?>" alt="<?= e(SITE_NAME) ?>" width="165" height="58" loading="lazy">
             <p>South Africa's leading vehicle auction house since <?= COMPANY_FOUNDED ?>. Quality, transparency, and excellence in every transaction.</p>
             <div class="footer-buttons">
                 <a class="btn btn-outline-light btn-sm" href="<?= url('contact.php') ?>">Contact</a>
