@@ -79,9 +79,9 @@ define('COMPANY_FOUNDED', 2010);
 define('COMPANY_REG_NO', '2023/774786/07');   // CIPC company registration
 define('COMPANY_TAX_NO', '9399106229');       // SARS VAT number
 define('COMPANY_REGISTRATION', 'Reg. no. ' . COMPANY_REG_NO . ' · VAT no. ' . COMPANY_TAX_NO);
-define('COMPANY_PHONE', '010 516 0683');
-define('COMPANY_PHONE_LINES', '010 516 0683');
-define('COMPANY_PHONE_INTL', '+27105160683');
+define('COMPANY_PHONE', '071 965 2014');
+define('COMPANY_PHONE_LINES', '071 965 2014');
+define('COMPANY_PHONE_INTL', '+27719652014');
 define('COMPANY_EMAIL', env('COMPANY_EMAIL', 'info@momentumauctions.co.za'));
 // Payments, banking details and finance applications go to the finance department.
 define('COMPANY_EMAIL_FINANCE', env('COMPANY_EMAIL_FINANCE', 'finance@momentumauctions.co.za'));
@@ -119,7 +119,7 @@ define('MAIL_FINANCE', env('MAIL_FINANCE', ''));   // where banking requests, sl
 
 // ── WhatsApp ──────────────────────────────────────────────────
 // International format, digits only (27 = South Africa, no leading 0 and no spaces).
-define('COMPANY_WHATSAPP', env('COMPANY_WHATSAPP', '27105160683'));
+define('COMPANY_WHATSAPP', env('COMPANY_WHATSAPP', '27719652014'));
 
 // ── Viewing days ──────────────────────────────────────────────
 // Lots are only viewed on one day a week, and only by bidders whose registration is
