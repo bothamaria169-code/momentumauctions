@@ -520,8 +520,11 @@ button, input, select, textarea { font: inherit; }
 .admin-vcard-photo .approve-tick { z-index: 3; }
 a.admin-vcard-body { color: var(--ink, #14151a); text-decoration: none; }
 .admin-vcard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .5rem .6rem; border-top: 1px solid var(--line, #dfe5e1); }
-.admin-vcard-sold { display: flex; gap: .3rem; flex: 1; min-width: 0; }
-.admin-vcard-sold .select { flex: 1; min-width: 0; width: auto; padding: .3rem .4rem; font-size: .8rem; }
+/* The date/"how it sold" control and its button take a row of their own inside the card:
+   at 250px a card has no room for them beside Edit, and they used to squash to nothing. */
+.admin-vcard-sold { display: flex; gap: .3rem; flex: 1 0 100%; min-width: 0; }
+.admin-vcard-sold .select, .admin-vcard-sold .input { flex: 1; min-width: 0; width: auto; padding: .3rem .4rem; font-size: .8rem; }
+.admin-vcard-sold .btn { flex: none; white-space: nowrap; }
 .admin-vcard { display: flex; flex-direction: column; border: 1px solid var(--line, #dfe5e1); border-radius: var(--radius-sm, 8px); background: #fff; color: var(--ink, #14151a); text-decoration: none; overflow: hidden; transition: box-shadow .15s ease, transform .15s ease; }
 .admin-vcard:hover, .admin-vcard:focus-visible { color: var(--ink, #14151a); box-shadow: 0 6px 18px rgba(0, 0, 0, .12); transform: translateY(-2px); }
 .admin-vcard-photo { position: relative; display: block; aspect-ratio: 4 / 3; background: #e3e8e5; }
@@ -645,9 +648,10 @@ a.admin-vcard-body { color: var(--ink, #14151a); text-decoration: none; }
 .admin-main { padding: 1.6rem clamp(1rem, 3vw, 2.2rem); min-width: 0; }
 .admin-topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
 .admin-topbar h1 { font-size: 2.1rem; margin: 0; }
-.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 1rem; margin-bottom: 1.4rem; }
+/* 200px, and a slightly smaller figure: at 180px a six-figure rand amount spilled out of its tile. */
+.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem; margin-bottom: 1.4rem; }
 .stat-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.2rem; box-shadow: var(--shadow-xs); }
-.stat-card .num { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; color: var(--brand); line-height: 1; }
+.stat-card .num { font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--brand); line-height: 1; }
 .stat-card .label { font-size: .82rem; color: var(--muted); font-weight: 600; margin-top: .3rem; }
 .admin-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; box-shadow: var(--shadow-xs); margin-bottom: 1.2rem; }
 .admin-card h2 { font-size: 1.4rem; }
@@ -1325,11 +1329,14 @@ a.trust-item .fa-google { color: #4285f4; }
 .desk-clock .urgent { color: #ffd23f; }
 .desk-body { display: flex; flex-direction: column; gap: .35rem; padding: .75rem .8rem .85rem; flex: 1; }
 .desk-title { font-size: 1.02rem; line-height: 1.25; }
-.desk-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin-top: .2rem; }
-.desk-figures > div { background: var(--bg); border-radius: 6px; padding: .35rem .4rem; min-width: 0; }
+/* Three figures across a 270px card leaves about 89px each, and a six-figure rand amount
+   used to spill into its neighbour. The type is a notch smaller and the row folds to two
+   when the card is narrower still. */
+.desk-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 86px), 1fr)); gap: .3rem; margin-top: .2rem; }
+.desk-figures > div { background: var(--bg); border-radius: 6px; padding: .35rem .32rem; min-width: 0; }
 .desk-figures small { display: block; font-size: .66rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.desk-figures b { display: block; font-family: var(--font-display); font-size: 1.05rem; white-space: nowrap; }
-.desk-figures > div:first-child b { color: var(--brand); font-size: 1.2rem; }
+.desk-figures b { display: block; font-family: var(--font-display); font-size: .92rem; white-space: nowrap; }
+.desk-figures > div:first-child b { color: var(--brand); font-size: 1rem; }
 .desk-leader { font-size: .82rem; color: var(--muted); }
 .desk-card.is-leading .desk-leader { color: var(--brand-dark); font-weight: 700; }
 .desk-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem; margin-top: auto; padding-top: .3rem; }
