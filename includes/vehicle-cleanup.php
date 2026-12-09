@@ -236,3 +236,86 @@ function dealer_skipped_refs(int $dealerId): array
     $stmt->execute([$dealerId]);
     return array_fill_keys(array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN)), true);
 }
+
+/**
+ * Vehicles already on the site that look like this one, for Add stock and the vehicle form, so the
+ * same vehicle is not listed twice. $f: make, model, year, mileage, vin, stock_code (any may be empty).
+ * "sure" matches (same VIN or stock code, or same year, make, model and km within 500) block saving
+ * until the office ticks that it is a different vehicle.
+ * @return list<array{id: int, title: string, status: string, url: string, edit: string, reason: string, sure: bool}>
+ */
+function vehicle_find_matches(array $f, int $excludeId = 0): array
+{
+    $pdo = db();
+    $out = [];
+    $add = static function (array $v, string $reason, bool $sure) use (&$out, $excludeId): void {
+        $id = (int) $v['id'];
+        if ($id === $excludeId || (isset($out[$id]) && $out[$id]['sure'])) {
+            return;
+        }
+        $out[$id] = ['id' => $id, 'title' => vehicle_title($v), 'status' => (string) $v['status'], 'url' => vehicle_url($v),
+            'edit' => url('admin/vehicle-edit.php', ['id' => $id]), 'reason' => $reason, 'sure' => $sure];   // a sold car counts too: it must not come back as new stock
+    };
+    $cols = 'id, slug, year, make, model, mileage, status, stock_code' . (has_column('vehicles', 'vin') ? ', vin' : '');
+    $vin = strtoupper(preg_replace('~[^A-Za-z0-9]~', '', (string) ($f['vin'] ?? '')));
+    if (strlen($vin) >= 11 && has_column('vehicles', 'vin')) {
+        $q = $pdo->prepare("SELECT {$cols} FROM vehicles WHERE UPPER(REPLACE(REPLACE(vin, ' ', ''), '-', '')) = ?");
+        $q->execute([$vin]);
+        foreach ($q->fetchAll() as $v) {
+            $add($v, 'same VIN', true);
+        }
+    }
+    $code = trim((string) ($f['stock_code'] ?? ''));
+    if ($code !== '') {
+        $q = $pdo->prepare("SELECT {$cols} FROM vehicles WHERE UPPER(TRIM(stock_code)) = UPPER(?)");
+        $q->execute([$code]);
+        foreach ($q->fetchAll() as $v) {
+            $add($v, 'same stock code', true);
+        }
+    }
+    $make = mb_strtoupper(trim((string) ($f['make'] ?? '')));
+    $year = (int) ($f['year'] ?? 0);
+    $model = mb_strtoupper(trim((string) ($f['model'] ?? '')));
+    if ($make !== '' && $year > 0 && $model !== '') {
+        // The first word of the model ("HILUX", "POLO", "QUANTUM") must match; versions are written many ways.
+        $first = preg_split('~[\s/]+~', $model)[0] ?? $model;
+        $km = (int) preg_replace('~\D~', '', (string) ($f['mileage'] ?? ''));
+        $q = $pdo->prepare("SELECT {$cols} FROM vehicles WHERE year = ? AND UPPER(TRIM(make)) = ? AND UPPER(model) LIKE ? AND status <> 'withdrawn' ORDER BY id DESC LIMIT 30");
+        $q->execute([$year, $make, $first . '%']);
+        foreach ($q->fetchAll() as $v) {
+            $vkm = (int) $v['mileage'];
+            if ($km > 1000 && $vkm > 1000) {
+                if (abs($km - $vkm) <= 500) {
+                    $add($v, 'same year, model and km (' . format_km($vkm) . ')', true);
+                }
+                continue;   // both have km and they differ: a different vehicle
+            }
+            $add($v, 'same year and model' . ($km > 1000 || $vkm > 1000 ? ', km missing on one of them' : ', no km to compare'), false);
+        }
+    }
+    usort($out, static fn($a, $b) => [$b['sure'], $b['id']] <=> [$a['sure'], $a['id']]);
+    return array_values($out);
+}
+
+/** The warning box with the matching vehicles, for the vehicle form. */
+function vehicle_matches_html(array $matches, bool $askToConfirm): string
+{
+    if (!$matches) {
+        return '';
+    }
+    $sure = array_filter($matches, static fn($m) => $m['sure']);
+    $status = ['draft' => 'Draft', 'coming_soon' => 'Coming soon', 'active' => 'On auction', 'ended' => 'Closed', 'sold' => 'Sold', 'withdrawn' => 'Withdrawn'];
+    $html = '<div class="admin-card dup-warn' . ($sure ? ' is-sure' : '') . '"><h2><i class="fa-solid fa-clone"></i> '
+        . ($sure ? 'This vehicle may already be on the site' : 'Similar vehicles already on the site') . '</h2>'
+        . '<p class="help">' . ($sure ? 'Check these before saving, so the same vehicle is not listed twice.' : 'Probably different vehicles, but have a quick look.') . '</p><ul class="dup-list">';
+    foreach (array_slice($matches, 0, 6) as $m) {
+        $html .= '<li><strong>' . e($m['title']) . '</strong> <span class="tag' . ($m['sure'] ? ' red' : '') . '">' . e($m['reason']) . '</span> <span class="help">'
+            . e($status[$m['status']] ?? $m['status']) . '</span> <a href="' . e($m['edit']) . '" target="_blank" rel="noopener">Open it</a>'
+            . (in_array($m['status'], ['active', 'coming_soon', 'ended'], true) ? ' · <a href="' . e($m['url']) . '" target="_blank" rel="noopener">See on the site</a>' : '') . '</li>';
+    }
+    $html .= '</ul>';
+    if ($askToConfirm && $sure) {
+        $html .= '<label class="check mt-1"><input type="checkbox" name="not_duplicate" value="1" form="vehicle-form"> I checked: this is a different vehicle — save it anyway</label>';
+    }
+    return $html . '</div>';
+}

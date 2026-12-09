@@ -416,3 +416,288 @@ function stock_assist_attach_photos(int $vehicleId, array $photos): int
     stock_assist_discard_photos($photos);
     return $added;
 }
+
+/**
+ * Partner names that must never show on our listings: the auction partners and the dealers we
+ * import from, plus any the office adds on Admin → Add a vehicle. Used to scrub the model,
+ * description and highlights.
+ * @return list<string>
+ */
+function stock_assist_partner_names(): array
+{
+    $names = array_filter(array_map('trim', preg_split('/[\n,]+/', setting('partner_names', '')) ?: []));
+    if (defined('AHG_NAME')) {
+        $names[] = AHG_NAME;
+    }
+    array_push($names, 'Auction Hub', 'AuctionHub', 'Easy Auctions', 'EasyAuctions', 'AHG');
+    if (has_tables('dealers')) {
+        foreach (db()->query('SELECT name FROM dealers')->fetchAll(PDO::FETCH_COLUMN) as $n) {
+            $names[] = (string) $n;
+        }
+    }
+    return array_values(array_unique(array_filter($names, static fn($n) => mb_strlen($n) >= 3)));
+}
+
+/**
+ * Takes partner details out of a piece of text. A sentence (or line) that names a partner, gives a
+ * phone number, email or link, or says call/contact/visit is dropped whole, so nothing reads oddly.
+ * Short text (a model name) just loses the name and any brackets left empty.
+ */
+function stock_assist_scrub(string $text): string
+{
+    $names = stock_assist_partner_names();
+    $nameRx = $names ? '~\b(' . implode('|', array_map(static fn($n) => preg_quote($n, '~'), $names)) . ')\b~iu' : null;
+    $contactRx = '~(?:\+27|\b0)\d{2}[\s\-]?\d{3}[\s\-]?\d{4}\b|\S+@\S+\.\S+|https?://\S+|www\.\S+|\.co\.za\b|\b(call|contact|whatsapp|visit|enquire|phone|sms)\b~iu';
+    if (mb_strlen($text) <= 80 && !str_contains($text, "\n")) {
+        $text = $nameRx ? (string) preg_replace($nameRx, '', $text) : $text;
+        $text = (string) preg_replace(['~\(\s*\)|\[\s*\]~u', '~\s+[-–|·]\s*$~u', '~\s{2,}~u'], ['', '', ' '], $text);
+        return trim($text, " -–|·,");
+    }
+    $out = [];
+    foreach (preg_split('~\R~u', $text) ?: [] as $line) {
+        $keep = [];
+        foreach (preg_split('~(?<=[.!?])\s+~u', $line) ?: [] as $sentence) {
+            if (($nameRx && preg_match($nameRx, $sentence)) || preg_match($contactRx, $sentence)) {
+                continue;
+            }
+            $keep[] = $sentence;
+        }
+        $out[] = trim(implode(' ', $keep));
+    }
+    return trim((string) preg_replace("~\n{3,}~", "\n\n", implode("\n", $out)));
+}
+
+/**
+ * Saves what the assistant read as a DRAFT vehicle (never public), after checking it is not a
+ * vehicle we already have or already sold. It then waits on Approve new stock for the office.
+ * @return array{ok: bool, id?: int, message: string, matches?: list<array>}
+ */
+function stock_assist_save_draft(array $result, bool $buyNow, array $photos, bool $notDuplicate): array
+{
+    $f = (array) ($result['fields'] ?? []);
+    $make = mb_strtoupper(trim((string) ($f['make'] ?? '')));
+    $model = stock_assist_scrub(trim((string) ($f['model'] ?? '')));
+    if ($make === '' || $model === '') {
+        return ['ok' => false, 'message' => 'The make and model could not be read — paste clearer details, or use "Fill in the vehicle form".'];
+    }
+    $vin = strtoupper(preg_replace('/[\s-]+/', '', (string) ($f['vin'] ?? '')));
+    $matches = function_exists('vehicle_find_matches') ? vehicle_find_matches(['make' => $make, 'model' => $model, 'year' => $f['year'] ?? null,
+        'mileage' => $f['mileage'] ?? null, 'vin' => $vin, 'stock_code' => '']) : [];
+    $sure = array_values(array_filter($matches, static fn($m) => $m['sure']));
+    if ($sure && !$notDuplicate) {
+        return ['ok' => false, 'matches' => $sure, 'message' => 'Not saved — this looks like ' . $sure[0]['title'] . ' (' . $sure[0]['status'] . ', ' . $sure[0]['reason']
+            . '), which we already have. Tick "It is a different vehicle" only if you are sure.'];
+    }
+    $data = stock_assist_draft_data($result, $buyNow, $make, $model) + ['status' => 'draft', 'starting_bid' => 0];
+    $price = $data['price'];
+    $data['slug'] = unique_slug('vehicles', slugify("{$data['make']} {$data['model']} {$data['year']}"));
+    $pdo = db();
+    $pdo->prepare('INSERT INTO vehicles (' . implode(', ', array_keys($data)) . ') VALUES (' . implode(', ', array_fill(0, count($data), '?')) . ')')
+        ->execute(array_values($data));
+    $id = (int) $pdo->lastInsertId();
+    $added = $photos ? stock_assist_attach_photos($id, $photos) : 0;
+    return ['ok' => true, 'id' => $id, 'message' => vehicle_title($data) . ' saved as a draft with ' . $added . ' photo' . ($added === 1 ? '' : 's')
+        . ($price ? ' and a Cash Deal price of ' . format_rand($price) : '') . '.'];
+}
+
+/** The vehicles-table columns for a draft built from what the reader found (shared by Save as draft and the background tidy). */
+function stock_assist_draft_data(array $result, bool $buyNow, string $make, string $model): array
+{
+    $f = (array) ($result['fields'] ?? []);
+    $vin = strtoupper(preg_replace('/[\s-]+/', '', (string) ($f['vin'] ?? '')));
+    $highlights = [];
+    foreach ((array) ($result['highlights'] ?? []) as $line) {
+        if (str_contains((string) $line, ':')) {
+            [$label, $value] = array_map('trim', explode(':', stock_assist_scrub((string) $line), 2));
+            if ($label !== '' && $value !== '') {
+                $highlights[] = [$label, $value];
+            }
+        }
+    }
+    $price = $buyNow && !empty($result['price']) ? (float) $result['price'] : null;
+    $data = [
+        'make' => $make, 'model' => $model,
+        'year' => !empty($f['year']) ? (int) $f['year'] : null,
+        'category' => isset(CATEGORIES[$f['category'] ?? '']) ? $f['category'] : 'car',
+        'body_type' => mb_strtoupper((string) ($f['body_type'] ?? '')) ?: null,
+        'mileage' => !empty($f['mileage']) ? (int) preg_replace('/\D/', '', (string) $f['mileage']) : null,
+        'fuel_type' => mb_strtoupper((string) ($f['fuel_type'] ?? '')) ?: null,
+        'transmission' => mb_strtoupper((string) ($f['transmission'] ?? '')) ?: null,
+        'dekra_grade' => mb_substr((string) ($f['dekra_grade'] ?? ''), 0, 40) ?: null,
+        'location' => 'Randfontein',
+        'description' => stock_assist_scrub((string) ($result['description'] ?? '')) ?: null,
+        'highlights' => $highlights ? json_encode($highlights, JSON_UNESCAPED_UNICODE) : null,
+        'price' => $price, 'buy_now_enabled' => $price ? 1 : 0, 'starting_bid' => $price ?: 0,
+    ];
+    if (has_column('vehicles', 'vin')) {
+        $data['vin'] = function_exists('looks_like_vin') && looks_like_vin($vin) ? $vin : null;
+    }
+    return $data;
+}
+
+/** The vehicle's photos in order: the front photo (the cover), the back photo, then the rest. */
+function stock_assist_photo_files(): array
+{
+    $ok = static fn(array $f): bool => ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK;
+    return array_values(array_filter(array_merge(uploaded_files('photo_front'), uploaded_files('photo_back'), uploaded_files('photos')), $ok));
+}
+
+/** Writes the description fresh in Momentum's words from the vehicle's facts (the partner's wording is not used). */
+function stock_assist_rewrite(array $result): array
+{
+    $f = $result['fields'];
+    // Only the extra facts (e.g. "One owner, full service history"): lines that just repeat the
+    // name, year, mileage, fuel, gearbox, report or price are already in the fields.
+    $extra = [];
+    foreach (preg_split('~\R~', (string) $result['description']) ?: [] as $line) {
+        $t = trim($line);
+        if ($t === '' || preg_match('~\b(19|20)\d{2}\b.*\b' . preg_quote((string) ($f['make'] ?? '~'), '~') . '\b|mileage|\bkm\b|kilomet|\b(petrol|diesel|manual|automatic|auto)\b|dekra|\bprice\b|^R\s?\d~i', $t)) {
+            continue;
+        }
+        $extra[] = rtrim($t, '. ');
+    }
+    $draft = ['make' => $f['make'] ?? '', 'model' => $f['model'] ?? '', 'year' => $f['year'] ?? '', 'category' => $f['category'] ?? 'car',
+        'fuel_type' => $f['fuel_type'] ?? '', 'transmission' => $f['transmission'] ?? '', 'body_type' => $f['body_type'] ?? '',
+        'mileage' => $f['mileage'] ?? 0, 'dekra_grade' => $f['dekra_grade'] ?? '', 'colour' => '', 'location' => '', 'description' => trim(implode('. ', $extra))];
+    $writeError = '';
+    $s = writer_suggest($draft, $writeError);
+    if (trim((string) ($s['description'] ?? '')) !== '') {
+        $result['description'] = (string) $s['description'];
+        foreach ((array) ($s['highlights'] ?? []) as [$label, $val]) {
+            $result['highlights'][] = $label . ': ' . $val;
+        }
+        $result['rewritten'] = ($s['by'] ?? '') === 'AI' ? 'ai' : 'built-in';
+    }
+    return $result;
+}
+
+/** Where pasted details and screenshots wait for the background tidy (never public). */
+function stock_assist_queue_dir(): string
+{
+    $dir = APP_ROOT . '/storage/assist-queue';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+        @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+    }
+    return $dir;
+}
+
+/**
+ * Quick save: no waiting for the AI. The details are read by pattern straight away, partner
+ * details are taken out, the duplicate check runs, the draft is saved with its photos, and the
+ * assistant's full read and Momentum-words description are queued to run in the background.
+ * @param list<array> $screenshots uploaded screenshot files (used when nothing was pasted)
+ */
+function stock_assist_quick_save(string $text, array $screenshots, bool $buyNow, bool $rewrite, array $photoFiles, bool $notDuplicate): array
+{
+    $text = trim(mb_substr($text, 0, 6000));
+    if ($text === '' && !$screenshots) {
+        return ['ok' => false, 'message' => 'Paste the vehicle details (or add a screenshot of them) first.'];
+    }
+    $result = $text !== '' ? stock_assist_clean(stock_assist_patterns($text)) : ['fields' => [], 'highlights' => [], 'description' => '', 'price' => null];
+    $placeholder = empty($result['fields']['make']) || empty($result['fields']['model']);
+    if ($placeholder) {
+        // Not readable by pattern: a clearly-marked placeholder draft until the assistant has read it.
+        $result['fields']['make'] = $result['fields']['make'] ?? 'NEW';
+        $result['fields']['model'] = !empty($result['fields']['model']) ? $result['fields']['model'] : 'VEHICLE (BEING READ)';
+    }
+    $photos = stock_assist_stash_photos($photoFiles);
+    $saved = stock_assist_save_draft($result, $buyNow, $photos, $notDuplicate || $placeholder);
+    if (!$saved['ok']) {
+        stock_assist_discard_photos($photos);
+        return $saved;
+    }
+    $id = (int) $saved['id'];
+    $token = $id . '-' . bin2hex(random_bytes(4));
+    $dir = stock_assist_queue_dir();
+    if ($text !== '') {
+        file_put_contents("{$dir}/{$token}.txt", $text);
+    }
+    $shots = [];
+    foreach (array_slice($screenshots, 0, 4) as $i => $file) {
+        if (($file['error'] ?? 1) === UPLOAD_ERR_OK && is_uploaded_file((string) $file['tmp_name']) && (int) $file['size'] <= 12 * 1024 * 1024
+            && move_uploaded_file((string) $file['tmp_name'], "{$dir}/{$token}-{$i}.img")) {
+            $shots[] = "{$token}-{$i}.img";
+        }
+    }
+    $row = db()->query('SELECT * FROM vehicles WHERE id = ' . $id)->fetch() ?: [];
+    $written = array_intersect_key($row, array_flip(['make', 'model', 'year', 'category', 'body_type', 'mileage', 'fuel_type', 'transmission',
+        'dekra_grade', 'description', 'highlights', 'price', 'starting_bid', 'buy_now_enabled', 'vin', 'slug']));
+    job_queue('assist_tidy', ['id' => $id, 'token' => $token, 'shots' => $shots, 'buy_now' => $buyNow, 'rewrite' => $rewrite, 'written' => $written],
+        'Tidy the new draft: ' . vehicle_title($row));
+    return $saved + ['placeholder' => $placeholder];
+}
+
+/**
+ * The background half of Quick save: the assistant reads the details properly, writes the
+ * description in Momentum's words and fills the draft. A field the office already changed is left as
+ * they set it. Only drafts are touched.
+ * @return array{0: bool, 1: string, 2?: ?string}
+ */
+function stock_assist_tidy(array $a): array
+{
+    $id = (int) ($a['id'] ?? 0);
+    $dir = stock_assist_queue_dir();
+    $token = preg_replace('/[^0-9a-f-]/', '', (string) ($a['token'] ?? ''));
+    $cleanup = static function () use ($dir, $token): void {
+        foreach (glob("{$dir}/{$token}*") ?: [] as $file) {
+            @unlink($file);
+        }
+    };
+    $edit = url('admin/vehicle-edit.php', ['id' => $id]);
+    $row = db()->query('SELECT * FROM vehicles WHERE id = ' . $id)->fetch();
+    if (!$row || $row['status'] !== 'draft') {
+        $cleanup();
+        return [true, 'Nothing to tidy — the vehicle is no longer a draft.'];
+    }
+    $error = '';
+    $result = null;
+    $paths = array_values(array_filter(array_map(static fn($f) => $dir . '/' . basename((string) $f), (array) ($a['shots'] ?? [])), 'is_file'));
+    $text = is_file("{$dir}/{$token}.txt") ? (string) file_get_contents("{$dir}/{$token}.txt") : '';
+    if ($paths) {
+        $result = stock_assist_read_images($paths, $error);
+    }
+    if ((!$result || empty($result['fields']['make'])) && $text !== '') {
+        $result = stock_assist_read_text($text, $error);
+    }
+    if (!$result || empty($result['fields']['make']) || empty($result['fields']['model'])) {
+        $cleanup();
+        return [false, 'The details could not be read — open the draft and fill in the make and model. ' . $error, $edit];
+    }
+    if (!empty($a['rewrite'])) {
+        $result = stock_assist_rewrite($result);
+    }
+    $make = mb_strtoupper(trim((string) $result['fields']['make']));
+    $model = stock_assist_scrub(trim((string) $result['fields']['model']));
+    $new = stock_assist_draft_data($result, !empty($a['buy_now']), $make, $model);
+    $written = (array) ($a['written'] ?? []);
+    $set = [];
+    foreach ($new as $col => $value) {
+        if ($col === 'location' || !array_key_exists($col, $row) || $value === null || $value === '') {
+            continue;
+        }
+        $untouched = !array_key_exists($col, $written) || (string) $row[$col] === (string) $written[$col] || $row[$col] === null || $row[$col] === '';
+        if ($untouched && (string) $row[$col] !== (string) $value) {
+            $set[$col] = $value;
+        }
+    }
+    if ((isset($set['make']) || isset($set['model']) || isset($set['year'])) && (string) $row['slug'] === (string) ($written['slug'] ?? $row['slug'])) {
+        $set['slug'] = unique_slug('vehicles', slugify(($set['make'] ?? $row['make']) . ' ' . ($set['model'] ?? $row['model']) . ' ' . ($set['year'] ?? $row['year'])));
+    }
+    if ($set) {
+        db()->prepare('UPDATE vehicles SET ' . implode(', ', array_map(static fn($c) => "{$c} = ?", array_keys($set))) . ' WHERE id = ?')
+            ->execute([...array_values($set), $id]);
+    }
+    $cleanup();
+    $title = vehicle_title(array_merge($row, $set));
+    $note = '';
+    if (function_exists('vehicle_find_matches')) {
+        $sure = array_values(array_filter(vehicle_find_matches(['make' => $make, 'model' => $model, 'year' => $new['year'], 'mileage' => $new['mileage'],
+            'vin' => (string) ($new['vin'] ?? ''), 'stock_code' => '']), static fn($m) => $m['sure'] && (int) $m['id'] !== $id));
+        if ($sure) {
+            $note = ' ⚠ Check before approving: it looks like ' . $sure[0]['title'] . ' (' . $sure[0]['status'] . ', ' . $sure[0]['reason'] . ').';
+        }
+    }
+    return [$note === '', 'Tidied ' . $title . ': ' . ($set ? count($set) . ' detail(s) filled in' : 'nothing needed changing')
+        . (!empty($result['rewritten']) ? ', description written in Momentum\'s words' : '') . '.' . $note, $edit];
+}

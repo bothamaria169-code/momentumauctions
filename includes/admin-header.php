@@ -96,11 +96,12 @@ $admin_hidden = [
     'news'      => ['Auto news', 'admin/news.php'],
     'csv'       => ['Spreadsheet import', 'admin/import-csv.php'],
     'closeout'  => ['Close out stock', 'admin/close-out.php'],
+    'clearstock' => ['Clear the stock', 'admin/clear-stock.php'],
     'dashboard' => ['Dashboard', 'admin/index.php'],
     'users'     => ['All accounts & staff', 'admin/users.php'],
     'buyermsgs' => ['Buyer messages', 'admin/buyer-messages.php'],
 ];
-$admin_parent = ['templates' => 'email', 'news' => 'articles', 'csv' => 'tools', 'closeout' => 'tools', 'dashboard' => 'analytics', 'users' => 'registrations', 'buyermsgs' => 'today'];
+$admin_parent = ['templates' => 'email', 'news' => 'articles', 'csv' => 'tools', 'closeout' => 'tools', 'clearstock' => 'tools', 'dashboard' => 'analytics', 'users' => 'registrations', 'buyermsgs' => 'today'];
 $admin_groups = array_map(static fn($s) => $s[1], $admin_sections);
 $admin_menu = array_merge(...array_values($admin_groups));   // flat, for anything that looks a page up by key
 $admin_nav ??= '';

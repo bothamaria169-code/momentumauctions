@@ -10,6 +10,7 @@ $tools = [
     ['admin/old-site.php', 'fa-clock-rotate-left', 'Old site data', 'Bring the old Momentum site lots, photos and users across.'],
     ['admin/import-csv.php', 'fa-file-csv', 'Spreadsheet import', 'Upload a CSV of lots, see exactly what it would do, then import.'],
     ['admin/close-out.php', 'fa-box-archive', 'Close out stock', 'Mark a whole category sold in one go before new stock comes in.'],
+    ['admin/clear-stock.php', 'fa-broom', 'Clear the stock', 'Delete every vehicle and keep one as an example, before adding new stock fresh.'],
     ['admin/email-templates.php', 'fa-envelopes-bulk', 'Email templates', 'See every message the website sends, with sample details.'],
     ['admin/news.php', 'fa-newspaper', 'Auto news', 'Switch the motoring news section on or off.'],
 ];

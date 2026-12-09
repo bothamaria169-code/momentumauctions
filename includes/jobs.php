@@ -33,6 +33,7 @@ const JOB_LABELS = [
     'news_refresh'     => 'Read the news feeds',
     'article_write'    => 'Write a buying guide',
     'article_photo'    => 'Make an AI picture for a guide',
+    'assist_tidy'      => 'Tidy a quick-saved vehicle draft',
 ];
 
 function jobs_dir(): string
@@ -283,6 +284,8 @@ function job_execute(string $type, array $a): array
             require_once __DIR__ . '/news.php';
             $s = news_refresh();
             return [true, sprintf('Read %d feed(s): %d new article(s), %d updated, %d preview image(s) found.', $s['feeds'], $s['added'], $s['updated'], $s['images'])];
+        case 'assist_tidy':
+            return stock_assist_tidy($a);
         case 'article_write':
             $error = '';
             $newId = article_write((string) $a['topic'], ($a['status'] ?? 'draft') === 'published' ? 'published' : 'draft', $error);
