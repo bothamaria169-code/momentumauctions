@@ -552,24 +552,33 @@ $stateTag = static fn(string $state): string => match ($state) {
 <?php endif; ?>
 
 <?php if ($editMode): ?>
-<form method="post" class="admin-card quick-edit">
+<form method="post" class="admin-card quick-edit" data-quick-form>
     <?= csrf_field() ?>
-    <input type="hidden" name="save_rows" value="1">
+    <input type="hidden" name="back" value="<?= e((string) ($_SERVER['REQUEST_URI'] ?? '')) ?>">
     <input type="hidden" name="page" value="<?= (int) $page ?>">
-    <input type="hidden" name="q" value="<?= e($filters['q']) ?>">
     <input type="hidden" name="status_filter" value="<?= e($filters['status']) ?>">
     <input type="hidden" name="category_filter" value="<?= e($filters['category']) ?>">
     <input type="hidden" name="event_filter" value="<?= e($filters['event']) ?>">
+    <?php /* The filter travels with the post, so "all in this list" means the same list the page showed. */ ?>
+    <?php foreach (['q', 'view', 'status', 'group', 'category', 'event'] as $filterKey): ?>
+        <input type="hidden" name="<?= e($filterKey) ?>" value="<?= e((string) $filters[$filterKey]) ?>">
+    <?php endforeach; ?>
+    <input type="hidden" name="all_matching" value="" data-all-matching data-total="<?= (int) $total ?>">
     <div class="toolbar">
-        <p class="help mb-0">Change any box, then press <strong>Save all changes</strong>. Only rows you changed are written. Changed boxes turn yellow.</p>
-        <button class="btn btn-brand" type="submit" style="margin-left:auto"><i class="fa-solid fa-floppy-disk"></i> Save all changes</button>
+        <p class="help mb-0">Change any box, then press <strong>Save all changes</strong>. Only rows you changed are written. Changed boxes turn yellow.<br>
+           Or tick the rows on the left to mark them sold, date them or delete them together.</p>
+        <?php if ($total > count($vehicles)): ?>
+            <button class="btn btn-sm btn-outline" type="button" data-select-all><i class="fa-solid fa-list-check"></i> Tick all <?= number_format($total) ?> in this list</button>
+        <?php endif; ?>
+        <button class="btn btn-brand" type="submit" name="save_rows" value="1" style="margin-left:auto"><i class="fa-solid fa-floppy-disk"></i> Save all changes</button>
     </div>
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th></th><th>Vehicle</th><th>Stock code</th><th>Category</th><th>Opening bid</th><th>Reserve</th><th>Closes</th><th>Status</th><th>Location</th><th title="On the homepage Hot list"><i class="fa-solid fa-fire"></i></th></tr></thead>
+            <thead><tr><th><input type="checkbox" data-tick-all aria-label="Tick every row on this page"></th><th></th><th>Vehicle</th><th>Stock code</th><th>Category</th><th>Opening bid</th><th>Reserve</th><th>Closes</th><th>Status</th><th>Location</th><th title="On the homepage Hot list"><i class="fa-solid fa-fire"></i></th></tr></thead>
             <tbody>
             <?php foreach ($vehicles as $v): $rid = (int) $v['id']; $n = static fn(string $f): string => "rows[{$rid}][{$f}]"; ?>
                 <tr>
+                    <td><input type="checkbox" name="ids[]" value="<?= $rid ?>" data-tick aria-label="Tick <?= e(vehicle_title($v)) ?>"></td>
                     <td><a href="<?= url('admin/vehicle-edit.php', ['id' => $rid]) ?>"><img class="thumb" src="<?= e(media($v['cover'])) ?>" alt="" loading="lazy"></a></td>
                     <td><a href="<?= url('admin/vehicle-edit.php', ['id' => $rid]) ?>"><strong><?= e(vehicle_title($v)) ?></strong></a><br><span class="help"><?= (int) $v['image_count'] ?> photos · <?= (int) $v['bid_count'] ?> bids</span></td>
                     <td><input class="input" name="<?= $n('stock_code') ?>" value="<?= e((string) $v['stock_code']) ?>" style="width:100px"></td>
@@ -588,9 +597,10 @@ $stateTag = static fn(string $state): string => match ($state) {
     </div>
     <div class="toolbar mt-2"><button class="btn btn-brand" type="submit" style="margin-left:auto"><i class="fa-solid fa-floppy-disk"></i> Save all changes</button></div>
     <?= pagination_links($page, $pages, ['mode' => 'edit'] + $filters) ?>
+    <?php require APP_ROOT . '/includes/admin-tick-bar.php'; ?>
 </form>
 <script>
-document.querySelectorAll('.quick-edit .input, .quick-edit .select, .quick-edit input[type=checkbox]').forEach(function (el) {
+document.querySelectorAll('.quick-edit .input, .quick-edit .select, .quick-edit input[type=checkbox]:not([data-tick])').forEach(function (el) {
     var start = el.type === 'checkbox' ? el.checked : el.value;
     el.addEventListener('input', mark); el.addEventListener('change', mark);
     function mark() { el.classList.toggle('is-changed', (el.type === 'checkbox' ? el.checked : el.value) !== start); }
@@ -693,28 +703,7 @@ if ($vehicles) {
     </div>
     <?php if (!$vehicles): ?><p class="text-muted">No vehicles match.</p><?php endif; ?>
     <?= pagination_links($page, $pages, $filters) ?>
-    <?php $soldInView = $soldPage || $filters['status'] === 'sold'; ?>
-    <div class="approve-float" data-approve-float hidden>
-        <strong><span data-tick-count-float>0</span> ticked<span data-whole-note hidden> — the whole list</span></strong>
-        <!-- One date box for the ticked lots: use it to date when they sold, or when they were added. -->
-        <input class="input" type="date" name="bulk_date" max="<?= date('Y-m-d') ?>" aria-label="Date for the ticked lots" style="width:auto">
-        <?php if ($soldInView): ?>
-            <button class="btn btn-brand" type="submit" name="bulk_action" value="set_sold_date" data-confirm="Date {n} ticked lot{s} as sold on the date in the box?"><i class="fa-solid fa-calendar-check"></i> Sold on this date</button>
-        <?php endif; ?>
-        <button class="btn btn-outline" type="submit" name="bulk_action" value="set_added_date" data-confirm="Show {n} ticked lot{s} as added on the date in the box?"><i class="fa-solid fa-calendar-plus"></i> Added on this date</button>
-        <?php if ($soldInView): ?>
-            <button class="btn btn-outline" type="submit" name="bulk_action" value="unsell" data-confirm="Take {n} ticked vehicle{s} off the Sold list and put back on the site? The bids are kept."><i class="fa-solid fa-rotate-left"></i> Undo sold</button>
-        <?php endif; ?>
-        <?php if (!$soldPage): ?>
-            <input type="hidden" name="open_bulk_days" value="7">
-            <button class="btn btn-brand" type="submit" name="bulk_action" value="open_auction" data-confirm="Put {n} ticked vehicle{s} on auction for 7 days? Upcoming and no-bid lots get a stock number and lot number."><i class="fa-solid fa-gavel"></i> Put on auction</button>
-            <select class="select" name="cards_sold_via" aria-label="How they sold" style="width:auto">
-                <?php foreach (SOLD_VIA as $key => [$label]): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
-            </select>
-            <button class="btn btn-brand" type="submit" name="bulk_action" value="mark_sold_cards" data-confirm="Mark {n} ticked vehicle{s} sold?"><i class="fa-solid fa-tag"></i> Mark sold</button>
-        <?php endif; ?>
-        <button class="btn btn-outline" type="submit" name="bulk_action" value="delete" data-confirm="Delete {n} ticked vehicle{s} for good? The photos, bids and watchlist entries go too, and this cannot be undone." aria-label="Delete ticked"><i class="fa-solid fa-trash"></i></button>
-    </div>
+    <?php require APP_ROOT . '/includes/admin-tick-bar.php'; ?>
 </form>
 <?php else: ?>
 <form method="post" class="admin-card" data-list-form>
@@ -829,12 +818,11 @@ if ($vehicles) {
 </script>
 <?php endif; ?>
 
-<?php if (!$editMode): ?>
 <script>
-// Ticking, for the cards and the list alike: the boxes on this page, or — with "Tick all N in
+// Ticking, the same in all three views: the boxes on this page, or — with "Tick all N in
 // this list" — every lot the filter shows, which posts a flag the page expands server-side.
 (function () {
-    var form = document.querySelector('[data-card-form], [data-list-form]');
+    var form = document.querySelector('[data-card-form], [data-list-form], [data-quick-form]');
     if (!form) { return; }
     var pageAll = form.querySelector('[data-tick-all]');
     var flag = form.querySelector('[data-all-matching]');
@@ -889,6 +877,5 @@ if ($vehicles) {
     update();
 })();
 </script>
-<?php endif; ?>
 
 <?php require APP_ROOT . '/includes/admin-footer.php'; ?>
