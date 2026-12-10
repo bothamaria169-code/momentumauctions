@@ -5,6 +5,39 @@ require_admin();
 $pdo = db();
 $soldPage = $soldPage ?? false;   // admin/sold.php shows this list with sold lots only
 
+// Which lots the page is showing. Built before the POST handler as well, so "delete all"
+// and the other whole-filter actions work on exactly the set the office is looking at.
+$filters = ['q' => input('q'), 'view' => isset(VEHICLE_VIEWS[input('view')]) ? input('view') : '', 'status' => input('status'), 'group' => isset(CATEGORY_GROUPS[input('group')]) ? input('group') : '', 'category' => input('category'), 'event' => input('event')];
+$editMode = input('mode') === 'edit';
+$listMode = input('mode') === 'list';
+$cardMode = !$editMode && !$listMode;
+$where = ['1=1'];
+$params = [];
+if ($filters['q'] !== '') {
+    $like = '%' . addcslashes($filters['q'], '%_\\') . '%';
+    $where[] = "(CONCAT_WS(' ', v.year, v.make, v.model) LIKE ? OR v.stock_code LIKE ? OR v.body_type LIKE ?)";
+    array_push($params, $like, $like, $like);
+}
+if ($filters['view'] !== '' && !$soldPage) {
+    $where[] = '(' . VEHICLE_VIEWS[$filters['view']][1] . ')';
+} elseif (in_array($filters['status'], ['draft', 'coming_soon', 'active', 'ended', 'sold', 'withdrawn'], true)) {
+    $where[] = 'v.status = ?';
+    $params[] = $filters['status'];
+} else {
+    $where[] = "v.status <> 'sold'";   // sold lots have their own page (Admin → Sold vehicles)
+}
+if (isset(CATEGORIES[$filters['category']])) {
+    $where[] = 'v.category = ?';
+    $params[] = $filters['category'];
+} elseif ($filters['group'] !== '') {
+    $where[] = category_group_sql($filters['group']);
+}
+if ((int) $filters['event'] > 0) {
+    $where[] = 'v.auction_event_id = ?';
+    $params[] = (int) $filters['event'];
+}
+$whereSql = implode(' AND ', $where);
+
 if (is_post()) {
     require_csrf();
     $ids = array_values(array_filter(array_map('intval', (array) ($_POST['ids'] ?? []))));
@@ -14,6 +47,38 @@ if (is_post()) {
     $soldVia = isset(SOLD_VIA[input('sold_via')]) ? input('sold_via') : 'auction';
     // Back to the page the action came from (the cards keep their filter and page).
     $back = str_starts_with(input('back'), url('admin/')) ? input('back') : url('admin/vehicles.php', ['mode' => 'list']);
+
+    // The ticked-cards bar and the list's "With selected" row name their date box differently;
+    // take the first one that was filled in. Returns null when there is no usable date.
+    $pickDate = static function (array $keys): ?int {
+        foreach ($keys as $key) {
+            if (input($key) !== '') {
+                $when = strtotime(input($key));
+                return $when && $when <= time() + 86400 ? $when : null;
+            }
+        }
+        return null;
+    };
+
+    // Delete everything the current filter shows — the whole set, not just this page's ticks.
+    if (input('delete_all') === '1') {
+        if (strtoupper(input('delete_all_confirm')) !== 'DELETE') {
+            flash('error', 'Type DELETE in the box to delete them all. Nothing was deleted.');
+            redirect($back);
+        }
+        $pick = $pdo->prepare("SELECT v.id FROM vehicles v WHERE {$whereSql}");
+        $pick->execute($params);
+        $doomed = array_map('intval', $pick->fetchAll(PDO::FETCH_COLUMN));
+        @set_time_limit(300);
+        $gone = 0;
+        foreach (array_chunk($doomed, 200) as $chunk) {
+            $gone += vehicle_delete($chunk);
+        }
+        flash($gone ? 'success' : 'error', $gone
+            ? $gone . ' vehicle(s) deleted for good, with their photos, bids and watchlist entries.'
+            : 'Nothing matched that filter, so nothing was deleted.');
+        redirect($back);
+    }
 
     // The buttons on each card: mark sold, undo a sale, delete.
     if ((int) input('card_sold') > 0) {
@@ -228,14 +293,32 @@ if (is_post()) {
             ? $changed . ' lot(s) taken off the Sold list and put back — live where the auction is still running, otherwise closed below reserve. Bids were kept.'
             : 'None of the selected lots was marked sold.');
     } elseif ($action === 'set_sold_date') {
-        $when = strtotime((string) input('sold_date'));
-        if (!$when || $when > time() + 86400) {
+        $when = $pickDate(['sold_date', 'bulk_date']);
+        if (!$when) {
             flash('error', 'Pick the date they sold (not in the future).');
             redirect($back);
         }
         $stmt = $pdo->prepare("UPDATE vehicles SET sold_at = ? WHERE id IN ({$in}) AND status = 'sold'");
         $stmt->execute([date('Y-m-d 12:00:00', $when), ...$ids]);
-        flash('success', $stmt->rowCount() . ' sold lot(s) now dated ' . date('j M Y', $when) . '.');
+        $dated = $stmt->rowCount();
+        $skipped = count($ids) - $dated;
+        flash($dated ? 'success' : 'error', $dated
+            ? $dated . ' sold lot(s) now dated ' . date('j M Y', $when) . '.'
+                . ($skipped === 0 ? '' : ($skipped === 1
+                    ? ' One ticked lot is not marked sold, so it was left alone.'
+                    : ' ' . $skipped . ' of the ticked lots are not marked sold, so they were left alone.'))
+            : 'None of the ticked lots is marked sold, so there was no sold date to set.');
+        redirect($back);
+    } elseif ($action === 'set_added_date') {
+        // The date the office counts a lot as added: what the cards and "Newest listings" show.
+        $when = $pickDate(['added_date', 'bulk_date']);
+        if (!$when) {
+            flash('error', 'Pick the date they were added (not in the future).');
+            redirect($back);
+        }
+        $stmt = $pdo->prepare("UPDATE vehicles SET source_created_at = ? WHERE id IN ({$in})");
+        $stmt->execute([date('Y-m-d H:i:s', $when), ...$ids]);
+        flash('success', count($ids) . ' lot(s) now show as added on ' . date('j M Y', $when) . '.');
         redirect($back);
     } elseif ($action === 'set_sold_via') {
         $via = isset(SOLD_VIA[input('sold_via')]) ? input('sold_via') : 'auction';
@@ -316,36 +399,6 @@ if (is_post()) {
     redirect($back);
 }
 
-$filters = ['q' => input('q'), 'view' => isset(VEHICLE_VIEWS[input('view')]) ? input('view') : '', 'status' => input('status'), 'group' => isset(CATEGORY_GROUPS[input('group')]) ? input('group') : '', 'category' => input('category'), 'event' => input('event')];
-$editMode = input('mode') === 'edit';
-$listMode = input('mode') === 'list';
-$cardMode = !$editMode && !$listMode;
-$where = ['1=1'];
-$params = [];
-if ($filters['q'] !== '') {
-    $like = '%' . addcslashes($filters['q'], '%_\\') . '%';
-    $where[] = "(CONCAT_WS(' ', v.year, v.make, v.model) LIKE ? OR v.stock_code LIKE ? OR v.body_type LIKE ?)";
-    array_push($params, $like, $like, $like);
-}
-if ($filters['view'] !== '' && !$soldPage) {
-    $where[] = '(' . VEHICLE_VIEWS[$filters['view']][1] . ')';
-} elseif (in_array($filters['status'], ['draft', 'coming_soon', 'active', 'ended', 'sold', 'withdrawn'], true)) {
-    $where[] = 'v.status = ?';
-    $params[] = $filters['status'];
-} else {
-    $where[] = "v.status <> 'sold'";   // sold lots have their own page (Admin → Sold vehicles)
-}
-if (isset(CATEGORIES[$filters['category']])) {
-    $where[] = 'v.category = ?';
-    $params[] = $filters['category'];
-} elseif ($filters['group'] !== '') {
-    $where[] = category_group_sql($filters['group']);
-}
-if ((int) $filters['event'] > 0) {
-    $where[] = 'v.auction_event_id = ?';
-    $params[] = (int) $filters['event'];
-}
-$whereSql = implode(' AND ', $where);
 $count = $pdo->prepare("SELECT COUNT(*) FROM vehicles v WHERE {$whereSql}");
 $count->execute($params);
 $total = (int) $count->fetchColumn();
@@ -463,6 +516,31 @@ $stateTag = static fn(string $state): string => match ($state) {
     <button class="btn btn-dark" type="submit">Filter</button>
     <a class="btn btn-outline" href="<?= url($self) ?>">Reset</a>
 </form>
+
+<?php if ($total > 0 && !$editMode): ?>
+<!-- Delete the whole filtered set at once. Folded away, and it still wants DELETE typed out. -->
+<details class="admin-card delete-all">
+    <summary><i class="fa-solid fa-trash"></i> Delete all <?= number_format($total) ?> vehicle<?= $total === 1 ? '' : 's' ?> in this list</summary>
+    <p>This deletes every vehicle the list below is showing — all <?= number_format($total) ?> of them, not only the ones on this page.
+       Their photos, bids and watchlist entries go with them. Enquiries, invoices and payments stay, without the link to the vehicle.
+       <strong>It cannot be undone</strong>, so make a backup in cPanel first if you may want them back.</p>
+    <p class="help">Use the tabs and the filter above first if you only want some of them gone — whatever the list shows is what goes.
+       To clear the stock but keep one vehicle as an example, use <a href="<?= e(url('admin/clear-stock.php')) ?>">Clear the stock</a> instead.</p>
+    <form method="post" class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <?= csrf_field() ?>
+        <input type="hidden" name="delete_all" value="1">
+        <input type="hidden" name="back" value="<?= e((string) ($_SERVER['REQUEST_URI'] ?? '')) ?>">
+        <?php foreach (['q', 'view', 'status', 'group', 'category', 'event'] as $filterKey): ?>
+            <input type="hidden" name="<?= e($filterKey) ?>" value="<?= e((string) $filters[$filterKey]) ?>">
+        <?php endforeach; ?>
+        <div class="field" style="min-width:210px;margin:0">
+            <label for="delete_all_confirm">Type DELETE to confirm</label>
+            <input class="input" id="delete_all_confirm" name="delete_all_confirm" autocomplete="off" placeholder="DELETE" required>
+        </div>
+        <button class="btn btn-accent" type="submit" data-confirm="Delete all <?= number_format($total) ?> vehicle<?= $total === 1 ? '' : 's' ?> in this list, with their photos and bids? This cannot be undone."><i class="fa-solid fa-trash"></i> Delete all <?= number_format($total) ?></button>
+    </form>
+</details>
+<?php endif; ?>
 
 <?php if ($editMode): ?>
 <form method="post" class="admin-card quick-edit">
@@ -587,28 +665,34 @@ if ($vehicles) {
                             <button class="btn btn-brand btn-sm" type="submit" name="card_sold" value="<?= (int) $v['id'] ?>" data-confirm="Mark <?= e(vehicle_title($v)) ?> sold?"><i class="fa-solid fa-tag"></i> Mark sold</button>
                         </span>
                     <?php endif; ?>
-                    <button class="btn btn-outline btn-sm" type="submit" name="card_delete" value="<?= (int) $v['id'] ?>" data-confirm="Delete <?= e(vehicle_title($v)) ?> for good?" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
+                    <button class="btn btn-outline btn-sm" type="submit" name="card_delete" value="<?= (int) $v['id'] ?>" data-confirm="Delete <?= e(vehicle_title($v)) ?> for good? Its photos, bids and watchlist entries go too, and this cannot be undone." aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
                 </div>
             </article>
         <?php endforeach; ?>
     </div>
     <?php if (!$vehicles): ?><p class="text-muted">No vehicles match.</p><?php endif; ?>
     <?= pagination_links($page, $pages, $filters) ?>
+    <?php $soldInView = $soldPage || $filters['status'] === 'sold'; ?>
     <div class="approve-float" data-approve-float hidden>
         <strong><span data-tick-count-float>0</span> ticked</strong>
-        <?php if ($soldPage): ?>
-            <input class="input" type="date" name="sold_date" max="<?= date('Y-m-d') ?>" aria-label="Date they sold" style="width:auto">
-            <button class="btn btn-brand" type="submit" name="bulk_action" value="set_sold_date"><i class="fa-solid fa-calendar-check"></i> Set sold date</button>
-            <button class="btn btn-outline" type="submit" name="bulk_action" value="unsell" data-confirm="Take the ticked vehicles off the Sold list and put them back?"><i class="fa-solid fa-rotate-left"></i> Undo sold</button>
-        <?php else: ?>
+        <!-- One date box for the ticked lots: use it to date when they sold, or when they were added. -->
+        <input class="input" type="date" name="bulk_date" max="<?= date('Y-m-d') ?>" aria-label="Date for the ticked lots" style="width:auto">
+        <?php if ($soldInView): ?>
+            <button class="btn btn-brand" type="submit" name="bulk_action" value="set_sold_date" data-confirm="Date {n} ticked lot{s} as sold on the date in the box?"><i class="fa-solid fa-calendar-check"></i> Sold on this date</button>
+        <?php endif; ?>
+        <button class="btn btn-outline" type="submit" name="bulk_action" value="set_added_date" data-confirm="Show {n} ticked lot{s} as added on the date in the box?"><i class="fa-solid fa-calendar-plus"></i> Added on this date</button>
+        <?php if ($soldInView): ?>
+            <button class="btn btn-outline" type="submit" name="bulk_action" value="unsell" data-confirm="Take {n} ticked vehicle{s} off the Sold list and put back on the site? The bids are kept."><i class="fa-solid fa-rotate-left"></i> Undo sold</button>
+        <?php endif; ?>
+        <?php if (!$soldPage): ?>
             <input type="hidden" name="open_bulk_days" value="7">
-            <button class="btn btn-brand" type="submit" name="bulk_action" value="open_auction" data-confirm="Put the ticked vehicles on auction for 7 days? Upcoming and no-bid lots get a stock number and lot number."><i class="fa-solid fa-gavel"></i> Put on auction</button>
+            <button class="btn btn-brand" type="submit" name="bulk_action" value="open_auction" data-confirm="Put {n} ticked vehicle{s} on auction for 7 days? Upcoming and no-bid lots get a stock number and lot number."><i class="fa-solid fa-gavel"></i> Put on auction</button>
             <select class="select" name="cards_sold_via" aria-label="How they sold" style="width:auto">
                 <?php foreach (SOLD_VIA as $key => [$label]): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
             </select>
-            <button class="btn btn-brand" type="submit" name="bulk_action" value="mark_sold_cards" data-confirm="Mark the ticked vehicles sold?"><i class="fa-solid fa-tag"></i> Mark sold</button>
+            <button class="btn btn-brand" type="submit" name="bulk_action" value="mark_sold_cards" data-confirm="Mark {n} ticked vehicle{s} sold?"><i class="fa-solid fa-tag"></i> Mark sold</button>
         <?php endif; ?>
-        <button class="btn btn-outline" type="submit" name="bulk_action" value="delete" data-confirm="Delete the ticked vehicles for good?" aria-label="Delete ticked"><i class="fa-solid fa-trash"></i></button>
+        <button class="btn btn-outline" type="submit" name="bulk_action" value="delete" data-confirm="Delete {n} ticked vehicle{s} for good? The photos, bids and watchlist entries go too, and this cannot be undone." aria-label="Delete ticked"><i class="fa-solid fa-trash"></i></button>
     </div>
 </form>
 <script>
@@ -643,6 +727,7 @@ if ($vehicles) {
                 <option value="mark_sold_finance">Mark sold on finance</option>
                 <option value="set_sold_via">Change how a sold lot sold</option>
                 <option value="set_sold_date">Set the date a sold lot sold</option>
+                <option value="set_added_date">Set the date they were added</option>
                 <option value="unsell">Undo sold — put back (marked sold by mistake)</option>
                 <option value="move_event">Move to an auction</option>
                 <option value="set_close">Set closing times</option>
@@ -668,6 +753,7 @@ if ($vehicles) {
         <div class="field bulk-extra" data-for="adjust_bid" style="min-width:120px"><label for="adjust_percent">Change by %</label><input class="input" id="adjust_percent" name="adjust_percent" placeholder="-10"></div>
         <div class="field bulk-extra" data-for="set_category" style="min-width:150px"><label for="set_category">Category</label><select class="select" id="set_category" name="set_category"><?php foreach (CATEGORIES as $key => $label): ?><option value="<?= $key ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
         <div class="field bulk-extra" data-for="set_sold_date" style="min-width:160px"><label for="sold_date_list">Sold on</label><input class="input" id="sold_date_list" name="sold_date" type="date" max="<?= date('Y-m-d') ?>"></div>
+        <div class="field bulk-extra" data-for="set_added_date" style="min-width:160px"><label for="added_date_list">Added on</label><input class="input" id="added_date_list" name="added_date" type="date" max="<?= date('Y-m-d') ?>"></div>
         <div class="field bulk-extra" data-for="set_location" style="min-width:150px"><label for="set_location">Location</label><input class="input" id="set_location" name="set_location" placeholder="Randfontein"></div>
         <div class="field bulk-extra" data-for="open_auction" style="min-width:120px"><label for="open_bulk_days">Auction runs (days)</label><input class="input" id="open_bulk_days" name="open_bulk_days" type="number" min="1" max="30" value="7"></div>
         <div class="field bulk-extra" data-for="relist" style="min-width:120px"><label for="relist_days">Relist closes in (days)</label><input class="input" id="relist_days" name="relist_days" type="number" min="1" max="60" value="7"></div>
@@ -680,7 +766,7 @@ if ($vehicles) {
             </select>
             <span class="help">Used by the Sold and Approve buttons.</span>
         </div>
-        <button class="btn btn-brand" type="submit" data-confirm="Apply this action to the selected vehicles? Relisting clears bids and deleting cannot be undone.">Apply</button>
+        <button class="btn btn-brand" type="submit" data-confirm="Apply this to the {n} ticked vehicle{s}? Relisting clears bids, and deleting cannot be undone.">Apply</button>
         <span class="help" style="margin-left:auto"><?= $total ?> vehicle<?= $total === 1 ? '' : 's' ?></span>
     </div>
     <div class="table-wrap">

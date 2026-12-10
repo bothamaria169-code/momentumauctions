@@ -1204,6 +1204,16 @@ img.sold-sticker, .vc-media img.sold-sticker, .admin-vcard-photo img.sold-sticke
 .approve-float { position: fixed; left: 50%; bottom: 1rem; z-index: 50; transform: translateX(-50%); display: flex; align-items: center; gap: .6rem;
     padding: .6rem .7rem .6rem 1.1rem; border-radius: 99px; background: var(--ink); color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
 .approve-float[hidden] { display: none; }
+/* The ticked bar now carries a date box and two date buttons, so let it wrap rather than
+   run off the side of a narrow window. */
+.approve-float { flex-wrap: wrap; justify-content: center; max-width: min(95vw, 1180px); border-radius: 18px; }
+/* "Delete all N" under the filter: folded away, and unmistakably the dangerous one. */
+.delete-all { border-left: 4px solid var(--accent); }
+.delete-all > summary { cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 700; color: var(--accent-dark, #a00d25); }
+.delete-all > summary::-webkit-details-marker { display: none; }
+.delete-all > summary::before { content: 'B8'; display: inline-block; width: 1em; transition: transform .15s ease; }
+.delete-all[open] > summary::before { transform: rotate(90deg); }
+.delete-all[open] > summary { margin-bottom: .9rem; }
 @media (max-width: 760px) {
     .approve-grid { grid-template-columns: minmax(0, 1fr); }
     .approve-float { left: .6rem; right: .6rem; transform: none; bottom: calc(5.2rem + env(safe-area-inset-bottom)); border-radius: 14px; justify-content: space-between; flex-wrap: wrap; }

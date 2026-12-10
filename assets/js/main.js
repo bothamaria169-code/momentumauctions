@@ -260,10 +260,23 @@
         if (event.key === 'Escape') $$('.modal:not([hidden])').forEach((m) => { m.hidden = true; });
     });
 
-    // Confirmation prompts on destructive forms/buttons
+    // Confirmation prompts on destructive forms/buttons.
+    // {n} in the message becomes the number of ticked vehicles and {s} its plural "s",
+    // so the box says exactly how many are about to change. With nothing ticked it says
+    // so and stops, instead of asking about a bulk action that would do nothing.
     document.addEventListener('submit', (event) => {
-        const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
-        if (message && !window.confirm(message)) event.preventDefault();
+        let message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
+        if (!message) return;
+        if (message.includes('{n}')) {
+            const picked = event.target.querySelectorAll('input[name="ids[]"]:checked').length;
+            if (!picked) {
+                event.preventDefault();
+                window.alert('Nothing is ticked yet. Tick the vehicles you want, then press the button again.');
+                return;
+            }
+            message = message.split('{n}').join(picked).split('{s}').join(picked === 1 ? '' : 's');
+        }
+        if (!window.confirm(message)) event.preventDefault();
     });
 
     // ── Gallery & lightbox (vehicle page) ─────────────────────

@@ -27,10 +27,10 @@ foreach ($all as $v) {
 
 if (is_post()) {
     require_csrf();
-    $keep = (int) input('keep');
+    $keep = (int) input('keep');   // 0 means keep none: delete every vehicle
     $withSold = input('with_sold') === '1';
-    if (!$keep || !in_array($keep, array_map(static fn($v) => (int) $v['id'], $all), true)) {
-        flash('error', 'Choose the vehicle to keep.');
+    if ($keep !== 0 && !in_array($keep, array_map(static fn($v) => (int) $v['id'], $all), true)) {
+        flash('error', 'Choose the vehicle to keep, or "Keep none".');
     } elseif (strtoupper(trim(input('confirm'))) !== 'DELETE') {
         flash('error', 'Type DELETE in the box to confirm. Nothing was deleted.');
     } else {
@@ -41,9 +41,13 @@ if (is_post()) {
         foreach (array_chunk($ids, 200) as $chunk) {
             $gone += vehicle_delete($chunk);
         }
-        // The kept vehicle stays a hidden draft until the office puts it up again.
-        $pdo->prepare("UPDATE vehicles SET status = 'draft' WHERE id = ? AND status <> 'sold'")->execute([$keep]);
-        flash('success', $gone . ' vehicle(s) deleted. One vehicle is kept as a draft for reference.');
+        if ($keep !== 0) {
+            // The kept vehicle stays a hidden draft until the office puts it up again.
+            $pdo->prepare("UPDATE vehicles SET status = 'draft' WHERE id = ? AND status <> 'sold'")->execute([$keep]);
+        }
+        flash('success', $gone . ' vehicle(s) deleted.' . ($keep !== 0
+            ? ' One vehicle is kept as a draft for reference.'
+            : ' Nothing was kept — the stock is empty.'));
         redirect(url('admin/clear-stock.php'));
     }
     redirect(url('admin/clear-stock.php'));
@@ -61,7 +65,7 @@ require APP_ROOT . '/includes/admin-header.php';
 <div class="admin-card">
     <h2><i class="fa-solid fa-broom"></i> Delete all the stock and keep one for reference</h2>
     <p>There are <strong><?= $counts['unsold'] ?></strong> vehicle(s) not sold and <strong><?= $counts['sold'] ?></strong> sold.
-       This deletes them all except the one you choose below. Their photos, bids and watchlist entries go with them.
+       This deletes them all except the one you choose below — or every last one, if you pick <em>Keep none</em>. Their photos, bids and watchlist entries go with them.
        It cannot be undone, so make a backup in cPanel first if you may want them back.</p>
     <p class="help">The vehicle you keep is set to <strong>Draft (hidden)</strong>, so it stays as an example for the office and is not on the website.
        After this, add new stock under <a href="<?= e(url('admin/stock-assist.php')) ?>">Add stock</a>.
@@ -75,6 +79,7 @@ require APP_ROOT . '/includes/admin-header.php';
         <div class="field field-full">
             <label for="keep">Vehicle to keep</label>
             <select class="input" id="keep" name="keep" required>
+                <option value="0">Keep none — delete every vehicle</option>
                 <?php foreach ($all as $v): ?>
                     <option value="<?= (int) $v['id'] ?>"<?= (int) $v['id'] === $suggest ? ' selected' : '' ?>>
                         <?= e(vehicle_title($v)) ?><?= $v['stock_code'] ? ' · ' . e($v['stock_code']) : '' ?> — <?= e($statusLabels[$v['status']] ?? $v['status']) ?>, <?= (int) $v['photos'] ?> photo(s)
@@ -89,7 +94,7 @@ require APP_ROOT . '/includes/admin-header.php';
             <input class="input" id="confirm" name="confirm" autocomplete="off" required>
         </div>
         <div class="field-full">
-            <button class="btn btn-brand" type="submit" data-confirm="Delete the stock and keep only the chosen vehicle? This cannot be undone."><i class="fa-solid fa-trash"></i> Delete the stock</button>
+            <button class="btn btn-brand" type="submit" data-confirm="Delete the stock, keeping only the vehicle chosen above? Their photos, bids and watchlist entries go too, and this cannot be undone."><i class="fa-solid fa-trash"></i> Delete the stock</button>
         </div>
     </form>
     <?php endif; ?>
