@@ -268,7 +268,11 @@
         let message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
         if (!message) return;
         if (message.includes('{n}')) {
-            const picked = event.target.querySelectorAll('input[name="ids[]"]:checked').length;
+            // "Tick all N in this list" means the whole filtered list, not just this page's boxes.
+            const flag = event.target.querySelector('[data-all-matching]');
+            const picked = flag && flag.value === '1'
+                ? parseInt(flag.getAttribute('data-total'), 10) || 0
+                : event.target.querySelectorAll('input[name="ids[]"]:checked').length;
             if (!picked) {
                 event.preventDefault();
                 window.alert('Nothing is ticked yet. Tick the vehicles you want, then press the button again.');

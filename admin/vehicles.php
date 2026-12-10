@@ -37,11 +37,26 @@ if ((int) $filters['event'] > 0) {
     $params[] = (int) $filters['event'];
 }
 $whereSql = implode(' AND ', $where);
+// Newest stock first; one auction's lots in lot order; sold lots by when they sold.
+$order = match (true) {
+    (int) $filters['event'] > 0 => 'v.lot_number IS NULL, v.lot_number, v.id DESC',
+    $filters['status'] === 'sold' => 'COALESCE(v.sold_at, v.auction_ends_at) DESC, v.id DESC',
+    default => 'COALESCE(v.source_created_at, v.created_at) DESC, v.id DESC',
+};
 
 if (is_post()) {
     require_csrf();
     $ids = array_values(array_filter(array_map('intval', (array) ($_POST['ids'] ?? []))));
     $action = input('bulk_action');
+
+    // "Select all N in this list" ticked the whole filter, not just the open page: fetch the
+    // rest here, in the order the page was showing them (set_close and relist go by position).
+    if (input('all_matching') === '1') {
+        $pick = $pdo->prepare("SELECT v.id FROM vehicles v WHERE {$whereSql} ORDER BY {$order}");
+        $pick->execute($params);
+        $ids = array_map('intval', $pick->fetchAll(PDO::FETCH_COLUMN));
+        @set_time_limit(300);
+    }
 
     // How a lot sold: picked on the row, falling back to the auction.
     $soldVia = isset(SOLD_VIA[input('sold_via')]) ? input('sold_via') : 'auction';
@@ -405,12 +420,6 @@ $total = (int) $count->fetchColumn();
 $perPage = $editMode ? 50 : ($cardMode ? 48 : 25);
 $pages = max(1, (int) ceil($total / $perPage));
 $page = min(max(1, (int) input('page', '1')), $pages);
-// Newest stock first; one auction's lots in lot order; sold lots by when they sold.
-$order = match (true) {
-    (int) $filters['event'] > 0 => 'v.lot_number IS NULL, v.lot_number, v.id DESC',
-    $filters['status'] === 'sold' => 'COALESCE(v.sold_at, v.auction_ends_at) DESC, v.id DESC',
-    default => 'COALESCE(v.source_created_at, v.created_at) DESC, v.id DESC',
-};
 $vehicles = fetch_vehicles($whereSql, $params, $order, $perPage, ($page - 1) * $perPage);
 $events = $pdo->query('SELECT id, title FROM auction_events ORDER BY ends_at DESC')->fetchAll(PDO::FETCH_KEY_PAIR);
 $tabCounts = $pdo->query("SELECT SUM(status <> 'sold') AS listed, SUM(status = 'sold') AS sold FROM vehicles")->fetch();
@@ -607,9 +616,21 @@ if ($vehicles) {
 <form method="post" class="admin-card" data-card-form>
     <?= csrf_field() ?>
     <input type="hidden" name="back" value="<?= e((string) ($_SERVER['REQUEST_URI'] ?? '')) ?>">
+    <?php /* The filter travels with the post, so "all in this list" means the same list the page showed. */ ?>
+    <?php foreach (['q', 'view', 'status', 'group', 'category', 'event'] as $filterKey): ?>
+        <input type="hidden" name="<?= e($filterKey) ?>" value="<?= e((string) $filters[$filterKey]) ?>">
+    <?php endforeach; ?>
+    <input type="hidden" name="all_matching" value="" data-all-matching data-total="<?= (int) $total ?>">
     <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:.6rem">
         <p class="help m-0"><?= number_format($total) ?> vehicle<?= $total === 1 ? '' : 's' ?>. Swipe or use the arrows to see the photos; tick cards to act on several at once.</p>
-        <?php if ($vehicles): ?><label class="check"><input type="checkbox" data-tick-all> Tick all on this page</label><?php endif; ?>
+        <?php if ($vehicles): ?>
+            <span class="row" style="gap:10px;align-items:center;flex-wrap:wrap">
+                <label class="check m-0"><input type="checkbox" data-tick-all> Tick all on this page</label>
+                <?php if ($total > count($vehicles)): ?>
+                    <button class="btn btn-sm btn-outline" type="button" data-select-all><i class="fa-solid fa-list-check"></i> Tick all <?= number_format($total) ?> in this list</button>
+                <?php endif; ?>
+            </span>
+        <?php endif; ?>
     </div>
     <div class="admin-vehicle-grid">
         <?php foreach ($vehicles as $v): $state = auction_state($v); $photos = $cardPhotos[(int) $v['id']] ?? []; $editUrl = url('admin/vehicle-edit.php', ['id' => $v['id']]); ?>
@@ -674,7 +695,7 @@ if ($vehicles) {
     <?= pagination_links($page, $pages, $filters) ?>
     <?php $soldInView = $soldPage || $filters['status'] === 'sold'; ?>
     <div class="approve-float" data-approve-float hidden>
-        <strong><span data-tick-count-float>0</span> ticked</strong>
+        <strong><span data-tick-count-float>0</span> ticked<span data-whole-note hidden> — the whole list</span></strong>
         <!-- One date box for the ticked lots: use it to date when they sold, or when they were added. -->
         <input class="input" type="date" name="bulk_date" max="<?= date('Y-m-d') ?>" aria-label="Date for the ticked lots" style="width:auto">
         <?php if ($soldInView): ?>
@@ -695,27 +716,15 @@ if ($vehicles) {
         <button class="btn btn-outline" type="submit" name="bulk_action" value="delete" data-confirm="Delete {n} ticked vehicle{s} for good? The photos, bids and watchlist entries go too, and this cannot be undone." aria-label="Delete ticked"><i class="fa-solid fa-trash"></i></button>
     </div>
 </form>
-<script>
-(function () {
-    var form = document.querySelector('[data-card-form]');
-    if (!form) { return; }
-    var all = form.querySelector('[data-tick-all]'), bar = form.querySelector('[data-approve-float]'), count = form.querySelector('[data-tick-count-float]');
-    var boxes = function () { return Array.prototype.slice.call(form.querySelectorAll('[data-tick]')); };
-    var update = function () {
-        var n = boxes().filter(function (b) { return b.checked; }).length;
-        bar.hidden = n === 0;
-        count.textContent = n;
-        if (all) { all.checked = n > 0 && n === boxes().length; }
-        boxes().forEach(function (b) { b.closest('.admin-vcard').classList.toggle('is-ticked', b.checked); });
-    };
-    if (all) { all.addEventListener('change', function () { boxes().forEach(function (b) { b.checked = all.checked; }); update(); }); }
-    form.addEventListener('change', function (e) { if (e.target.matches('[data-tick]')) { update(); } });
-})();
-</script>
 <?php else: ?>
-<form method="post" class="admin-card">
+<form method="post" class="admin-card" data-list-form>
     <?= csrf_field() ?>
     <input type="hidden" name="status_filter" value="<?= e($filters['status']) ?>">
+    <?php /* The filter travels with the post, so "all in this list" means the same list the page showed. */ ?>
+    <?php foreach (['q', 'view', 'status', 'group', 'category', 'event'] as $filterKey): ?>
+        <input type="hidden" name="<?= e($filterKey) ?>" value="<?= e((string) $filters[$filterKey]) ?>">
+    <?php endforeach; ?>
+    <input type="hidden" name="all_matching" value="" data-all-matching data-total="<?= (int) $total ?>">
     <div class="toolbar">
         <div class="field"><label for="bulk_action">With selected</label>
             <select class="select" id="bulk_action" name="bulk_action">
@@ -767,11 +776,14 @@ if ($vehicles) {
             <span class="help">Used by the Sold and Approve buttons.</span>
         </div>
         <button class="btn btn-brand" type="submit" data-confirm="Apply this to the {n} ticked vehicle{s}? Relisting clears bids, and deleting cannot be undone.">Apply</button>
-        <span class="help" style="margin-left:auto"><?= $total ?> vehicle<?= $total === 1 ? '' : 's' ?></span>
+        <?php if ($total > count($vehicles)): ?>
+            <button class="btn btn-sm btn-outline" type="button" data-select-all><i class="fa-solid fa-list-check"></i> Tick all <?= number_format($total) ?> in this list</button>
+        <?php endif; ?>
+        <span class="help" data-select-note style="margin-left:auto"><?= $total ?> vehicle<?= $total === 1 ? '' : 's' ?></span>
     </div>
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('input[name=&quot;ids[]&quot;]').forEach(c => c.checked = this.checked)" aria-label="Select all"></th><th></th><th>Vehicle</th><th>Auction</th><th>Status</th><th>Current / reserve</th><th>Bids</th><th>Closes</th><th></th></tr></thead>
+            <thead><tr><th><input type="checkbox" data-tick-all aria-label="Select every row on this page"></th><th></th><th>Vehicle</th><th>Auction</th><th>Status</th><th>Current / reserve</th><th>Bids</th><th>Closes</th><th></th></tr></thead>
             <tbody>
             <?php foreach ($vehicles as $v): $state = auction_state($v); ?>
                 <tr>
@@ -813,6 +825,68 @@ if ($vehicles) {
         document.querySelectorAll('.bulk-extra').forEach(function (el) { el.hidden = el.dataset.for !== select.value; });
     };
     select.addEventListener('change', sync); sync();
+})();
+</script>
+<?php endif; ?>
+
+<?php if (!$editMode): ?>
+<script>
+// Ticking, for the cards and the list alike: the boxes on this page, or — with "Tick all N in
+// this list" — every lot the filter shows, which posts a flag the page expands server-side.
+(function () {
+    var form = document.querySelector('[data-card-form], [data-list-form]');
+    if (!form) { return; }
+    var pageAll = form.querySelector('[data-tick-all]');
+    var flag = form.querySelector('[data-all-matching]');
+    var listTotal = flag ? parseInt(flag.getAttribute('data-total'), 10) || 0 : 0;
+    var bar = form.querySelector('[data-approve-float]');
+    var count = form.querySelector('[data-tick-count-float]');
+    var wholeNote = form.querySelector('[data-whole-note]');
+    var note = form.querySelector('[data-select-note]');
+    var noteWas = note ? note.textContent : '';
+    var wholeBtn = form.querySelector('[data-select-all]');
+    var boxes = function () { return Array.prototype.slice.call(form.querySelectorAll('input[name="ids[]"]')); };
+    var whole = function () { return !!flag && flag.value === '1'; };
+
+    var update = function () {
+        var onPage = boxes().filter(function (b) { return b.checked; }).length;
+        var n = whole() ? listTotal : onPage;
+        if (bar) { bar.hidden = n === 0; }
+        if (count) { count.textContent = n; }
+        if (wholeNote) { wholeNote.hidden = !whole(); }
+        if (pageAll) { pageAll.checked = onPage > 0 && onPage === boxes().length; }
+        boxes().forEach(function (b) {
+            var card = b.closest('.admin-vcard');
+            if (card) { card.classList.toggle('is-ticked', b.checked); }
+        });
+        if (wholeBtn) {
+            wholeBtn.classList.toggle('btn-dark', whole());
+            wholeBtn.classList.toggle('btn-outline', !whole());
+        }
+        if (note) { note.textContent = whole() ? 'All ' + listTotal + ' in this list are ticked' : noteWas; }
+    };
+    var setWhole = function (on) { if (flag) { flag.value = on ? '1' : ''; } };
+
+    if (pageAll) {
+        pageAll.addEventListener('change', function () {
+            setWhole(false);
+            boxes().forEach(function (b) { b.checked = pageAll.checked; });
+            update();
+        });
+    }
+    if (wholeBtn) {
+        wholeBtn.addEventListener('click', function () {
+            var on = !whole();
+            setWhole(on);
+            boxes().forEach(function (b) { b.checked = on; });
+            update();
+        });
+    }
+    // Touching one box drops back to "just what is ticked here".
+    form.addEventListener('change', function (e) {
+        if (e.target.matches('input[name="ids[]"]')) { setWhole(false); update(); }
+    });
+    update();
 })();
 </script>
 <?php endif; ?>

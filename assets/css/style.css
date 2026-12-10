@@ -1207,6 +1207,9 @@ img.sold-sticker, .vc-media img.sold-sticker, .admin-vcard-photo img.sold-sticke
 /* The ticked bar now carries a date box and two date buttons, so let it wrap rather than
    run off the side of a narrow window. */
 .approve-float { flex-wrap: wrap; justify-content: center; max-width: min(95vw, 1180px); border-radius: 18px; }
+/* The "With selected" row hides the boxes an action does not need, but .field is display:flex,
+   which beats the browser's own [hidden] rule — so all ten used to sit there at once. */
+.bulk-extra[hidden] { display: none; }
 /* "Delete all N" under the filter: folded away, and unmistakably the dangerous one. */
 .delete-all { border-left: 4px solid var(--accent); }
 .delete-all > summary { cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 700; color: var(--accent-dark, #a00d25); }
