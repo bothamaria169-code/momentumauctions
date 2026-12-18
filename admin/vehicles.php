@@ -8,6 +8,14 @@ $soldPage = $soldPage ?? false;   // admin/sold.php shows this list with sold lo
 // Which lots the page is showing. Built before the POST handler as well, so "delete all"
 // and the other whole-filter actions work on exactly the set the office is looking at.
 $filters = ['q' => input('q'), 'view' => isset(VEHICLE_VIEWS[input('view')]) ? input('view') : '', 'status' => input('status'), 'group' => isset(CATEGORY_GROUPS[input('group')]) ? input('group') : '', 'category' => input('category'), 'event' => input('event')];
+// Vehicle types are ticked one, several or all at once. "category" carries them as a comma
+// separated list ("truck,trailer"), so the tabs, the filter, the paging links and the
+// whole-list actions all mean the same set; the boxes in the filter post category_pick[].
+$typePick = isset($_GET['category_pick']) || isset($_POST['category_pick'])
+    ? (array) ($_POST['category_pick'] ?? $_GET['category_pick'])
+    : explode(',', (string) input('category'));
+$typePick = array_values(array_intersect(array_keys(CATEGORIES), array_map(static fn($t): string => trim((string) $t), $typePick)));
+$filters['category'] = implode(',', $typePick);
 $editMode = input('mode') === 'edit';
 $listMode = input('mode') === 'list';
 $cardMode = !$editMode && !$listMode;
@@ -20,15 +28,19 @@ if ($filters['q'] !== '') {
 }
 if ($filters['view'] !== '' && !$soldPage) {
     $where[] = '(' . VEHICLE_VIEWS[$filters['view']][1] . ')';
+} elseif ($filters['status'] === 'any' && !$soldPage) {
+    // "Everything": every status in one list -- sold, withdrawn and drafts too -- so a bulk
+    // mark or delete can reach the whole stock, of every type, without paging through tabs.
+    $where[] = '1=1';
 } elseif (in_array($filters['status'], ['draft', 'coming_soon', 'active', 'ended', 'sold', 'withdrawn'], true)) {
     $where[] = 'v.status = ?';
     $params[] = $filters['status'];
 } else {
     $where[] = "v.status <> 'sold'";   // sold lots have their own page (Admin → Sold vehicles)
 }
-if (isset(CATEGORIES[$filters['category']])) {
-    $where[] = 'v.category = ?';
-    $params[] = $filters['category'];
+if ($typePick) {
+    $where[] = 'v.category IN (' . implode(',', array_fill(0, count($typePick), '?')) . ')';
+    array_push($params, ...$typePick);
 } elseif ($filters['group'] !== '') {
     $where[] = category_group_sql($filters['group']);
 }
@@ -407,7 +419,14 @@ if (is_post()) {
         $pdo->commit();
         flash('success', count($ids) . " lot(s) relisted — first closes " . date('D j M, H:i', $firstClose) . '. Previous bids were cleared.');
     } elseif ($action === 'delete') {
-        flash('success', vehicle_delete($ids) . ' vehicle(s) deleted.');
+        // "Everything" can tick the whole stock, so delete in batches: one statement with
+        // thousands of ids, and thousands of photo folders in one breath, is asking for it.
+        @set_time_limit(300);
+        $gone = 0;
+        foreach (array_chunk($ids, 200) as $chunk) {
+            $gone += vehicle_delete($chunk);
+        }
+        flash('success', $gone . ' vehicle(s) deleted.');
     } else {
         flash('error', 'Choose a bulk action.');
     }
@@ -478,18 +497,20 @@ $stateTag = static fn(string $state): string => match ($state) {
 </form>
 <?php endif; ?>
 
+<?php $modeTab = $listMode ? ['mode' => 'list'] : ($editMode ? ['mode' => 'edit'] : []); ?>
 <?php $viewCounts = []; foreach (VEHICLE_VIEWS as $vk => [, $vsql]) { $viewCounts[$vk] = (int) $pdo->query("SELECT COUNT(*) FROM vehicles v WHERE {$vsql}")->fetchColumn(); } ?>
 <div class="tabs-row mb-1 status-views">
-    <a class="btn btn-sm <?= !$soldPage && $filters['view'] === '' ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/vehicles.php') ?>"><i class="fa-solid fa-truck"></i> All for sale <small>(<?= number_format((int) $tabCounts['listed']) ?>)</small></a>
+    <a class="btn btn-sm <?= !$soldPage && $filters['view'] === '' && $filters['status'] !== 'any' ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/vehicles.php', $modeTab) ?>"><i class="fa-solid fa-truck"></i> All for sale <small>(<?= number_format((int) $tabCounts['listed']) ?>)</small></a>
+    <a class="btn btn-sm <?= !$soldPage && $filters['status'] === 'any' ? 'btn-brand' : 'btn-outline' ?>" href="<?= url('admin/vehicles.php', ['status' => 'any'] + $modeTab) ?>" title="Every vehicle listing in one list, of every type: live, upcoming, not sold, sold, withdrawn and drafts. Tick the lot and mark or remove them in one go."><i class="fa-solid fa-layer-group"></i> Everything <small>(<?= number_format((int) $tabCounts['listed'] + (int) $tabCounts['sold']) ?>)</small></a>
     <?php foreach (VEHICLE_VIEWS as $vk => [$vlabel, , $vicon]): ?>
         <a class="btn btn-sm <?= ($vk === 'sold' ? $soldPage : (!$soldPage && $filters['view'] === $vk)) ? 'btn-brand' : 'btn-outline' ?>" href="<?= $vk === 'sold' ? url('admin/sold.php') : url('admin/vehicles.php', ['view' => $vk] + ($listMode ? ['mode' => 'list'] : [])) ?>"><i class="fa-solid <?= e($vicon) ?>"></i> <?= e($vlabel) ?> <small>(<?= number_format($viewCounts[$vk]) ?>)</small></a>
     <?php endforeach; ?>
     <a class="btn btn-sm btn-outline" href="<?= url('admin/price-check.php') ?>"><i class="fa-solid fa-user-check"></i> Waiting approval <small>(<?= price_check_pending_count() ?>)</small></a>
 </div>
 <div class="tabs-row mb-1">
-    <a class="btn btn-sm <?= $filters['group'] === '' ? 'btn-dark' : 'btn-outline' ?>" href="<?= url($self, ['group' => null, 'category' => null, 'page' => null] + $tabFilters + ($listMode ? ['mode' => 'list'] : []) + ($editMode ? ['mode' => 'edit'] : [])) ?>"><i class="fa-solid fa-layer-group"></i> All types</a>
+    <a class="btn btn-sm <?= $filters['group'] === '' || $typePick ? 'btn-dark' : 'btn-outline' ?>" href="<?= url($self, ['group' => null, 'category' => null, 'page' => null] + $tabFilters + ($listMode ? ['mode' => 'list'] : []) + ($editMode ? ['mode' => 'edit'] : [])) ?>"><i class="fa-solid fa-layer-group"></i> All types</a>
     <?php foreach (CATEGORY_GROUPS as $groupKey => [$groupName, , $groupIcon]): ?>
-        <a class="btn btn-sm <?= $filters['group'] === $groupKey ? 'btn-dark' : 'btn-outline' ?>" href="<?= url($self, ['group' => $groupKey, 'category' => null, 'page' => null] + $tabFilters + ($listMode ? ['mode' => 'list'] : []) + ($editMode ? ['mode' => 'edit'] : [])) ?>"><i class="fa-solid <?= e($groupIcon) ?>"></i> <?= e($groupName) ?></a>
+        <a class="btn btn-sm <?= $filters['group'] === $groupKey && !$typePick ? 'btn-dark' : 'btn-outline' ?>" href="<?= url($self, ['group' => $groupKey, 'category' => null, 'page' => null] + $tabFilters + ($listMode ? ['mode' => 'list'] : []) + ($editMode ? ['mode' => 'edit'] : [])) ?>"><i class="fa-solid <?= e($groupIcon) ?>"></i> <?= e($groupName) ?></a>
     <?php endforeach; ?>
 </div>
 <div class="tabs-row mb-1">
@@ -505,16 +526,18 @@ $stateTag = static fn(string $state): string => match ($state) {
     <div class="field"><label for="status">Status</label>
         <select class="select" id="status" name="status">
             <option value=""><?= $soldPage ? 'Sold' : 'All for sale (not sold)' ?></option>
-            <?php foreach ($soldPage ? [] : ['active' => 'Live', 'coming_soon' => 'Upcoming', 'ended' => 'Not sold', 'withdrawn' => 'Withdrawn', 'draft' => 'Draft (waiting approval, hidden)'] as $key => $label): ?>
+            <?php foreach ($soldPage ? [] : ['any' => 'Everything — sold, withdrawn and drafts too', 'active' => 'Live', 'coming_soon' => 'Upcoming', 'ended' => 'Not sold', 'withdrawn' => 'Withdrawn', 'draft' => 'Draft (waiting approval, hidden)'] as $key => $label): ?>
                 <option value="<?= $key ?>"<?= $filters['status'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="field"><label for="category">Category</label>
-        <select class="select" id="category" name="category">
-            <option value="">All</option>
-            <?php foreach (CATEGORIES as $key => $label): ?><option value="<?= $key ?>"<?= $filters['category'] === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
-        </select>
+    <div class="field type-picks"><label>Vehicle types</label>
+        <div class="type-picks-boxes">
+            <?php foreach (CATEGORIES as $key => $label): ?>
+                <label class="check m-0"><input type="checkbox" name="category_pick[]" value="<?= e($key) ?>"<?= in_array($key, $typePick, true) ? ' checked' : '' ?>> <?= e($label) ?></label>
+            <?php endforeach; ?>
+        </div>
+        <span class="help">Tick as many as you like. None ticked means every type.</span>
     </div>
     <div class="field"><label for="event">Auction</label>
         <select class="select" id="event" name="event">
@@ -730,7 +753,7 @@ if ($vehicles) {
                 <option value="move_event">Move to an auction</option>
                 <option value="set_close">Set closing times</option>
                 <option value="adjust_bid">Change opening bids by %</option>
-                <option value="set_category">Set category</option>
+                <option value="set_category">Set the vehicle type</option>
                 <option value="set_location">Set location</option>
                 <option value="set_dekra">Set the DEKRA grade</option>
                 <option value="withdraw">Withdraw</option>
@@ -804,7 +827,7 @@ if ($vehicles) {
             </tbody>
         </table>
     </div>
-    <?= pagination_links($page, $pages, $filters) ?>
+    <?= pagination_links($page, $pages, ['mode' => 'list'] + $filters) ?>
 </form>
 <script>
 // Show only the boxes the chosen bulk action needs.

@@ -5,7 +5,7 @@
  * are filled in by assets/js/main.js with how many are ticked.
  */
 ?>
-<?php $soldInView = $soldPage || $filters['status'] === 'sold'; ?>
+<?php $soldInView = $soldPage || in_array($filters['status'], ['sold', 'any'], true) || $filters['view'] === 'sold'; ?>
 <div class="approve-float" data-approve-float hidden>
     <strong><span data-tick-count-float>0</span> ticked<span data-whole-note hidden> — the whole list</span></strong>
     <!-- One date box for the ticked lots: use it to date when they sold, or when they were added. -->
@@ -25,5 +25,9 @@
         </select>
         <button class="btn btn-brand" type="submit" name="bulk_action" value="mark_sold_cards" data-confirm="Mark {n} ticked vehicle{s} sold?"><i class="fa-solid fa-tag"></i> Mark sold</button>
     <?php endif; ?>
+    <select class="select" name="set_category" aria-label="Vehicle type for the ticked lots" style="width:auto">
+        <?php foreach (CATEGORIES as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
+    </select>
+    <button class="btn btn-outline" type="submit" name="bulk_action" value="set_category" data-confirm="List {n} ticked vehicle{s} under the type in the box?"><i class="fa-solid fa-tags"></i> Set the type</button>
     <button class="btn btn-outline" type="submit" name="bulk_action" value="delete" data-confirm="Delete {n} ticked vehicle{s} for good? The photos, bids and watchlist entries go too, and this cannot be undone." aria-label="Delete ticked"><i class="fa-solid fa-trash"></i></button>
 </div>

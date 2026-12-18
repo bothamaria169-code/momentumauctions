@@ -97,6 +97,7 @@ $admin_hidden = [
     'csv'       => ['Spreadsheet import', 'admin/import-csv.php'],
     'closeout'  => ['Close out stock', 'admin/close-out.php'],
     'clearstock' => ['Clear the stock', 'admin/clear-stock.php'],
+    'auctionhub' => ['Auction Hub stock', 'admin/auction-hub.php'],
     'dashboard' => ['Dashboard', 'admin/index.php'],
     'users'     => ['All accounts & staff', 'admin/users.php'],
     'buyermsgs' => ['Buyer messages', 'admin/buyer-messages.php'],

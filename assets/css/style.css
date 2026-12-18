@@ -1207,6 +1207,10 @@ img.sold-sticker, .vc-media img.sold-sticker, .admin-vcard-photo img.sold-sticke
 /* The ticked bar now carries a date box and two date buttons, so let it wrap rather than
    run off the side of a narrow window. */
 .approve-float { flex-wrap: wrap; justify-content: center; max-width: min(95vw, 1180px); border-radius: 18px; }
+/* Vehicle types in the filter: tick as many as you like, so one list can hold several types. */
+.type-picks-boxes { display: flex; flex-wrap: wrap; gap: .1rem .9rem; padding-top: .2rem; }
+.type-picks-boxes .check { white-space: nowrap; font-size: .9rem; }
+.field.type-picks { min-width: 260px; }
 /* The "With selected" row hides the boxes an action does not need, but .field is display:flex,
    which beats the browser's own [hidden] rule — so all ten used to sit there at once. */
 .bulk-extra[hidden] { display: none; }
