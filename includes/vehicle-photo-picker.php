@@ -20,6 +20,9 @@ $pickerFor = $pickerFor ?? '';
 <style>
     .vpp{display:flex;flex-direction:column;gap:.4rem;margin-top:.4rem;align-items:flex-start}
     .vpp-chosen{display:flex;gap:.6rem;align-items:center;font-size:.9rem}
+    /* display:flex beats the browser's own [hidden] rule, so the empty placeholder photo
+       showed as a broken image until one was picked. */
+    .vpp-chosen[hidden]{display:none}
     .vpp [hidden]{display:none!important}
     .vpp-chosen img{width:120px;height:90px;object-fit:cover;border-radius:8px;background:#f2f4f3}
     .vpp-dialog{width:min(960px,96vw);max-height:92vh;border:0;border-radius:14px;padding:1rem}

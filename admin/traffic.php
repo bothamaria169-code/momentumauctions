@@ -40,7 +40,7 @@ foreach ($hours as $h) {
 }
 $maxHour = max(1, ...$hourly);
 $change = $prev > 0 ? round(((int) $totals['visitors'] - (int) $prev) / (int) $prev * 100) : null;
-$label = static fn(string $path): string => match (true) {
+$pageLabel = static fn(string $path): string => match (true) {
     $path === '/' => 'Home',
     default => ucfirst(str_replace(['.php', '-', '_', '/'], ['', ' ', ' ', ' › '], ltrim($path, '/'))),
 };
@@ -102,7 +102,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <div class="admin-card">
         <h2>Most viewed pages</h2>
         <table class="table"><thead><tr><th>Page</th><th class="right">Views</th><th class="right">Visitors</th></tr></thead>
-            <?php foreach ($pages as $row): ?><tr><td><a href="<?= e(url(ltrim((string) $row['path'], '/'))) ?>" target="_blank"><?= e($label((string) $row['path'])) ?></a></td><td class="right"><?= number_format((int) $row['n']) ?></td><td class="right"><?= number_format((int) $row['u']) ?></td></tr><?php endforeach; ?>
+            <?php foreach ($pages as $row): ?><tr><td><a href="<?= e(url(ltrim((string) $row['path'], '/'))) ?>" target="_blank"><?= e($pageLabel((string) $row['path'])) ?></a></td><td class="right"><?= number_format((int) $row['n']) ?></td><td class="right"><?= number_format((int) $row['u']) ?></td></tr><?php endforeach; ?>
         </table>
     </div>
     <div class="admin-card">

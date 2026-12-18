@@ -142,10 +142,10 @@ $admin_flashes = array_filter(['success' => flash('success'), 'error' => flash('
         <a class="brand" href="<?= url('admin/today.php') ?>"><img src="<?= asset('img/momentum-logo-white.png') ?>" alt="<?= e(SITE_NAME) ?>" width="131" height="46"></a>
         <nav class="admin-nav" aria-label="Admin">
             <div class="admin-pins">
-                <?php foreach ($admin_pinned as $key): [$label, $icon, $path, $count] = $admin_menu[$key]; ?>
-                    <a href="<?= url($path) ?>" class="admin-pin<?= $admin_nav === $key ? ' active' : '' ?>"<?= $admin_nav === $key ? ' aria-current="page"' : '' ?>>
-                        <i class="fa-solid <?= $icon ?>"></i><span><?= e($label) ?></span>
-                        <?php if ($count > 0): ?><b class="count"><?= $count > 99 ? '99+' : $count ?></b><?php endif; ?>
+                <?php foreach ($admin_pinned as $key): [$navLabel, $navIcon, $navPath, $navCount] = $admin_menu[$key]; ?>
+                    <a href="<?= url($navPath) ?>" class="admin-pin<?= $admin_nav === $key ? ' active' : '' ?>"<?= $admin_nav === $key ? ' aria-current="page"' : '' ?>>
+                        <i class="fa-solid <?= $navIcon ?>"></i><span><?= e($navLabel) ?></span>
+                        <?php if ($navCount > 0): ?><b class="count"><?= $navCount > 99 ? '99+' : $navCount ?></b><?php endif; ?>
                     </a>
                 <?php endforeach; ?>
             </div>
@@ -161,10 +161,10 @@ $admin_flashes = array_filter(['success' => flash('success'), 'error' => flash('
                         <?php if ($waiting > 0): ?><span class="count group-count"><?= $waiting > 99 ? '99+' : $waiting ?></span><?php endif; ?>
                         <i class="fa-solid fa-chevron-down"></i>
                     </summary>
-                    <?php foreach ($items as $key => [$label, $icon, $path, $count]): ?>
-                        <a href="<?= url($path) ?>"<?= $admin_nav === $key ? ' class="active" aria-current="page"' : '' ?>>
-                            <i class="fa-solid <?= $icon ?>"></i> <?= e($label) ?>
-                            <?php if ($count > 0): ?><span class="count"><?= $count ?></span><?php endif; ?>
+                    <?php foreach ($items as $key => [$navLabel, $navIcon, $navPath, $navCount]): ?>
+                        <a href="<?= url($navPath) ?>"<?= $admin_nav === $key ? ' class="active" aria-current="page"' : '' ?>>
+                            <i class="fa-solid <?= $navIcon ?>"></i> <?= e($navLabel) ?>
+                            <?php if ($navCount > 0): ?><span class="count"><?= $navCount ?></span><?php endif; ?>
                         </a>
                     <?php endforeach; ?>
                 </details>
@@ -195,8 +195,8 @@ $admin_flashes = array_filter(['success' => flash('success'), 'error' => flash('
         $admin_subs = array_keys(array_filter($admin_parent, static fn($p) => $p === $admin_nav));
         if (count($admin_tabs) > 1): ?>
             <nav class="admin-tabs" aria-label="<?= e($admin_here) ?>">
-                <?php foreach ($admin_tabs as $key => [$label, $icon, $path, $count]): ?>
-                    <a href="<?= url($path) ?>"<?= $admin_nav === $key ? ' class="active" aria-current="page"' : '' ?>><i class="fa-solid <?= $icon ?>"></i> <?= e($label) ?><?php if ($count > 0): ?> <b><?= $count > 99 ? '99+' : $count ?></b><?php endif; ?></a>
+                <?php foreach ($admin_tabs as $key => [$navLabel, $navIcon, $navPath, $navCount]): ?>
+                    <a href="<?= url($navPath) ?>"<?= $admin_nav === $key ? ' class="active" aria-current="page"' : '' ?>><i class="fa-solid <?= $navIcon ?>"></i> <?= e($navLabel) ?><?php if ($navCount > 0): ?> <b><?= $navCount > 99 ? '99+' : $navCount ?></b><?php endif; ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>

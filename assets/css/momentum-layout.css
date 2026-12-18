@@ -386,3 +386,17 @@
 .auth-or { color: #5b5f80; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
 .auth-or::before, .auth-or::after { border-top: 1px solid var(--mom-line); }
 .auth-side { background-color: var(--brand-deep); }
+
+/* The category strip (Sold, stock pages) keeps its navy band from the old theme, but Momentum's
+   tabs on it are plain text, so they inherited near-black: "Trucks & Trailers" and "Farm & Heavy
+   Equipment" sat at 2.5:1 and the strip's own text at 1.06:1. Light text on the dark layer. */
+.category-strip .group-tabs { border-bottom-color: rgba(255, 255, 255, .28); }
+.category-strip .group-tab { color: rgba(255, 255, 255, .84); }
+.category-strip .group-tab i,
+.category-strip .group-tab small { color: rgba(255, 255, 255, .72); }
+.category-strip .group-tab:hover { color: #fff; border-bottom-color: rgba(255, 255, 255, .55); }
+.category-strip .group-tab.active,
+.category-strip .group-tab.active:hover { background: transparent; border-color: transparent;
+    border-bottom-color: var(--accent); color: #fff; }
+.category-strip .group-tab.active i,
+.category-strip .group-tab.active small { color: #fff; }
