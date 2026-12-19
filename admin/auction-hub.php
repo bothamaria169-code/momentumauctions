@@ -14,7 +14,36 @@ $lines = [];
 $error = '';
 $done = null;
 
-if (is_post()) {
+if (is_post() && input('from_file') === '1') {
+    // A one-off pull from an export file: lots Auction Hub has since deleted, so no live database
+    // holds them. The file is read here and thrown away; nothing keeps it or runs it again.
+    require_csrf();
+    $file = $_FILES['ahg_file'] ?? null;
+    $data = null;
+    if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $error = ($file['error'] ?? 0) === UPLOAD_ERR_INI_SIZE || ($file['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE
+            ? 'That file is bigger than this server takes (' . ini_get('upload_max_filesize') . ').'
+            : 'Choose the export file (.json) first.';
+    } else {
+        $data = json_decode((string) file_get_contents($file['tmp_name']), true);
+        if (!is_array($data)) {
+            $error = 'That file is not an Auction Hub export (.json).';
+        }
+    }
+    if ($error === '' && is_array($data)) {
+        @set_time_limit(600);
+        try {
+            $done = auctionhub_import($data, [
+                'pretend'  => input('pretend') === '1',
+                'status'   => input('new_status'),
+                'old'      => null,
+                'location' => trim(input('location')) ?: 'Randfontein, Gauteng',
+            ], static function (string $line) use (&$lines): void { $lines[] = $line; });
+        } catch (RuntimeException | PDOException $e) {
+            $error = $e->getMessage();
+        }
+    }
+} elseif (is_post()) {
     require_csrf();
     $name = static fn(string $key, string $fallback = ''): string => trim(input($key)) !== '' ? trim(input($key)) : $fallback;
     $ahgDb = $name('ahg_db');
@@ -119,6 +148,30 @@ require APP_ROOT . '/includes/admin-header.php';
         <div class="field field-full row">
             <button class="btn btn-outline btn-lg" type="submit" name="pretend" value="1"><i class="fa-solid fa-eye"></i> Show me what it would do</button>
             <button class="btn btn-brand btn-lg" type="submit" data-confirm="Bring the Auction Hub lots Momentum does not have across now?"><i class="fa-solid fa-download"></i> Bring the stock across</button>
+        </div>
+    </form>
+</div>
+
+<div class="admin-card">
+    <h2>Or from an export file (one-off)</h2>
+    <p>For lots Auction Hub has since deleted, which no live database holds any more: an export (.json) made from an
+       older copy. Only the lots in the file are touched, the file is not kept, and nothing runs it again.</p>
+    <form method="post" enctype="multipart/form-data" class="form-grid">
+        <?= csrf_field() ?>
+        <input type="hidden" name="from_file" value="1">
+        <div class="field field-full"><label for="ahg_file">Export file</label>
+            <input class="input" id="ahg_file" name="ahg_file" type="file" accept=".json,application/json" required>
+            <span class="help">Largest file this server takes: <?= e(ini_get('upload_max_filesize')) ?>.</span></div>
+        <div class="field"><label for="file_status">Bring them in as</label>
+            <select class="select" id="file_status" name="new_status">
+                <option value="coming_soon">Upcoming — not on auction yet (recommended)</option>
+                <option value="draft">Draft — hidden until you approve them</option>
+            </select></div>
+        <div class="field"><label for="file_location">Where they stand <span class="help">(when Auction Hub has no branch)</span></label>
+            <input class="input" id="file_location" name="location" value="Randfontein, Gauteng"></div>
+        <div class="field field-full row">
+            <button class="btn btn-outline btn-lg" type="submit" name="pretend" value="1"><i class="fa-solid fa-eye"></i> Show me what it would do</button>
+            <button class="btn btn-brand btn-lg" type="submit" data-confirm="Bring the lots in this file across now?"><i class="fa-solid fa-file-import"></i> Bring these lots across</button>
         </div>
     </form>
 </div>

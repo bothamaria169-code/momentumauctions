@@ -88,6 +88,64 @@ function auctionhub_slug(PDO $pdo, string $title, string $sourceId, int $ahgId):
 }
 
 /**
+ * Auction Hub's stock as the importer wants it: lots, make names, branch towns and photo paths
+ * per lot. Also the shape of an export file (see auctionhub_from_file).
+ *
+ * @return array{lots: array, makes: array, branches: array, gallery: array}
+ */
+function auctionhub_read(PDO $ahg): array
+{
+    $has = static function (string $table) use ($ahg): bool {
+        $stmt = $ahg->prepare('SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+        $stmt->execute([$table]);
+        return (bool) $stmt->fetchColumn();
+    };
+    if (!$has('auctions')) {
+        throw new RuntimeException('That database has no "auctions" table, so it is not an Auction Hub database.');
+    }
+    $gallery = [];
+    if ($has('auction_gallery')) {
+        foreach ($ahg->query('SELECT auction_id, file_path FROM auction_gallery ORDER BY auction_id, is_primary DESC, sort_order, id') as $g) {
+            $gallery[(int) $g['auction_id']][] = $g['file_path'];
+        }
+    }
+    return [
+        'lots' => $ahg->query('SELECT * FROM auctions ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),
+        'makes' => $has('makes') ? $ahg->query('SELECT id, name FROM makes')->fetchAll(PDO::FETCH_KEY_PAIR) : [],
+        'branches' => $has('branches')
+            ? $ahg->query('SELECT id, CONCAT_WS(", ", NULLIF(city, ""), NULLIF(province, "")) FROM branches')->fetchAll(PDO::FETCH_KEY_PAIR)
+            : [],
+        'gallery' => $gallery,
+    ];
+}
+
+/**
+ * An export file, decoded: the same four lists auctionhub_read() gives, written out as JSON. Used
+ * for a one-off pull of lots that no live database holds any more (Auction Hub deleted them, and
+ * only an older copy still has them). The file is read once and not kept.
+ *
+ * @return array{lots: array, makes: array, branches: array, gallery: array}
+ */
+function auctionhub_from_file(array $data): array
+{
+    if (!isset($data['lots']) || !is_array($data['lots']) || !$data['lots']) {
+        throw new RuntimeException('That file holds no lots. It should be an Auction Hub export (.json).');
+    }
+    foreach ($data['lots'] as $lot) {
+        if (!is_array($lot) || !isset($lot['id'], $lot['item_name'])) {
+            throw new RuntimeException('That file is not an Auction Hub export: a lot has no id or name.');
+        }
+    }
+    $keyed = static fn($list): array => is_array($list) ? array_combine(array_map('intval', array_keys($list)), array_values($list)) : [];
+    return [
+        'lots' => array_values($data['lots']),
+        'makes' => $keyed($data['makes'] ?? []),
+        'branches' => $keyed($data['branches'] ?? []),
+        'gallery' => array_map(static fn($paths): array => array_values(array_filter((array) $paths, 'is_string')), $keyed($data['gallery'] ?? [])),
+    ];
+}
+
+/**
  * Reads Auction Hub and writes the lots Momentum is missing.
  *
  * @param PDO      $ahg Auction Hub's database — read only.
@@ -95,7 +153,7 @@ function auctionhub_slug(PDO $pdo, string $title, string $sourceId, int $ahgId):
  * @param callable $say one line of plain-English progress at a time
  * @return array{read: int, here: int, added: int, updated: int, photos: int, paired: int}
  */
-function auctionhub_import(PDO $ahg, array $o, callable $say): array
+function auctionhub_import(PDO|array $ahg, array $o, callable $say): array
 {
     $pdo = db();
     $pretend = !empty($o['pretend']);
@@ -107,21 +165,8 @@ function auctionhub_import(PDO $ahg, array $o, callable $say): array
         $stmt->execute([$table]);
         return (bool) $stmt->fetchColumn();
     };
-    if (!$has($ahg, 'auctions')) {
-        throw new RuntimeException('That database has no "auctions" table, so it is not an Auction Hub database.');
-    }
-
-    $lots = $ahg->query('SELECT * FROM auctions ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
-    $makes = $has($ahg, 'makes') ? $ahg->query('SELECT id, name FROM makes')->fetchAll(PDO::FETCH_KEY_PAIR) : [];
-    $branches = $has($ahg, 'branches')
-        ? $ahg->query('SELECT id, CONCAT_WS(", ", NULLIF(city, ""), NULLIF(province, "")) FROM branches')->fetchAll(PDO::FETCH_KEY_PAIR)
-        : [];
-    $gallery = [];
-    if ($has($ahg, 'auction_gallery')) {
-        foreach ($ahg->query('SELECT auction_id, file_path FROM auction_gallery ORDER BY auction_id, is_primary DESC, sort_order, id') as $g) {
-            $gallery[(int) $g['auction_id']][] = $g['file_path'];
-        }
-    }
+    ['lots' => $lots, 'makes' => $makes, 'branches' => $branches, 'gallery' => $gallery] =
+        is_array($ahg) ? auctionhub_from_file($ahg) : auctionhub_read($ahg);
     $say(sprintf('Auction Hub holds %s lots, %s photos and %s makes.',
         number_format(count($lots)), number_format(array_sum(array_map('count', $gallery))), number_format(count($makes))));
 
