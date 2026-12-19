@@ -126,7 +126,9 @@ if (is_post()) {
     if ($data['auction_starts_at'] && $data['auction_ends_at'] && strtotime($data['auction_ends_at']) <= strtotime($data['auction_starts_at'])) {
         $errors['auction_ends_at'] = 'Closing time must be after the opening time.';
     }
-    if ($data['buy_now_enabled'] && $data['price'] === null) {
+    // An auction lot's Cash Deal is its opening bid (pre_auction_offer()), so only stock with no
+    // opening bid needs a Cash Deal price of its own.
+    if ($data['buy_now_enabled'] && $data['price'] === null && empty($data['starting_bid'])) {
         $errors['price'] = 'Set a Cash Deal price or untick Cash Deal.';
     }
 

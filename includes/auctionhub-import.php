@@ -208,6 +208,8 @@ function auctionhub_import(PDO|array $ahg, array $o, callable $say): array
             location = VALUES(location), starting_bid = VALUES(starting_bid), reserve_price = VALUES(reserve_price),
             source_created_at = VALUES(source_created_at), id = LAST_INSERT_ID(id)');
     $addImage = $pdo->prepare('INSERT IGNORE INTO vehicle_images (vehicle_id, path, source_url, sort_order) VALUES (?, ?, ?, ?)');
+    $takenBy = $pdo->prepare('SELECT vehicle_id FROM vehicle_images WHERE source_url = ? AND vehicle_id <> ? LIMIT 1');
+    $mainUse = array_count_values(array_filter(array_map(static fn($l): string => trim((string) ($l['image_url'] ?? '')), $lots)));
 
     $out = ['read' => count($lots), 'here' => 0, 'added' => 0, 'updated' => 0, 'photos' => 0, 'paired' => array_sum($quota)];
     $byType = [];
@@ -272,12 +274,21 @@ function auctionhub_import(PDO|array $ahg, array $o, callable $say): array
         $out[$isRerun ? 'updated' : 'added']++;
         $brought[$sourceId] = true;
 
+        // Auction Hub names a lot's main photo after its title ("lot-000-suzuki-ertiga-1-5-ga-2023-main.jpg"),
+        // so two lots with the same title share one file and the later upload overwrote the earlier:
+        // that file shows only one of the two vehicles. Such a main photo is left out, and so is any photo
+        // another vehicle on Momentum already has; the lot's own gallery supplies its cover instead.
         $photos = $gallery[$id] ?? [];
-        if (trim((string) ($a['image_url'] ?? '')) !== '') {
-            array_unshift($photos, (string) $a['image_url']);
+        $main = trim((string) ($a['image_url'] ?? ''));
+        if ($main !== '' && ($mainUse[$main] ?? 0) < 2) {
+            array_unshift($photos, $main);
         }
         $sort = 0;
         foreach (array_unique(array_filter(array_map('momentum_photo_url', $photos))) as $photo) {
+            $takenBy->execute([$photo, $vehicleId]);
+            if ($takenBy->fetchColumn()) {
+                continue;
+            }
             $addImage->execute([$vehicleId, $photo, $photo, $sort++]);
             $out['photos'] += $addImage->rowCount();
         }
