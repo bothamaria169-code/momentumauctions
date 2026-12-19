@@ -164,7 +164,7 @@ if (is_post()) {
         $data = [
             mb_substr(trim(input('title')), 0, 150) ?: 'New intake',
             mb_substr(trim(input('role')), 0, 150) ?: 'Advertising Associate (entry level)',
-            mb_substr(trim(input('location')), 0, 150) ?: 'Work from anywhere in SADC · Centurion head office',
+            mb_substr(trim(input('location')), 0, 150) ?: 'Work from anywhere in South Africa · Centurion head office',
             trim(input('summary')) ?: null,
             input('opens_on') ?: date('Y-m-d'),
             input('closes_on') ?: date('Y-m-d', strtotime('+30 days')),
@@ -644,7 +644,7 @@ $qa = static function (array $a): string {
     <?php endforeach; ?>
     <details class="career-sub"<?= $intakes ? '' : ' open' ?>>
         <summary><i class="fa-solid fa-plus"></i> New intake</summary>
-        <?php $form = ['id' => 0, 'title' => date('F Y') . ' intake', 'role' => 'Advertising Associate (entry level)', 'location' => 'Work from anywhere in SADC · Centurion head office',
+        <?php $form = ['id' => 0, 'title' => date('F Y') . ' intake', 'role' => 'Advertising Associate (entry level)', 'location' => 'Work from anywhere in South Africa · Centurion head office',
             'summary' => '', 'opens_on' => date('Y-m-d'), 'closes_on' => date('Y-m-d', strtotime('+30 days')), 'places' => 20, 'leads_needed' => 3, 'is_open' => 1];
         include __DIR__ . '/../includes/career-intake-form.php'; ?>
     </details>

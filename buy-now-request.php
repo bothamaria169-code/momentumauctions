@@ -187,7 +187,6 @@ require __DIR__ . '/includes/header.php';
                 <div><small>Commitment (<?= $f['percent'] ?>%)</small><strong data-zar="<?= (int) round($f['commitment']) ?>"><?= e(format_rand($f['commitment'])) ?></strong></div>
                 <div><small>Balance after your test drive</small><strong data-zar="<?= (int) round($f['balance']) ?>"><?= e(format_rand($f['balance'])) ?></strong></div>
             </div>
-            <?= fx_selector_html((string) ($app['details']['viewing']['country'] ?? '')) ?>
             <p class="help mb-0"><i class="fa-solid fa-circle-info"></i> Your commitment is <strong>not an extra cost</strong> — it comes off the price. After your inspection and test drive you choose: pay the balance, or ask for it back.</p>
         </div>
 
@@ -410,9 +409,9 @@ require __DIR__ . '/includes/header.php';
                         You asked for <?= e(finance_viewing_label($view['date'], $view['time'])) ?><?= (int) ($view['mechanic'] ?? 0) ? ', with your mechanic' : '' ?> · <?= e(handover_where($view)) ?><?= ($hf = handover_fee_label($view)) !== '' ? ' · ' . e($hf) : '' ?>.
                         <br>Please <strong>do not come in</strong> until you receive our confirmation by email or WhatsApp — we confirm this time or offer you another.</div>
                 <?php endif; ?>
-                <p class="help">Test drive at our head office, <?= e(COMPANY_HEAD_OFFICE) ?>, by appointment — no walk-ins. Or we deliver it once your commitment is paid and you have your Buyer's Code (free in South Africa to your home, work or nearest police station), and you test drive it on delivery before you decide. SADC? Delivery or meet at the border. Choose below.
+                <p class="help">Test drive at our head office, <?= e(COMPANY_HEAD_OFFICE) ?>, by appointment — no walk-ins. Or we deliver it once your commitment is paid and you have your Buyer's Code (free in South Africa to your home, work or nearest police station), and you test drive it on delivery before you decide. Choose below.
                    (The <?= e(viewing_day_name()) ?> previews at the auction warehouse are for auction bidders.)</p>
-                <details><summary class="help" style="cursor:pointer">Change my time, or switch to delivery / meet at the border — no need to apply again</summary>
+                <details><summary class="help" style="cursor:pointer">Change my time, or switch to delivery — no need to apply again</summary>
                     <form method="post" class="form-grid mt-1"><?= csrf_field() ?><input type="hidden" name="action" value="viewing"><input type="hidden" name="t" value="<?= e($bn['token']) ?>">
                         <?php $hv = $view; $hvHeavy = handover_heavy($app['details']); require APP_ROOT . '/includes/handover-fields.php'; ?>
                         <div class="field"><label>Date</label><input class="input" type="date" name="date" required min="<?= e(date('Y-m-d', strtotime('tomorrow'))) ?>" max="<?= e(date('Y-m-d', strtotime('+60 days'))) ?>"></div>

@@ -217,15 +217,7 @@ require __DIR__ . '/includes/header.php';
                 </div>
                 <div class="form-step" data-step-title="ID &amp; address">
                 <div class="form-grid">
-                    <div class="field">
-                        <label for="country">Country you live in</label>
-                        <select class="select" id="country" name="country" data-country>
-                            <?php foreach (REGISTER_COUNTRIES as $code => $name): ?>
-                                <option value="<?= e($code) ?>"<?= old('country', 'ZA') === $code ? ' selected' : '' ?>><?= e($name) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                        <span class="help" data-delivery-note>Free delivery anywhere in South Africa.</span>
-                    </div>
+                    <input type="hidden" name="country" value="ZA">
                     <div class="<?= $fieldClass('id_number') ?>">
                         <label for="id_number" data-id-label>ID or passport number</label>
                         <input class="input" id="id_number" name="id_number" value="<?= e(old('id_number')) ?>" autocomplete="off">
@@ -301,26 +293,6 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<script>
-(function () {
-    var country = document.querySelector('[data-country]');
-    if (!country) return;
-    var label = document.querySelector('[data-id-label]'), help = document.querySelector('[data-id-help]'),
-        note = document.querySelector('[data-delivery-note]'), input = document.getElementById('id_number');
-    function update() {
-        var local = country.value === 'ZA';
-        label.textContent = local ? 'ID or passport number' : 'Passport number';
-        input.required = !local;
-        if (help) help.textContent = local
-            ? 'Required by law before you can bid. Leave it blank and send it to us later if you prefer.'
-            : 'Required for clients outside South Africa.';
-        note.textContent = local ? 'Free delivery anywhere in South Africa.'
-            : 'We deliver to you at a cost we quote per vehicle. Delivery is free only within South Africa.';
-    }
-    country.addEventListener('change', update);
-    update();
-})();
-</script>
 
 <script>
 // A registration that is never finished can still be followed up: once the name and phone are

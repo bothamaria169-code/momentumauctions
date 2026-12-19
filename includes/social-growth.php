@@ -5,8 +5,8 @@
  *
  *   Monday 08:15        the weekly results card (includes/weekly-results.php): picture + text.
  *   Thursday, Sunday    a "spotlight" on one area or budget page (includes/seo-pages.php), with up to
- *   12:15               four lot photos — "Bakkies under R150 000: 7 on auction now", "Buying from
- *                       Botswana?" — linking to that page, where the alert form catches the lead.
+ *   12:15               four lot photos — "Bakkies under R150 000: 7 on auction now", "Bakkies for
+ *                       Polokwane?" — linking to that page, where the alert form catches the lead.
  *
  * Posted to Facebook, Instagram and Telegram, wherever the platform is connected and its
  * "post automatically" switch is on (Admin → Social media). Each post is logged like the others.
@@ -24,7 +24,7 @@ function social_spotlight_pages(): array
             $pages[] = ['type' => $type, 'under' => $b, 'place' => null];
         }
     }
-    foreach (['pretoria', 'polokwane', 'rustenburg', 'mbombela', 'botswana', 'zimbabwe', 'namibia', 'mozambique', 'zambia', 'durban'] as $place) {
+    foreach (['pretoria', 'polokwane', 'rustenburg', 'mbombela', 'durban'] as $place) {
         foreach (['bakkies', 'cars', 'trucks'] as $type) {
             $pages[] = ['type' => $type, 'under' => null, 'place' => $place];
         }
@@ -116,7 +116,6 @@ function social_post_spotlight(bool $pretend = false): array
         $from = min(array_map(static fn($v) => (float) ($v['current_bid'] ?: $v['starting_bid']), $lots) ?: [0]);
         $headline = match (true) {
             $pg['under'] !== null => $plural . ' under ' . seo_rand($pg['under']) . ' — ' . $total . ' available now',
-            $place[1] === 'sadc' => 'Buying ' . strtolower($plural) . ' from ' . $place[0] . '? ' . $total . ' available, delivered to ' . $place[0],
             $place[1] === 'near' => $plural . ' for sale in ' . $place[0] . ' — ' . $total . ' on auction, a short drive away',
             default => $plural . ' for ' . $place[0] . ' buyers — ' . $total . ' on auction, delivered free',
         };
@@ -131,7 +130,7 @@ function social_post_spotlight(bool $pretend = false): array
             $link = social_growth_link($path, $platform, 'spotlight');
             $text = '🔎 ' . $headline . "\n\n" . implode("\n", $lines)
                 . ($from > 0 ? "\n\nPrices start at " . format_rand($from) . '. The auction decides the price — bid what you want to pay.' : '')
-                . "\n\n" . ($place && $place[1] === 'sadc' ? '🌍 We help with export papers and quote delivery.' : '🚚 Free delivery anywhere in South Africa.')
+                . "\n\n" . '🚚 Free delivery anywhere in South Africa.'
                 . ' 💳 In-house finance available.'
                 . "\n\n👉 See them all and set a free alert: " . ($platform === 'instagram' ? 'link in bio (momentumauctions.co.za)' : $link);
             if ($platform === 'instagram') {

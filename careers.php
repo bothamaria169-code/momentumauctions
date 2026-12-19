@@ -1,6 +1,6 @@
 <?php
 /**
- * Careers: intakes for entry-level Advertising Associates, open to all SADC countries.
+ * Careers: intakes for entry-level Advertising Associates, anywhere in South Africa.
  * "It's not what your CV says, it's the results you bring": three successful leads through
  * your own link earn an interview for a permanent position. ?t=TOKEN shows an applicant's
  * own progress page. See includes/careers.php.
@@ -114,7 +114,7 @@ if ($role) {
 }
 
 $page_title = 'Careers — entry level, Grade 10 and up';
-$page_description = 'Entry-level Advertising Associates anywhere in SADC: bring 3 successful leads to ' . SITE_NAME . ' and earn an interview for a permanent position. No CV needed.';
+$page_description = 'Entry-level Advertising Associates anywhere in South Africa: bring 3 successful leads to ' . SITE_NAME . ' and earn an interview for a permanent position. No CV needed.';
 $page_canonical = absolute_link(url('careers.php'));
 $active_nav = 'careers';
 require __DIR__ . '/includes/header.php';
@@ -134,7 +134,7 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
         <p class="career-kicker"><i class="fa-solid fa-circle career-live"></i> <?= $intake ? 'Intake open · ' . e($intake['title']) : 'Careers at ' . e(SITE_NAME) ?></p>
         <?php if ($invitedBy): ?><p class="career-invited"><i class="fa-solid fa-hands-clapping"></i> <?= e($invitedBy['first_name']) ?> invited you — welcome!</p><?php endif; ?>
         <h1>Your CV opens the door.<br><span>Your results get you the job.</span></h1>
-        <p class="career-lede">We are hiring <strong>right here in Gauteng and across South Africa</strong> — and our SADC neighbours are welcome too.
+        <p class="career-lede">We are hiring <strong>right here in Gauteng and across South Africa</strong>.
             No matric needed — Grade 10 and up is welcome. Start at entry level: bring us <strong><?= $needed ?> successful leads</strong> with your own link and you earn an interview for a <strong>permanent position</strong>.</p>
         <?php if (career_pay() !== ''): ?><p class="career-pay"><i class="fa-solid fa-sack-dollar"></i> Entry level: <strong><?= e(career_pay()) ?></strong> <small style="display:block;opacity:.85">Basic paid to active associates — results and effort, every month.</small></p><?php endif; ?>
         <div class="career-cta">
@@ -143,7 +143,7 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
         </div>
         <div class="career-stats">
             <div><strong><?= $needed ?></strong><span>leads = interview</span></div>
-            <div><strong>Local</strong><span>Gauteng &amp; all of SA first — SADC welcome too</span></div>
+            <div><strong>Local</strong><span>Gauteng &amp; all of South Africa</span></div>
             <?php if (preg_match('/^(R\s?[\d\s,]+)\s*(.*)$/u', career_pay(), $payParts)): ?><div><strong><?= e(trim($payParts[1])) ?></strong><span><?= e(trim($payParts[2])) ?></span></div>
             <?php else: ?><div><strong>0</strong><span>years' experience needed</span></div><?php endif; ?>
             <?php if ($intake): ?><div><strong><?= $daysLeft ?></strong><span>day<?= $daysLeft === 1 ? '' : 's' ?> left to apply</span></div><?php endif; ?>
@@ -158,8 +158,6 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
                 <p>Want to meet the team first? <a href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I would like to book a time to meet the team about a career.')) ?>" target="_blank" rel="noopener">WhatsApp us to book a time</a> — we show you around and help you apply. (Viewing day is for registered bidders only, so please don't walk in.)</p></div>
             <div><i class="fa-solid fa-map-location-dot"></i><h3>Anywhere in South Africa</h3>
                 <p>Advertise from your own town. Your link counts every buyer you bring, wherever they are.</p></div>
-            <div><i class="fa-solid fa-handshake-angle"></i><h3>SADC neighbours too</h3>
-                <p>Namibia, Botswana, Zimbabwe, Mozambique and more — many of our buyers are across the border.</p></div>
         </div>
     </div>
 </section>
@@ -224,7 +222,7 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
             <ul class="check-list">
                 <li>School leavers, graduates, side-hustlers, career changers — <strong>entry level is fine</strong></li>
                 <li><strong>Grade 10 and up</strong> — no matric certificate needed</li>
-                <li><strong>South Africans first</strong> — from Randfontein, Krugersdorp, Mohlakeng, Soweto, Centurion or anywhere in SA — and anyone living in a SADC country</li>
+                <li><strong>South Africans first</strong> — from Randfontein, Krugersdorp, Mohlakeng, Soweto, Centurion or anywhere in SA</li>
                 <li>Sell in your own language: isiZulu, Sepedi, Setswana, Xitsonga, Afrikaans, English…</li>
                 <li>A smartphone, WhatsApp and the hunger to talk to people</li>
                 <li>Know people with taxis, farms, workshops or fleets? Even better</li>
@@ -305,8 +303,8 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
                     </fieldset>
                     <fieldset class="field field-full career-bankq"><legend><i class="fa-solid fa-building-columns"></i> Bank account</legend>
                         <label class="check"><input type="checkbox" name="has_bank" value="1" required<?= $val('has_bank') !== '' ? ' checked' : '' ?>> <span>I have a bank account <strong>in my own name</strong> in my country</span></label>
-                        <input class="input" name="bank_name" list="careerBanks" placeholder="Which bank? e.g. Capitec, FNB Botswana, CBZ, Zanaco, Millennium bim" value="<?= e($val('bank_name')) ?>" aria-label="Your bank">
-                        <datalist id="careerBanks"><?php foreach (['Absa', 'Capitec', 'FNB', 'Nedbank', 'Standard Bank', 'TymeBank', 'Stanbic Bank', 'FNB Botswana', 'FNB Namibia', 'Bank Windhoek', 'CBZ Bank', 'Ecobank', 'BancABC', 'Zanaco', 'NMB Bank', 'CRDB Bank', 'Millennium bim', 'BCI', 'National Bank of Malawi', 'Standard Lesotho Bank', 'Nedbank Eswatini', 'MCB'] as $b): ?><option value="<?= e($b) ?>"><?php endforeach; ?></datalist>
+                        <input class="input" name="bank_name" list="careerBanks" placeholder="Which bank? e.g. Capitec, FNB, Absa" value="<?= e($val('bank_name')) ?>" aria-label="Your bank">
+                        <datalist id="careerBanks"><?php foreach (['Absa', 'Capitec', 'FNB', 'Nedbank', 'Standard Bank', 'TymeBank', 'African Bank', 'Discovery Bank', 'Investec', 'Bank Zero'] as $b): ?><option value="<?= e($b) ?>"><?php endforeach; ?></datalist>
                         <span class="help">Your pay goes into it. We only ask for the account details once you are approved, on your private dashboard — never on WhatsApp.</span>
                     </fieldset>
                     <div class="field field-full"><label for="cPitch">How will you bring us <?= $needed ?> buyers?</label>
@@ -382,10 +380,9 @@ $board = $intake ? career_leaderboard((int) $intake['id']) : [];
         <div class="faq-list">
             <details><summary>Do I need a CV, matric or experience?</summary><p>Please upload a CV — a simple one is fine, even a clear photo. Matric is <strong>not</strong> required: Grade 10 and up is welcome, and no experience is needed. The CV opens the door; the results you bring decide the rest.</p></details>
             <details><summary>I live in Gauteng. Can I come in?</summary><p>Yes — by appointment. <a href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I would like to book a time to meet the team about a career.')) ?>" target="_blank" rel="noopener">WhatsApp us</a> to book a time and we will show you around and help you apply. Please don't walk in on viewing day — that day is for registered bidders only.</p></details>
-            <details><summary>I live outside South Africa. Can I apply?</summary><p>Yes — anyone living in a SADC country can apply and advertise from home. Many of our buyers are across the border, so local knowledge is a real advantage. If the permanent position needs you in South Africa, we talk through what that means at the interview.</p></details>
             <details><summary>Does it cost anything?</summary><p>No. Applying is free and we will never ask you for money. If anyone asks you to pay on our behalf, it is not us — tell us on <?= e(COMPANY_PHONE_LINES) ?>.</p></details>
             <details><summary>What does it pay?</summary><p>The entry-level position pays <strong><?= e(career_pay()) ?></strong> — the commission is on the vehicles sold through you. <strong>The basic is earned by effort:</strong> it is paid only to associates who are active — posting our vehicles and uploading proof of work most days, bringing or sending us leads, and staying in touch with our team. Nobody is paid just for being signed up; your dashboard shows your activity every month. The full duties and terms are confirmed with you at your interview.</p></details>
-            <details><summary>Do I need a bank account?</summary><p>Yes — an account in your own name, at a bank in your SADC country. Your basic pay and commission are paid into it. You add the details on your private dashboard, never on WhatsApp.</p></details>
+            <details><summary>Do I need a bank account?</summary><p>Yes — an account in your own name, at a South African bank. Your basic pay and commission are paid into it. You add the details on your private dashboard, never on WhatsApp.</p></details>
             <details><summary>How do I know my leads are counted?</summary><p>Your dashboard shows every person who registers or enquires through your link, and turns them green when they count as successful. We also email you each time.</p></details>
         </div>
     </div>

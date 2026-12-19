@@ -24,7 +24,7 @@ function career_academy_modules(): array
             . '<ul><li>We <strong>do not buy or keep stock</strong>. Every vehicle comes to auction from a <strong>liquidation or a bank repossession</strong>, some through our auction partners. Only what is advertised is available.</li>'
             . '<li>Buyers <strong>register once</strong> and bid from their phone, anywhere.</li>'
             . '<li>Vehicles can be seen on <strong>viewing day: ' . e($viewing) . '</strong> at our auction warehouse, ' . e(COMPANY_ADDRESS) . ' — registered bidders only.</li>'
-            . '<li>We sell to buyers <strong>all over South Africa and across SADC</strong>.</li></ul>'
+            . '<li>We sell to buyers <strong>all over South Africa</strong>.</li></ul>'
             . '<p>Your job as a candidate: bring us real buyers. Everything below helps you explain the company properly.</p>',
             [
                 ['How often do our auctions run?', ['Once a month', 'Every week', 'Only on public holidays'], 1, 'New timed auctions run every week.'],
@@ -57,12 +57,12 @@ function career_academy_modules(): array
             '<ul><li>The winning bidder is congratulated and our sales team confirms the <strong>invoice, payment and collection</strong>.</li>'
             . '<li>Buyers pay into our <strong>official bank account on the invoice only</strong> — never into a personal account, and never to you.</li>'
             . '<li>Once paid, the buyer gets a six-digit <strong>Buyer\'s Code</strong> on their phone. It books their inspection, documents and collection.</li>'
-            . '<li><strong>Delivery:</strong> free anywhere in South Africa; to other SADC countries at a cost we quote per vehicle.</li></ul>'
+            . '<li><strong>Delivery:</strong> free anywhere in South Africa. We sell inside South Africa only.</li></ul>'
             . '<p>Your role after a sale: stay in touch, congratulate them, and ask happy buyers to tell their friends — repeat buyers are gold.</p>',
             [
                 ['Where does a buyer pay?', ['Into your personal account', 'Into the official account on the invoice', 'Cash at the gate'], 1, 'Only the official account on the invoice. Never handle buyers\' money.'],
                 ['What is the Buyer\'s Code?', ['A discount code', 'A six-digit code sent after payment for collection', 'Your referral link'], 1, 'It is sent once the buyer has paid and is used for inspection and collection.'],
-                ['Delivery inside South Africa is…', ['Free', 'R5 000', 'Not possible'], 0, 'Delivery is free anywhere in South Africa; SADC deliveries are quoted.'],
+                ['Delivery inside South Africa is…', ['Free', 'R5 000', 'Not possible'], 0, 'Delivery is free anywhere in South Africa.'],
             ]],
         'honest' => ['Advertising the right way', 'fa-scale-balanced', 2,
             '<ul><li><strong>Be honest.</strong> Never promise a price, a condition, a mileage or a delivery date. Send buyers to the vehicle page and to our team.</li>'

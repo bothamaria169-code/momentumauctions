@@ -47,7 +47,6 @@ const ARTICLE_TOPICS = [
     'dekra' => ['DEKRA vehicle inspection report', 'What a DEKRA report tells you before you bid', [], 'mechanic inspecting car'],
     'bakkie-guide' => ['used bakkies for sale', 'Buying a used bakkie on auction', ['category' => 'bakkie'], 'pickup truck'],
     'finance' => ['finance a vehicle bought on auction', 'Can you finance a vehicle bought on auction?', [], 'car keys'],
-    'export-sadc' => ['buy a vehicle in South Africa and export it', 'Buying on auction from Namibia, Botswana, Zimbabwe, Zambia or Mozambique', [], 'truck on african highway'],
     'trailer-guide' => ['side tipper trailers for sale', 'Side tippers, flat decks and other trailers on auction: a buyer\'s guide', ['category' => 'trailer'], 'truck trailer'],
     'pre-auction' => ['buy a vehicle before auction', 'Cash Deal or live bidding: which suits you?', [], 'auction gavel'],
     'plant-guide' => ['TLB and plant equipment for sale', 'Buying a TLB or plant equipment on auction', ['category' => 'plant'], 'backhoe loader construction'],
@@ -65,7 +64,7 @@ const ARTICLE_FACTS = <<<'TXT'
 - A lot with no bids yet can be bought outright before the auction at its opening bid (Cash Deal). The option ends at the first bid.
 - Viewing at the auction warehouse every Wednesday, for registered bidders only (bring your bidder number). Cash Deal and in-house finance buyers test drive at the head office in Centurion once they have their six-digit Buyer's Code, not at the auction warehouse.
 - Finance is in-house only: no banks, no credit checks, no ITC. The decision rests on the vehicle and the deposit.
-- Free delivery anywhere in South Africa. Delivery to other SADC countries (Namibia, Botswana, Zimbabwe, Zambia, Mozambique, Malawi and others) at a quoted cost; buyers outside South Africa register with a passport.
+- Free delivery anywhere in South Africa. Momentum sells inside South Africa only; never write about exporting or delivery to other countries.
 - In-house finance, like Cash Deal, applies only to lots that have not received a bid yet; the finance team handles the application.
 - Momentum supplies vehicles to dealerships, and lists stock from dealers it works with; every lot is checked before it goes on the website.
 - Momentum is an auction company, not a dealership: it keeps no retail showroom and does not order vehicles to spec. Every vehicle comes through a liquidation, repossession or insolvency and is auctioned exactly as received. Each vehicle is one of a kind — once sold it is gone, and a second unit cannot be sourced. Stock is unpredictable; there are no custom orders. Vehicles are sold as is (voetstoots) and may have wear, missing parts or unknown history, so buyers should inspect before bidding. Because these are forced sales, prices are often below market, but buyers compete with other bidders.

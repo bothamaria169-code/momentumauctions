@@ -404,7 +404,7 @@ require APP_ROOT . '/includes/admin-header.php';
     <label class="check"><input type="checkbox" name="auto_facebook" value="1"<?= $config['auto']['facebook'] ? ' checked' : '' ?>> Post to the Facebook Page every day</label>
     <label class="check"><input type="checkbox" name="auto_instagram" value="1"<?= $config['auto']['instagram'] ? ' checked' : '' ?>> Post to Instagram every day</label>
 
-    <h3 class="mt-2">Telegram channel <span class="help">(optional — popular with buyers in Zimbabwe and Zambia)</span></h3>
+    <h3 class="mt-2">Telegram channel <span class="help">(optional)</span></h3>
     <div class="form-grid">
         <div class="field"><label for="telegram_token">Bot token</label>
             <input class="input" id="telegram_token" name="telegram_token" type="password" autocomplete="new-password" data-lpignore="true"
@@ -484,7 +484,7 @@ require APP_ROOT . '/includes/admin-header.php';
         <li><strong>Monday 08:15 — last week's results card</strong> (the picture from Promo pictures) with the sold vehicles, to Facebook,
             Instagram and Telegram. Skipped in a week when nothing sold.</li>
         <li><strong>Thursday and Sunday 12:15 — a spotlight</strong> on one area or budget page, e.g. "Bakkies under R150 000 — 7 available"
-            or "Buying trucks from Botswana?", with up to 4 lot photos and a link to that page, where visitors can set an alert.
+            or "Bakkies for Polokwane buyers", with up to 4 lot photos and a link to that page, where visitors can set an alert.
             It takes the next page in turn that has at least 3 lots<?php $sp = social_spotlight_pages(); $nx = $sp[(int) setting('social_spotlight_next', '0') % max(1, count($sp))] ?? null;
             echo $nx ? ' — next up: <em>' . e(SEO_TYPES[$nx['type']][1] . ($nx['under'] ? ' under ' . seo_rand($nx['under']) : ' — ' . SEO_PLACES[$nx['place']][0])) . '</em> (or the next one with stock)' : ''; ?>.</li>
     </ul>

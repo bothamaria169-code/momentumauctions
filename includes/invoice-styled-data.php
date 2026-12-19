@@ -68,12 +68,12 @@ function invoice_styled_data(array $invoice): array
             'privileges' => [['fa-tags', 'Opening-bid price', 'A bargain, fixed up front'], ['fa-lock', 'Off the auction', 'Yours alone once paid'],
                              ['fa-magnifying-glass', 'Test drive first', 'Bring a trusted mechanic'], ['fa-rotate-left', 'Not forced to buy', 'Ask for your commitment back']],
             'steps' => [['Approved', 'Your Cash Deal request and commitment are approved', true], ['Pay commitment', $finRef], ['Buyer\'s Code', 'Vehicle comes off the auction; your code by email'],
-                        ['Test drive', 'At our head office by appointment, or on delivery / at the border'], ['Your decision', 'Pay the balance and collect, or ask for your commitment back*']],
+                        ['Test drive', 'At our head office by appointment, or on delivery'], ['Your decision', 'Pay the balance and collect, or ask for your commitment back*']],
             'terms' => [
                 'Your commitment' . ($finPct ? ' of ' . $finPct . '%' : '') . ' is part of the Cash Deal price, not on top of it — there are no hidden costs. It comes straight off the price.',
                 'Pay within ' . ($finDays ?: 3) . ' days, only into the account on this invoice, and upload your proof of payment on your Cash Deal page. Unpaid by the due date, the invoice lapses and the vehicle may go back on auction.',
                 'Once your commitment reflects, the vehicle comes off the auction, is reserved in your name, and we email your six-digit Buyer\'s Code.',
-                'Viewings and test drives are at our head office, ' . $finHead . ', by appointment with your Buyer\'s Code, or on delivery or at the border if you chose that. No code, no entry or handover; no walk-ins. A trusted mechanic is welcome.',
+                'Viewings and test drives are at our head office, ' . $finHead . ', by appointment with your Buyer\'s Code, or on delivery if you chose that. No code, no entry or handover; no walk-ins. A trusted mechanic is welcome.',
                 '*You are not forced to buy. After your inspection and test drive, pay the balance of ' . format_rand($finBalance) . ' to collect, or ask for your commitment back — it is ' . ($finFee > 0 ? 'refunded less a ' . format_rand($finFee) . ' administration fee' : 'refunded in full') . '.',
             ],
         ];
@@ -83,7 +83,7 @@ function invoice_styled_data(array $invoice): array
             'note'  => 'Secures the vehicle in your name and opens your finance approval. Forms part of the price, not an extra cost.',
             'rows'  => [['Vehicle price', $finPrice], ['Less this deposit', -$finDeposit], ['Balance on your finance agreement', $finBalance, true]],
             'held'  => 'the vehicle is held for you until then',
-            'steps' => [['Pay deposit', $finRef], ['Approval', 'We check your documents and approve your finance — no credit check'], ['Test drive', 'At our head office, or on delivery / at the border'], ['You decide', 'Sign your agreement and drive away, or withdraw for a refund*']],
+            'steps' => [['Pay deposit', $finRef], ['Approval', 'We check your documents and approve your finance — no credit check'], ['Test drive', 'At our head office, or on delivery'], ['You decide', 'Sign your agreement and drive away, or withdraw for a refund*']],
             'terms' => ['Upload your proof of payment on your finance page, or email it to ' . company_email() . ' quoting ' . $invoice['invoice_number'] . '.',
                         '*The deposit forms part of the vehicle price. It is refundable until you sign your finance agreement — if you are not satisfied after your test drive and inspection, ask us for it back.'],
         ];
@@ -98,8 +98,7 @@ function invoice_styled_data(array $invoice): array
         }
         array_unshift($finCfg['terms'], invoice_handover_text($finHandover + ['_kind' => (string) $invoice['kind']]));
     } else {
-        $finCfg['terms'][] = 'Delivery (free in South Africa) or, outside South Africa, meet us at the border: once you have your Buyer\'s Code we move the vehicle there and you get 1 hour 30 minutes to view and test drive it. SADC clients: your ' . ($finIsBuyNow ? 'commitment' : 'deposit')
-            . ' and the delivery or border cost are both paid by EFT before we deliver (no cash); allow 3 to 5 days after payment.';
+        $finCfg['terms'][] = 'Delivery is free anywhere in South Africa: once you have your Buyer\'s Code we move the vehicle to you and you get 1 hour 30 minutes to view and test drive it. Payment by EFT only — we do not accept cash.';
     }
     // A payment moved here from an earlier invoice (the client switched): shown so the figures add up.
     foreach (invoice_credits((int) $invoice['id']) as $finCredit) {

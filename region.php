@@ -1,12 +1,18 @@
 <?php
 /**
- * A region landing page: /auctions-in/<slug>, e.g. /auctions-in/botswana.
+ * A region landing page: /auctions-in/<slug>, e.g. /auctions-in/gauteng.
  * Each region's text, routes, paperwork and questions live in includes/regions.php.
  */
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/regions.php';
 
 $slug = strtolower(trim(input('r')));
+// The SADC country pages are gone (BidCo Auctions covers SADC; Momentum is South Africa only).
+// Their old addresses go to the auctions, so links and search results still land somewhere.
+if (in_array($slug, ['botswana', 'zimbabwe', 'namibia', 'mozambique', 'zambia', 'lesotho', 'eswatini'], true)) {
+    header('Location: ' . url('auctions.php'), true, 301);
+    exit;
+}
 $region = region_get($slug);
 if ($region === null) {
     http_response_code(404);

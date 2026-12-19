@@ -14,7 +14,7 @@ buyer_messages_maybe();   // closing reminders and review requests, if the cron 
 
 $user = current_user();
 $full_title = isset($page_title) ? $page_title . ' | ' . SITE_NAME : SITE_NAME . ' | Vehicle, Truck & Equipment Auctions in South Africa';
-$page_description ??= 'Momentum Auctions: weekly online auctions of vehicles, trucks and equipment released by financial institutions. Pre-Auction Cash Deals, in-house finance, free delivery in South Africa and delivery across SADC.';
+$page_description ??= 'Momentum Auctions: weekly online auctions of vehicles, trucks and equipment released by financial institutions. Pre-Auction Cash Deals, in-house finance and free delivery anywhere in South Africa.';
 $active_nav ??= '';
 $messages = announcements();
 

@@ -5,11 +5,11 @@
  *
  *   /for-sale                          the hub with every link
  *   /for-sale/bakkies                  a type, anywhere in South Africa
- *   /for-sale/bakkies/polokwane        a type for buyers in a town or a SADC country
+ *   /for-sale/bakkies/polokwane        a type for buyers in a South African town
  *   /for-sale/cars/under-100000        a type within a budget
  *
  * Every page shows the live stock (which stands in our Randfontein warehouse) and says honestly how a
- * buyer in that place gets it: free delivery in South Africa, quoted delivery to SADC.
+ * buyer in that place gets it: free delivery anywhere in South Africa.
  * Reached through .htaccess (and router.php locally), or directly as for-sale.php?type=…
  */
 declare(strict_types=1);
@@ -27,7 +27,7 @@ const SEO_TYPES = [
 
 /**
  * slug => [name, kind, region]: 'near' = Gauteng, within reach of the Randfontein warehouse (come and view), 'sa' = elsewhere in
- * South Africa (free delivery), 'sadc' = a neighbouring country (delivery quoted).
+ * South Africa (free delivery). Momentum sells inside South Africa only.
  */
 const SEO_PLACES = [
     'randfontein'   => ['Randfontein', 'near', 'Gauteng'],
@@ -92,10 +92,7 @@ function seo_faq(string $plural, string $singular, ?array $place): array
     $faq[] = ['How do I buy ' . a_or_an($singular) . ' ' . $singular . ' on auction at ' . SITE_NAME . '?',
         'Register for free, pay the refundable registration deposit to get your bidder number, and bid online from your phone. '
         . 'The highest bid when the lot closes wins. Lots without bids can be bought outright with Cash Deal.'];
-    if ($kind === 'sadc') {
-        $faq[] = ['Can I buy from ' . $name . '?',
-            'Yes. Buyers from ' . $name . ' bid online like anyone else. We help with the export paperwork, and we quote delivery to ' . $name . ' per vehicle. You can also collect at our Randfontein warehouse.'];
-    } elseif ($kind === 'near') {
+    if ($kind === 'near') {
         $faq[] = ['Can I see the ' . strtolower($plural) . ' before I bid?',
             'Yes. Our auction warehouse is in Randfontein, on the West Rand — viewing is every ' . VIEWING_DAY . ', ' . VIEWING_HOURS . ', for registered bidders. ' . $name . ' is a short drive away.'];
     } else {

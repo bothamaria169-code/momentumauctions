@@ -261,7 +261,7 @@ function social_marketplace_listing(array $lot): array
         'Auction closes ' . format_datetime($lot['auction_ends_at'], 'l j M \a\t H:i') . '.',
         $about !== '' ? "\n" . mb_strimwidth($about, 0, 600, '…') : null,
         '',
-        '✅ Free delivery anywhere in South Africa, delivery across SADC',
+        '✅ Free delivery anywhere in South Africa',
         '✅ In-house finance available on selected vehicles',
         '',
         'Search "' . SITE_NAME . '"' . (!empty($lot['lot_number']) ? ' and look for Lot ' . (int) $lot['lot_number'] : '') . ' to register and bid.',
@@ -287,7 +287,7 @@ function social_hashtags(array $lot, int $max = 12): string
         'farm'    => ['#FarmEquipment', '#Tractors', '#Agriculture'],
         default   => ['#VehicleAuction'],
     });
-    $tags = array_merge($tags, ['#Auction', '#SouthAfrica', '#Gauteng', '#Namibia', '#Botswana', '#Zimbabwe', '#Zambia']);
+    $tags = array_merge($tags, ['#Auction', '#SouthAfrica', '#Gauteng', '#Johannesburg', '#Pretoria']);
     return implode(' ', array_slice(array_values(array_unique(array_filter($tags, static fn($t) => strlen($t) > 2))), 0, $max));
 }
 
@@ -344,10 +344,10 @@ function social_caption_template(array $lot, string $platform, ?string $link = n
     $urgency = $hoursLeft <= 24
         ? "⏰ Closes in {$hoursLeft} hours — {$closes}"
         : "⏰ Closes {$closes}";
-    $delivery = '🚚 FREE delivery anywhere in South Africa · We deliver across SADC 🇳🇦🇧🇼🇿🇼🇿🇲🇲🇿';
+    $delivery = '🚚 FREE delivery anywhere in South Africa 🇿🇦';
 
     if ($platform === 'whatsapp') {
-        return "*{$hook}*\n{$priceLine}\n{$urgency}\n🚚 Free delivery in SA · SADC delivery available\n👉 {$link}";
+        return "*{$hook}*\n{$priceLine}\n{$urgency}\n🚚 Free delivery anywhere in South Africa\n👉 {$link}";
     }
 
     $cta = in_array($platform, ['instagram', 'tiktok'], true)
@@ -386,9 +386,9 @@ function social_closing_caption(array $lots, string $platform): string
 
     return "⏰ CLOSING SOON at " . SITE_NAME . " — last chance to bid!\n\n"
         . implode("\n", $lines) . $more . "\n\n"
-        . "🚚 FREE delivery anywhere in South Africa · We deliver across SADC\n"
+        . "🚚 FREE delivery anywhere in South Africa\n"
         . $cta . "\n📞 " . COMPANY_PHONE_LINES . "\n\n"
-        . '#MomentumAuctions #Auction #ClosingSoon #TrucksForSale #CarsForSale #SouthAfrica #Namibia #Botswana';
+        . '#MomentumAuctions #Auction #ClosingSoon #TrucksForSale #CarsForSale #SouthAfrica #Gauteng';
 }
 
 /**

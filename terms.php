@@ -37,8 +37,8 @@ require __DIR__ . '/includes/header.php';
            the rights you have under the Consumer Protection Act, 2008.</p>
 
         <h2 id="registration">2. Registration and your bidder number</h2>
-        <p>Register with your own, accurate details. South African buyers give their ID number; buyers from other SADC countries give their
-           passport number. You are responsible for every bid placed from your account, so keep your password to yourself. We may suspend an
+        <p>Register with your own, accurate details. South African buyers give their ID number (or passport
+           number). Momentum sells to buyers in South Africa only. You are responsible for every bid placed from your account, so keep your password to yourself. We may suspend an
            account that gives false details or misuses the site.</p>
         <p>Your bidder number becomes active once your registration deposit is paid. Bids placed before then are shown on the lot, but only
            bids from bidders with a paid registration count when a lot closes.</p>
@@ -120,8 +120,7 @@ require __DIR__ . '/includes/header.php';
             <p>After <?= $collectionDays ?> days, storage is charged at <?= e(format_rand($storage)) ?> per day plus VAT, and must be paid before the vehicle is
                released. The vehicle stays at the buyer's risk once it is paid for.</p>
         <?php endif; ?>
-        <p>Delivery anywhere in South Africa is free. We deliver to other SADC countries at a cost we quote per vehicle; cross-border paperwork,
-           duties and taxes are the buyer's responsibility.</p>
+        <p>Delivery anywhere in South Africa is free. We do not deliver outside South Africa.</p>
 
         <h2 id="condition">12. Vehicle information and condition</h2>
         <p>Descriptions, photos, mileage and specifications are given in good faith from the information we have. Vehicles are used and are sold

@@ -39,7 +39,7 @@ require __DIR__ . '/includes/header.php';
                 <li>A Sales team consisting of 15x Full-time Sales Consultants to promote and sell your vehicle promptly off the floor</li>
                 <li>A Comprehensive advertising programme to promote sales to our weekly auctions</li>
                 <li>Free delivery courtesy for South African citizens</li>
-                <li>We also deliver within the SADC Region</li>
+                <li>Free delivery anywhere in South Africa</li>
                 <li>One of the biggest independent vehicle auction companies in South Africa</li>
                 <li>Top Auctioneers with many years of experience</li>
                 <li>A unique computerized auctioneering system for swift and efficient completion of administration</li>

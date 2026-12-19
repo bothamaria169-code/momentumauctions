@@ -87,9 +87,6 @@
             <?php foreach (region_provinces() as $regionSlug => $regionRow): ?>
                 <a href="<?= url('auctions-in/' . $regionSlug) ?>">Car auctions <?= e($regionRow['name']) ?></a>
             <?php endforeach; ?>
-            <?php foreach (region_countries() as $regionSlug => $regionRow): ?>
-                <a href="<?= url('auctions-in/' . $regionSlug) ?>">Import to <?= e($regionRow['name']) ?></a>
-            <?php endforeach; ?>
         </div>
     </div>
 

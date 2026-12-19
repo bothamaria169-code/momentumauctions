@@ -45,29 +45,6 @@ if (is_post() && input('action') === 'assistant') {
     flash('success', setting('assistant_on', '1') === '1' ? 'Ask Momentum is on: the chat assistant shows on the website.' : 'Ask Momentum is off.');
     redirect(url('admin/fees.php') . '#assistant');
 }
-if (is_post() && input('action') === 'delivery') {
-    require_csrf();
-    $rates = [];
-    $border = [];
-    foreach (array_keys(delivery_countries()) as $code) {
-        foreach (['light', 'heavy'] as $size) {
-            $value = (float) str_replace([' ', ','], ['', '.'], (string) ($_POST['rate'][$code][$size] ?? ''));
-            if ($value > 0) {
-                $rates[$code][$size] = round($value);
-            }
-            $value = (float) str_replace([' ', ','], ['', '.'], (string) ($_POST['border'][$code][$size] ?? ''));
-            if ($value > 0) {
-                $border[$code][$size] = round($value);
-            }
-        }
-    }
-    set_setting('delivery_rates', json_encode($rates));
-    set_setting('border_rates', json_encode($border));
-    set_setting('fx_on', input('fx_on') !== '' ? '1' : '0');
-    flash('success', 'Delivery prices saved. The delivery calculator on every lot and on the SADC page uses them now.');
-    redirect(url('admin/fees.php') . '#delivery');
-}
-
 if (is_post()) {
     require_csrf();
     foreach (array_keys(AUCTION_TERMS) as $name) {
@@ -100,39 +77,6 @@ require APP_ROOT . '/includes/admin-header.php';
         <?php endforeach; ?>
     </div>
     <button class="btn btn-brand mt-2" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save</button>
-</form>
-
-<form class="admin-card" method="post" id="delivery">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="delivery">
-    <h2>Delivery to other SADC countries</h2>
-    <p>The <strong>Delivery cost</strong> button on every lot and the calculator on the
-       <a href="<?= url('buy-from-south-africa.php') ?>" target="_blank">buying from outside SA</a> page show these as
-       <em>"From R…"</em> estimates to each country's main centres. Delivery in South Africa is always free.
-       Leave a box empty and buyers see <em>"We quote"</em> with a WhatsApp button instead.<br>
-       <strong>Meet at the border</strong> prices are what a Cash Deal or finance client pays when they choose to collect at the border instead of a head-office test drive
-       (delivery prices apply when they choose delivery). Empty = the office quotes it.</p>
-    <div class="table-wrap">
-        <table class="table">
-            <thead><tr><th>Country</th><th>Delivery: cars, bakkies, SUVs (R)</th><th>Delivery: trucks, trailers, plant, farm (R)</th><th>Meet at border: cars (R)</th><th>Meet at border: heavy (R)</th></tr></thead>
-            <tbody>
-            <?php $borderRates = border_rates(); foreach (delivery_rates() as $code => $rate): ?>
-                <tr>
-                    <td><?= e(delivery_countries()[$code]) ?></td>
-                    <td><input class="input" name="rate[<?= e($code) ?>][light]" inputmode="numeric" value="<?= $rate['light'] ? (int) $rate['light'] : '' ?>" placeholder="We quote"></td>
-                    <td><input class="input" name="rate[<?= e($code) ?>][heavy]" inputmode="numeric" value="<?= $rate['heavy'] ? (int) $rate['heavy'] : '' ?>" placeholder="We quote"></td>
-                    <td><input class="input" name="border[<?= e($code) ?>][light]" inputmode="numeric" value="<?= $borderRates[$code]['light'] ? (int) $borderRates[$code]['light'] : '' ?>" placeholder="We quote"></td>
-                    <td><input class="input" name="border[<?= e($code) ?>][heavy]" inputmode="numeric" value="<?= $borderRates[$code]['heavy'] ? (int) $borderRates[$code]['heavy'] : '' ?>" placeholder="We quote"></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-    <?php $fxNow = fx_on() ? fx_rates() : ['at' => 0, 'rates' => []]; ?>
-    <label class="check mt-2"><input type="checkbox" name="fx_on" value="1"<?= fx_on() ? ' checked' : '' ?>>
-        <span><strong>Show amounts in the client's currency</strong> on Cash Deal (US dollar, pula, kwacha, metical…) — approximate, updated daily;
-        invoices and payments stay in rand by EFT.<?= fx_on() ? ($fxNow['rates'] ? ' Rates of ' . e(date('j M Y H:i', $fxNow['at'])) . ': $1 ≈ ' . e('R' . number_format(1 / max(0.0001, (float) ($fxNow['rates']['USD'] ?? 1)), 2)) . '.' : ' Rates could not be fetched yet — the selector stays hidden until they are.') : '' ?></span></label>
-    <button class="btn btn-brand mt-2" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save delivery prices</button>
 </form>
 
 <div class="admin-card">

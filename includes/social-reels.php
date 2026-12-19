@@ -208,7 +208,7 @@ function social_video_caption(string $platform, int $open): string
     $cta = in_array($platform, ['instagram', 'tiktok'], true) ? '👉 Bid online — link in bio (momentumauctions.co.za)' : '👉 See every lot: ' . $link;
     return "🎬 This week at " . SITE_NAME . ": {$open} lots on auction — cars, bakkies, trucks, trailers and plant.\n\n"
         . "Bid online from anywhere, view on Wednesdays in Randfontein, and we deliver free anywhere in South Africa 🚚\n\n"
-        . $cta . "\n📞 " . COMPANY_PHONE_LINES . "\n\n#MomentumAuctions #Auction #TrucksForSale #CarsForSale #Bakkie #SouthAfrica #Namibia #Botswana";
+        . $cta . "\n📞 " . COMPANY_PHONE_LINES . "\n\n#MomentumAuctions #Auction #TrucksForSale #CarsForSale #Bakkie #SouthAfrica #Gauteng";
 }
 
 /**

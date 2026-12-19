@@ -2,7 +2,7 @@
 /**
  * Careers: "It's not what your CV says, it's the results you bring."
  *
- * The office opens an intake (Admin → Careers). Anyone in SADC applies on careers.php in a few
+ * The office opens an intake (Admin → Careers). Anyone in South Africa applies on careers.php in a few
  * minutes, a CV is optional. Each applicant gets their own advertising link (?ref=CODE, the same
  * 30-day memory as Bring a buyer) and a private progress page. People who register or enquire
  * through the link are recorded as their leads. A lead is successful when the person pays their
@@ -76,7 +76,7 @@ function career_applicants_count(int $intakeId): int
     return (int) $stmt->fetchColumn();
 }
 
-/** International number from what was typed and the country: 071 234 5678 in Zimbabwe → 263712345678. */
+/** International number from what was typed and the country: 071 234 5678 → 27712345678. */
 function career_phone(string $phone, string $country): string
 {
     $digits = preg_replace('/\D+/', '', $phone) ?? '';
@@ -154,7 +154,7 @@ function career_apply(array $in, ?array $file, array $intake): array
         return ['error' => 'Please tick that you agree to how we use your information (the privacy note above the button).'];
     }
     if (empty($in['has_bank'])) {
-        return ['error' => 'You need a bank account in your own name (in your SADC country) — that is where your pay goes. Tick the box to confirm.'];
+        return ['error' => 'You need a bank account in your own name (at a South African bank) — that is where your pay goes. Tick the box to confirm.'];
     }
     if (trim((string) ($in['pitch'] ?? '')) === '') {
         return ['error' => 'Tell us in a line or two how you will find buyers — that is the part we read first.'];
@@ -439,7 +439,7 @@ function mail_career_welcome(array $app, array $intake): bool
         . 'A lead is <strong>successful</strong> when that person pays their registration deposit to bid, or when our team confirms a serious buyer.</p>'
         . '<p><strong>Ideas that work</strong></p><ul style="padding-left:18px;margin-top:4px">'
         . '<li>Post a vehicle from our auctions on your WhatsApp status every day, with your link.</li>'
-        . '<li>Share in local buy-and-sell groups — bakkies and trucks sell well across SADC.</li>'
+        . '<li>Share in local buy-and-sell groups — bakkies and trucks sell well across South Africa.</li>'
         . '<li>Talk to workshops, taxi owners, farmers and small fleets: they buy more than once.</li>'
         . '<li>Add <code>?ref=' . e($app['ref_code']) . '</code> to the end of any vehicle link on our site and it counts too.</li>'
         . '</ul>'
@@ -583,18 +583,18 @@ function career_captions(array $app, array $v): array
             . '💰 ' . $price . $noReserve . "\n"
             . ($facts ? '✅ ' . implode(' · ', $facts) . "\n" : '')
             . '⏰ ' . $closes . "\n"
-            . '📲 Bid online from anywhere in SADC 👇' . "\n" . $link],
+            . '📲 Bid online from anywhere in South Africa 👇' . "\n" . $link],
         'facebook' => ['Facebook group / Marketplace', $icon . ' ON AUCTION: ' . $title . $noReserve . "\n\n"
             . $price . ' — ' . $closes . '.' . "\n"
             . ($facts ? implode(', ', $facts) . '. ' : '') . 'Viewing at the warehouse in Randfontein every ' . VIEWING_DAY . ".\n\n"
             . '✔ Register once and bid online from your phone' . "\n"
             . '✔ Cash Deal and in-house finance may be possible while it has no bids' . "\n"
-            . '✔ Delivery across South Africa and to SADC countries' . "\n\n"
+            . '✔ Free delivery anywhere in South Africa' . "\n\n"
             . 'Full details and photos: ' . $link . "\n"
             . 'Questions? Inbox me 🙂'],
         'tiktok' => ['TikTok / Instagram', 'Would you bid on this? ' . $icon . ' ' . $title . ' — ' . mb_strtolower($price) . $noReserve . '. '
             . 'Link in comments / bio 👉 ' . $link . "\n"
-            . '#auction #' . ($v['category'] === 'car' ? 'cars' : $v['category'] . 's') . ' ' . $tag . ' #southafrica #sadc #' . preg_replace('/\W/', '', strtolower(SITE_NAME))],
+            . '#auction #' . ($v['category'] === 'car' ? 'cars' : $v['category'] . 's') . ' ' . $tag . ' #southafrica #' . preg_replace('/\W/', '', strtolower(SITE_NAME))],
     ];
 }
 
@@ -1068,7 +1068,7 @@ function career_what_you_get(): array
         'A permanent position once you earn it with results',
         'Training: the Momentum Academy and learning on the job from our team',
         'Real growth — your results decide how far you go, not your CV',
-        'A young, fast-moving team selling vehicles across South Africa and SADC',
+        'A young, fast-moving team selling vehicles across South Africa',
     ]));
 }
 

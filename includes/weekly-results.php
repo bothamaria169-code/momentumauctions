@@ -57,7 +57,7 @@ function weekly_results_text(bool $prices, string $link = ''): string
         $lines[] = '🚗 ' . $d['coming'] . ' lots coming up in the next auction.';
     }
     $lines[] = '';
-    $lines[] = '📲 Register free and bid from your phone, anywhere in SA and SADC 👇';
+    $lines[] = '📲 Register free and bid from your phone, anywhere in South Africa 👇';
     $lines[] = $link;
     return implode("\n", $lines);
 }

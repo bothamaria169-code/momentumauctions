@@ -92,7 +92,7 @@ define('COMPANY_HEAD_OFFICE', '53 Sterling Road, Samrand Business Park, Centurio
 define('COMPANY_HEAD_OFFICE_SHORT', 'Samrand Business Park, Centurion');
 define('COMPANY_FACEBOOK', 'https://www.facebook.com/momentumauctions');
 define('COMPANY_INSTAGRAM', 'https://www.instagram.com/momentumauctions');
-define('COMPANY_COUNTRIES', ['South Africa', 'Botswana', 'Zimbabwe', 'Namibia', 'Mozambique', 'Zambia', 'Lesotho', 'Eswatini']);
+define('COMPANY_COUNTRIES', ['South Africa']);
 
 // ── Auctions ──────────────────────────────────────────────────
 define('VAT_RATE', 0.15);

@@ -284,7 +284,7 @@ function career_contract_data(array $app): array
                 '2.1 The Employee is employed as an <b>Entry-Level Sales & Advertising Associate</b> from the start date above.',
                 '2.2 The Employee reports to ' . ($hod !== '' ? '<b>' . $hod . '</b>' : 'the Sales Head of Department') . '. Day-to-day contact is through the careers team on WhatsApp'
                     . ($contact['phone'] !== '' ? ' (currently ' . $clean($contact['name']) . ', ' . $clean($contact['phone']) . ')' : '') . '.',
-                '2.3 The Employee may work from home anywhere in South Africa or the SADC region, and at Momentum\'s premises when asked. Momentum may move the Employee to another area of the business after consulting them.',
+                '2.3 The Employee may work from home anywhere in South Africa, and at Momentum\'s premises when asked. Momentum may move the Employee to another area of the business after consulting them.',
                 '2.4 The first <b>3 months</b> are a probation period. During probation Momentum gives the Employee guidance, training through the Momentum Academy and regular feedback, and then confirms the appointment, extends probation once, or ends the contract after a fair process.',
                 '2.5 An Employee who reaches the required number of successful leads is invited to interview for a permanent or more senior position. Any new position is recorded in writing.',
             ]],

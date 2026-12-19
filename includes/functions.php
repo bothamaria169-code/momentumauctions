@@ -2008,7 +2008,7 @@ function vehicle_structured_data(array $v, array $photos = []): string
         'seller'        => ['@type' => 'AutoDealer', 'name' => SITE_NAME, 'url' => absolute_url()],
         'areaServed'    => sadc_area_served(),
         'eligibleRegion' => sadc_area_served(),
-        // Delivery is free inside South Africa; other SADC countries are quoted per vehicle.
+        // Delivery is free anywhere in South Africa, the only country Momentum sells into.
         'shippingDetails' => [
             '@type'               => 'OfferShippingDetails',
             'shippingRate'        => ['@type' => 'MonetaryAmount', 'value' => '0', 'currency' => 'ZAR'],
@@ -2451,18 +2451,14 @@ function set_setting(string $name, string $value): void
  * @return array{ga4: string, pixel: string, google_verify: string, bing_verify: string}
  */
 /**
- * The SADC member states we deliver to, by ISO code. Used for areaServed in the structured
- * data, so Google does not read the site as South Africa only.
+ * Where Momentum sells, by ISO code: South Africa only. BidCo Auctions covers the SADC countries,
+ * so Momentum keeps no cross-border delivery, border handover, foreign currency or country pages.
+ * (The name stays because careers, delivery and the structured data all read it.)
  */
-const SADC_COUNTRIES = [
-    'ZA' => 'South Africa', 'NA' => 'Namibia', 'BW' => 'Botswana', 'ZW' => 'Zimbabwe', 'ZM' => 'Zambia',
-    'MZ' => 'Mozambique', 'MW' => 'Malawi', 'SZ' => 'Eswatini', 'LS' => 'Lesotho', 'AO' => 'Angola',
-    'TZ' => 'Tanzania', 'CD' => 'Democratic Republic of the Congo', 'MG' => 'Madagascar', 'MU' => 'Mauritius',
-    'SC' => 'Seychelles', 'KM' => 'Comoros',
-];
+const SADC_COUNTRIES = ['ZA' => 'South Africa'];
 
-/** The countries on the registration form: SADC first, then anywhere else. */
-const REGISTER_COUNTRIES = SADC_COUNTRIES + ['XX' => 'Another country'];
+/** The countries on the registration form: South Africa only. */
+const REGISTER_COUNTRIES = SADC_COUNTRIES;
 
 /** @return list<array{'@type': string, name: string, identifier: string}> */
 function sadc_area_served(): array
@@ -2619,7 +2615,7 @@ function organization_schema(): string
             'addressCountry'  => 'ZA',
         ],
         'areaServed' => sadc_area_served(),
-        'description' => 'Online vehicle auctions. Free delivery anywhere in South Africa, and delivery to every other SADC country at a quoted cost.',
+        'description' => 'Online vehicle auctions. Free delivery anywhere in South Africa.',
         'sameAs'     => array_values(array_filter([COMPANY_FACEBOOK])),
     ];
     if (count($hours) === 2) {
@@ -2677,7 +2673,6 @@ require_once __DIR__ . '/google-reviews.php';
 require_once __DIR__ . '/auction-terms.php';
 require_once __DIR__ . '/buyer-messages.php';
 require_once __DIR__ . '/delivery.php';
-require_once __DIR__ . '/currency.php';
 require_once __DIR__ . '/referrals.php';
 require_once __DIR__ . '/leads.php';
 require_once __DIR__ . '/auction-autopilot.php';

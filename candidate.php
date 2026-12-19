@@ -139,7 +139,7 @@ $modules = career_academy_modules();
 $academy = career_academy_progress($app);
 $pct = min(100, (int) round($p['successful'] / max(1, $p['needed']) * 100));
 $daysLeft = $intake ? max(0, (int) ceil((strtotime($intake['closes_on'] . ' 23:59:59') - time()) / 86400)) : 0;
-$share = 'Looking for a car, bakkie, truck or plant? ' . SITE_NAME . ' has vehicles on auction every week — bid online from anywhere in SADC. Have a look: ' . $link;
+$share = 'Looking for a car, bakkie, truck or plant? ' . SITE_NAME . ' has vehicles on auction every week — bid online from anywhere in South Africa. Have a look: ' . $link;
 $statusLine = match ($app['status']) {
     'pending'   => ['fa-hourglass-half', 'Your application is being reviewed — usually within two working days. We ask for your bank details once you are approved.'],
     'earned'    => ['fa-trophy', 'You have earned your interview. We will contact you on WhatsApp to set the date.'],
@@ -442,7 +442,7 @@ require __DIR__ . '/includes/header.php';
         <?php else: ?>
         <div class="form-card" id="bank">
             <h2 class="mb-0">Bank account <?= $bankOk ? '<span class="career-pill successful">Saved</span>' : '<span class="career-pill">Needed</span>' ?></h2>
-            <p class="help">An account <strong>in your own name</strong> at a bank in <?= e(SADC_COUNTRIES[$app['country']] ?? 'your country') ?>. Your basic pay and commission are paid here. Only our finance team can see these details.</p>
+            <p class="help">An account <strong>in your own name</strong> at a South African bank. Your basic pay and commission are paid here. Only our finance team can see these details.</p>
             <?php if ($bankOk): ?>
                 <p class="cand-bank-now"><i class="fa-solid fa-building-columns"></i> <strong><?= e((string) $app['bank_name']) ?></strong> · <?= e((string) $app['bank_holder']) ?> · <?= e(career_mask((string) $app['bank_account'])) ?>
                     <span class="help">saved <?= e(format_datetime((string) $app['bank_updated_at'], 'j M Y')) ?></span></p>
@@ -450,8 +450,8 @@ require __DIR__ . '/includes/header.php';
             <?php endif; ?>
             <form method="post" class="form-grid" autocomplete="off"><?= csrf_field() ?><input type="hidden" name="do" value="bank">
                 <div class="field"><label for="bHolder">Account holder (your name)</label><input class="input" id="bHolder" name="bank_holder" required value="<?= e((string) ($app['bank_holder'] ?: $app['first_name'] . ' ' . $app['last_name'])) ?>"></div>
-                <div class="field"><label for="bName">Bank</label><input class="input" id="bName" name="bank_name" required list="sadcBanks" value="<?= e((string) $app['bank_name']) ?>" placeholder="e.g. Capitec, FNB, Stanbic, CBZ, BancABC">
-                    <datalist id="sadcBanks"><?php foreach (['Absa', 'Capitec', 'FNB', 'Nedbank', 'Standard Bank', 'TymeBank', 'African Bank', 'Discovery Bank', 'Stanbic Bank', 'FNB Botswana', 'FNB Namibia', 'Bank Windhoek', 'CBZ Bank', 'Ecobank', 'BancABC', 'Zanaco', 'NMB Bank', 'CRDB Bank', 'Millennium bim', 'BCI', 'National Bank of Malawi', 'Standard Lesotho Bank', 'Nedbank Eswatini', 'MCB'] as $b): ?><option value="<?= e($b) ?>"><?php endforeach; ?></datalist></div>
+                <div class="field"><label for="bName">Bank</label><input class="input" id="bName" name="bank_name" required list="saBanks" value="<?= e((string) $app['bank_name']) ?>" placeholder="e.g. Capitec, FNB, Absa">
+                    <datalist id="saBanks"><?php foreach (['Absa', 'Capitec', 'FNB', 'Nedbank', 'Standard Bank', 'TymeBank', 'African Bank', 'Discovery Bank', 'Investec', 'Bank Zero'] as $b): ?><option value="<?= e($b) ?>"><?php endforeach; ?></datalist></div>
                 <div class="field"><label for="bAcc">Account number</label><input class="input" id="bAcc" name="bank_account" required inputmode="numeric" value=""></div>
                 <div class="field"><label for="bType">Account type</label><select class="select" id="bType" name="bank_type">
                     <?php foreach (['savings' => 'Savings', 'cheque' => 'Cheque / current', 'transmission' => 'Transmission', 'business' => 'Business'] as $k => $l): ?><option value="<?= $k ?>"<?= ($app['bank_type'] ?? '') === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></div>

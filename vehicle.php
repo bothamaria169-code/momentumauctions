@@ -715,7 +715,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="deliveryCalcTitle">
         <div class="modal-head"><span id="deliveryCalcTitle"><i class="fa-solid fa-truck-fast"></i> Delivery cost</span><button class="modal-close" type="button" data-modal-close aria-label="Close">&times;</button></div>
         <div class="modal-body">
-            <?php $calc_vehicle = $v; require __DIR__ . '/includes/delivery-calc.php'; ?>
+            <p class="mb-0"><strong>Free delivery anywhere in South Africa</strong> — to your home, workplace or nearest police station. Or view and collect at our Randfontein warehouse.</p>
         </div>
         <div class="modal-foot"><button class="btn btn-outline" type="button" data-modal-close>Close</button></div>
     </div>

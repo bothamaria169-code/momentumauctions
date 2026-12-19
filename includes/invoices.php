@@ -247,11 +247,11 @@ function invoice_layout(array $invoice): array
             'steps'     => [
                 'Pay the approval deposit of ' . format_rand($due) . '. It comes off the purchase price; it is not an extra charge.',
                 'Send us your proof of payment with your ID, proof of address, payslip and 3 months\' bank statements.',
-                'We send your Buyer\'s Code and book your test drive at our head office, ' . $headOffice . ', or deliver it (or meet you at the border) and you test drive it there.',
+                'We send your Buyer\'s Code and book your test drive at our head office, ' . $headOffice . ', or deliver it free in South Africa and you test drive it there.',
                 'Sign your finance agreement and drive away.',
             ],
             'note'      => 'No credit check. The approval deposit is refundable until you sign the finance agreement. Vehicles are sold as they stand (voetstoots). '
-                . 'SADC clients (outside South Africa): the approval deposit and the delivery or meet-at-the-border cost are both paid before we deliver. Delivery takes 3 to 5 days after payment, allowing for any delays. Payment by EFT only — we do not accept cash.',
+                . 'Payment by EFT only — we do not accept cash.',
             'until'     => 'Held for you until',
             'paid'      => 'Approval deposit received. We will be in touch to book your test drive at our head office or your delivery.',
             'pay_now'   => $due,
@@ -284,11 +284,11 @@ function invoice_layout(array $invoice): array
             'steps'     => [
                 'Pay the commitment of ' . format_rand($due) . ' and the vehicle comes off the auction, held in your name.',
                 'Upload your proof of payment on your Cash Deal page (or send it to us).',
-                'We send your Buyer\'s Code and confirm your test drive at our head office, ' . $headOffice . ', or deliver it (or meet you at the border) and you test drive it there. No Buyer\'s Code, no entry or handover.',
+                'We send your Buyer\'s Code and confirm your test drive at our head office, ' . $headOffice . ', or deliver it free in South Africa and you test drive it there. No Buyer\'s Code, no entry or handover.',
                 'Happy? Settle the balance of ' . format_rand($balance) . ' and collect. Not for you? Ask for your commitment back.',
             ],
             'note'      => 'The commitment is deducted from the price — it is not an extra cost. Vehicles are sold as they stand (voetstoots). Licensing and roadworthy are for the buyer\'s account. '
-                . 'SADC clients (outside South Africa): the commitment and the delivery or meet-at-the-border cost are both paid before we deliver. Delivery takes 3 to 5 days after payment, allowing for any delays. Payment by EFT only — we do not accept cash.',
+                . 'Payment by EFT only — we do not accept cash.',
             'until'     => 'Held for you until',
             'paid'      => 'Paid in full. Bring your ID and this invoice when you collect, and quote your Buyer\'s Code.',
             'pay_now'   => $due,

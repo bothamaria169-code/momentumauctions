@@ -74,7 +74,7 @@ require __DIR__ . '/includes/header.php';
         <div>
             <h2>Trucks, trailers &amp; plant — on auction every week</h2>
             <ul class="check-list">
-                <li>Bid online from anywhere in South Africa and beyond</li>
+                <li>Bid online from anywhere in South Africa</li>
                 <li>Detailed photos and specs for every unit</li>
                 <li>Anti-sniping: late bids extend the lot</li>
                 <li>Buy an unbid lot outright at its opening bid</li>

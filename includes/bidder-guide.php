@@ -390,7 +390,7 @@ function registration_paid_amount(array $user): float
 
 // ── Which bank are you with? (registration, in-house finance and Cash Deal forms) ──
 
-const BANK_OPTIONS = ['ABSA', 'African Bank', 'Bank Zero', 'Capitec', 'Discovery Bank', 'FNB', 'Investec', 'Nedbank', 'Standard Bank', 'TymeBank', 'Other bank', 'Bank outside South Africa (SADC)'];
+const BANK_OPTIONS = ['ABSA', 'African Bank', 'Bank Zero', 'Capitec', 'Discovery Bank', 'FNB', 'Investec', 'Nedbank', 'Standard Bank', 'TymeBank', 'Other bank'];
 
 /** The bank they chose, or '' when it is not one of the options. */
 function bank_choice(string $value): string
@@ -398,7 +398,7 @@ function bank_choice(string $value): string
     if (!in_array($value, BANK_OPTIONS, true)) {
         return '';
     }
-    // "Other bank" / a bank outside SA: keep the name they typed, e.g. "Bank outside South Africa (SADC): CBZ Bank, Zimbabwe".
+    // "Other bank" / a bank outside SA: keep the name they typed, kept for clients who picked it before Momentum went South Africa only.
     $name = mb_substr(trim(input('bank_other')), 0, 80);
     return in_array($value, ['Other bank', 'Bank outside South Africa (SADC)'], true) && $name !== '' ? $value . ': ' . $name : $value;
 }

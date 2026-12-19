@@ -42,7 +42,7 @@ require __DIR__ . '/includes/header.php';
             <li><strong>Payment clears, vehicle released.</strong> Once the money reflects in our account and your documents are in order, we release the vehicle.
                 A proof of payment on its own does not release a vehicle.</li>
             <li><strong>Collect or receive it.</strong> Collect at <?= e(COMPANY_ADDRESS) ?> within <?= $collectionDays ?> days of payment clearing, or ask for delivery:
-                free anywhere in South Africa (to your home, workplace or nearest police station), or to SADC countries and border posts at the price our office confirms.
+                free anywhere in South Africa (to your home, workplace or nearest police station).
                 We help you with the change of ownership paperwork (see section 5).</li>
         </ol>
 

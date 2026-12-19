@@ -216,7 +216,6 @@ require __DIR__ . '/includes/header.php';
                             <tr id="c-fx-row" hidden><td>Commitment · total in your currency</td><td id="c-fx">—</td></tr>
                             <tr class="save" id="c-save-row" hidden><td>Estimated market value · you save</td><td id="c-save">—</td></tr>
                         </table>
-                        <?= fx_selector_html() ?>
                         <span class="help">The commitment is deducted from the price — not an extra cost. Licensing and roadworthy are for your account. We approve your percentage, or suggest one we can approve.</span>
                     </div><?= $fieldError('percent') ?></div>
 

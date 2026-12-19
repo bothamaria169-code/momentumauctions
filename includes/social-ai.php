@@ -198,7 +198,7 @@ function social_ai_facts(array $lot): string
         $hasBid ? 'Bids so far: ' . $bids : 'No bids yet',
         'Bidding closes: ' . format_datetime($lot['auction_ends_at'], 'l j F \a\t H:i'),
         !empty($lot['description']) ? 'Seller\'s description: ' . mb_substr(trim(strip_tags((string) $lot['description'])), 0, 500) : '',
-        'Free delivery anywhere in South Africa; delivery across SADC (Namibia, Botswana, Zimbabwe, Zambia, Mozambique) at a quoted cost.',
+        'Free delivery anywhere in South Africa. Momentum sells inside South Africa only — never mention other countries or cross-border delivery.',
         'Viewing every Wednesday at our Randfontein warehouse. In-house finance, no banks involved.',
     ];
     return implode("\n", array_filter($lines));

@@ -1,12 +1,9 @@
 <?php
 /**
- * Delivery estimates for the lot page and the SADC page (includes/delivery-calc.php).
- *
- * South Africa is free. For every other SADC country the office types a "from" price per
- * country in Admin → Fees & terms → Delivery, separately for light vehicles (cars, bakkies)
- * and heavy ones (trucks, trailers, plant, farm). A country with no price shows "we quote
- * this one" and a WhatsApp button, so the calculator is useful before any price is filled in.
- * Stored as JSON in the setting delivery_rates: {"ZW": {"light": 18000, "heavy": 45000}, ...}
+ * Delivery and handover for Momentum: free anywhere in South Africa, the only country Momentum
+ * sells into (BidCo Auctions covers SADC). delivery_countries() lists the countries outside South
+ * Africa with a delivery price, which is none, so every rate list below is empty; old records that
+ * still name another country or a border handover display as they were saved.
  */
 
 const DELIVERY_HEAVY_CATEGORIES = ['truck', 'trailer', 'plant', 'farm'];
@@ -26,12 +23,10 @@ function delivery_rates(string $setting = 'delivery_rates'): array
     return $rates;
 }
 
-/** The SADC countries outside South Africa, in the order buyers most often come from. */
+/** Countries outside South Africa that Momentum delivers to: none (BidCo covers SADC). */
 function delivery_countries(): array
 {
-    $first = ['ZW', 'ZM', 'BW', 'NA', 'MZ', 'MW', 'LS', 'SZ'];
-    $all = array_diff_key(SADC_COUNTRIES, ['ZA' => '']);
-    return array_intersect_key($all, array_flip($first)) + $all;
+    return array_diff_key(SADC_COUNTRIES, ['ZA' => '']);
 }
 
 function delivery_is_heavy(?string $category): bool
@@ -57,12 +52,11 @@ function border_rates(): array
     return delivery_rates('border_rates');
 }
 
-// ── Handover for Cash Deal and finance: test drive at head office, delivery, or meet at the border ──
+// ── Handover for Cash Deal and finance: test drive at head office, or free delivery in South Africa ──
 
 const HANDOVER_KINDS = [
     'viewing'  => 'Test drive at our head office',
-    'delivery' => 'Deliver it to me (free in South Africa to your home, work or nearest police station; SADC countries at our delivery price)',
-    'border'   => 'Meet me at the border (SADC, at our border price)',
+    'delivery' => 'Deliver it to me (free anywhere in South Africa: your home, work or nearest police station)',
 ];
 
 /** The price of this handover: 0.0 free, a figure, or null when we still have to quote it. */
@@ -94,11 +88,7 @@ function handover_from_input(array $details): array
     if (!isset(HANDOVER_KINDS[$how]) || $how === 'viewing') {
         return [['how' => 'viewing', 'country' => '', 'place' => '', 'fee' => 0.0], null];
     }
-    $country = strtoupper(trim(input('country')));
-    $countries = ($how === 'delivery' ? ['ZA' => SADC_COUNTRIES['ZA']] : []) + delivery_countries();
-    if (!isset($countries[$country])) {
-        return [[], 'Please choose the country.'];
-    }
+    $country = 'ZA';   // delivery is inside South Africa only
     $spot = $how === 'delivery' && $country === 'ZA' ? input('spot', 'home') : '';
     if ($spot !== '' && !isset(HANDOVER_SA_SPOTS[$spot])) {
         $spot = 'home';

@@ -13,7 +13,7 @@ $faqs = [
     'What is Cash Deal?' => 'Any lot that has not taken a bid yet can be bought at its Cash Deal price. You choose a commitment of ' . implode('% to ', buynow_range()) . '% of the price — part of the price, not an extra cost — and we approve it. Once it is paid the vehicle is held in your name and you get a Buyer\'s Code to inspect and test drive it at our head office. Then you pay the balance, or ask for your commitment back. Once a lot receives its first bid it is sold on auction only.',
     'What happens when I win?' => 'Our sales team contacts the winning bidder to confirm the invoice, payment and collection arrangements. You can follow lots you have won under My account.',
     'Can I get finance?' => 'Yes, from us. We finance the vehicles on our auctions in house: no bank, no credit check, no ITC and no bureau inquiry. Tell us what you are after and what you can put down, and we come back with a quote, so you know what you can spend before you bid.',
-    'Do you sell to buyers outside South Africa?' => 'Yes — we regularly supply trucks and equipment to Botswana, Namibia, Zimbabwe, Zambia and Mozambique. Contact us to discuss cross-border arrangements.',
+    'Do you sell to buyers outside South Africa?' => 'No — Momentum sells to buyers in South Africa only, with free delivery anywhere in the country.',
 ];
 $increments = [
     ['Cars & bakkies', 2500],
