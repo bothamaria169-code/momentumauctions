@@ -102,6 +102,7 @@ $watching = isset($watched[(int) $v['id']]);
 $highlights = vehicle_highlights($v);
 $related = related_vehicles($v, 8);
 $canPreAuction = $offer['can'];
+$canFinance = $canPreAuction && (int) $v['bid_count'] === 0;   // finance, like a Cash Deal, only while a lot has no bids
 $dekra = dekra_status($v);
 
 // The bid history says which bids can actually buy the lot. A bid from somebody whose
@@ -544,7 +545,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
 
                     <div class="pdp-tools"><span>Work it out:</span>
                         <button class="btn btn-outline btn-sm" type="button" data-modal-open="calcModal"><i class="fa-solid fa-calculator"></i> Total cost</button>
-                        <button class="btn btn-outline btn-sm" type="button" data-modal-open="financeModal"><i class="fa-solid fa-coins"></i> Monthly</button>
+                        <?php if ($canFinance): ?><button class="btn btn-outline btn-sm" type="button" data-modal-open="financeModal"><i class="fa-solid fa-coins"></i> Monthly</button><?php endif; ?>
                         <button class="btn btn-outline btn-sm" type="button" data-modal-open="deliveryModal"><i class="fa-solid fa-truck-fast"></i> Delivery</button></div>
                     <hr class="divider">
                     <ul class="spec-list">
@@ -645,7 +646,6 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
                     <a class="btn btn-brand" href="tel:<?= e(COMPANY_PHONE_INTL) ?>"><i class="fa-solid fa-phone"></i> Call</a>
                     <a class="btn btn-whatsapp" href="<?= e(whatsapp_url('Hi ' . SITE_NAME . ', I am interested in ' . $title . ' — ' . absolute_url('vehicle.php') . '?slug=' . rawurlencode($v['slug']))) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
                     <button class="btn btn-outline" type="button" data-modal-open="questionModal"><i class="fa-solid fa-envelope"></i> Ask / book a viewing</button>
-                    <?php if (!$canPreAuction): ?><a class="btn btn-outline" href="<?= url('in-house-finance.php', ['vehicle' => $v['slug']]) ?>"><i class="fa-solid fa-handshake"></i> Finance it</a><?php endif; ?>
                 </div>
                 <?php if ($canFollow): ?>
                     <?php if (!empty($_SESSION['followed'][(int) $v['id']])): ?>
@@ -721,13 +721,14 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
     </div>
 </div>
 
+<?php if ($canFinance): ?>
 <div class="modal" id="financeModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="financeCalcTitle">
         <div class="modal-head"><span id="financeCalcTitle"><i class="fa-solid fa-coins"></i> Monthly instalment</span><button class="modal-close" type="button" data-modal-close aria-label="Close">&times;</button></div>
         <div class="modal-body">
             <?php
-            $calc_price   = $canPreAuction ? (float) $v['starting_bid'] : (float) ($v['current_bid'] ?? $v['starting_bid']);
-            $calc_label   = $canPreAuction ? 'Cash Deal price' : 'Your bid';
+            $calc_price   = (float) $offer['price'];
+            $calc_label   = 'Cash Deal price';
             $calc_lot     = $title;
             $calc_compact = true;
             require __DIR__ . '/includes/finance-calculator.php';
@@ -739,6 +740,7 @@ $enquiryModal = static function (string $id, string $action, string $heading, st
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <?php
 if ($canPreAuction) {

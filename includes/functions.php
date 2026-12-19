@@ -2046,8 +2046,8 @@ function breadcrumb_structured_data(array $trail): string
 
 /**
  * Can this lot still be bought outright, and at what price? Any lot that has taken no
- * bids can be, whether bidding has opened yet or not; so can one that closed without
- * meeting its reserve.
+ * bids can be, whether bidding has opened yet or not, or closed without a bid. A lot with
+ * bids cannot (nor can it be financed): only lots with no bids qualify.
  *
  * @return array{can: bool, price: float, reason: string}
  */
@@ -2055,7 +2055,6 @@ function pre_auction_offer(array $v): array
 {
     $state = auction_state($v);
     $opening = (float) ($v['starting_bid'] ?? 0);
-    $highest = (float) ($v['current_bid'] ?? 0);
     $bids = (int) ($v['bid_count'] ?? 0);
 
     if ($opening <= 0 || in_array($state, ['sold', 'withdrawn'], true)) {
@@ -2072,13 +2071,7 @@ function pre_auction_offer(array $v): array
             'reason' => in_array($state, ['upcoming', 'coming_soon'], true) ? 'before' : ($state === 'ended' ? 'unsold' : 'nobids'),
         ];
     }
-    if ($state === 'ended') {
-        // A lot that ended on bids which did meet the reserve ended for the other reason:
-        // nobody whose registration is paid bid that high, so the hammer could not fall.
-        $reserve = $v['reserve_price'] !== null ? (float) $v['reserve_price'] : null;
-        $metReserve = $reserve === null || $highest >= $reserve;
-        return ['can' => true, 'price' => max($highest, $opening), 'reason' => $metReserve ? 'unverified' : 'reserve'];
-    }
+    // A lot with bids, open or closed, has no Cash Deal (and no finance): only lots with no bids qualify.
     return ['can' => false, 'price' => 0.0, 'reason' => ''];
 }
 
