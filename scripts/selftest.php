@@ -33,6 +33,11 @@ foreach (array_slice($argv, 1) as $arg) {
     }
 }
 $base = rtrim($base, '/');
+// The tests that register a bidder, bid, send requests and save an alert clean up through this
+// computer's database (db()), so they only run against a site on this computer. Pointed at the
+// live site they would leave a test bidder and a real-looking bid on a live lot behind.
+$host = strtolower((string) parse_url($base, PHP_URL_HOST));
+$writes = in_array($host, ['localhost', '127.0.0.1', '::1'], true) || str_ends_with($host, '.localhost') || str_ends_with($host, '.test');
 
 $pass = 0;
 $failures = [];
@@ -144,6 +149,9 @@ echo 'Vehicle alerts', PHP_EOL;
 $alertEmail = 'selftest' . time() . '@example.invalid';
 [, $alertPage] = req('guest', $base . '/alerts.php');
 check('the sign-up form is on the alerts page', str_contains($alertPage, 'name="max_price"'));
+if (!$writes) {
+    echo '  ..   saving and stopping an alert is skipped on a live site (it would leave test data)', PHP_EOL;
+} else {
 [, $savedAlert] = req('guest', $base . '/alerts.php', ['_token' => token($alertPage), 'action' => 'save',
     'email' => $alertEmail, 'make' => 'Toyota', 'model' => 'Hilux', 'year_min' => '2015']);
 check('an alert can be saved', stripos($savedAlert, 'we will email you') !== false);
@@ -154,11 +162,16 @@ $alertToken = (static function (string $email): string {
 })($alertEmail);
 [, $stoppedAlert] = req('guest', $base . '/alerts.php?u=' . $alertToken);
 check('the unsubscribe link works without logging in', stripos($stoppedAlert, 'alert is off') !== false);
+}
 [, $emptySearch] = req('guest', $base . '/inventory.php?q=zzznothingmatchesthis');
 check('an empty search offers to watch for it', stripos($emptySearch, 'Tell us to watch for it') !== false);
 
-echo 'Register and bid', PHP_EOL;
 $email = 'selftest' . time() . '@example.invalid';
+if (!$writes) {
+    echo PHP_EOL, 'Registering, bidding, requests and the admin checks are skipped on a live site:', PHP_EOL,
+        '  they would leave a test bidder and a bid on a live lot. Run them against a local copy.', PHP_EOL;
+} else {
+echo 'Register and bid', PHP_EOL;
 [, $form] = req('bidder', $base . '/register.php');
 [$code, $after] = req('bidder', $base . '/register.php', [
     '_token' => token($form), 'first_name' => 'Self', 'last_name' => 'Test', 'email' => $email,
@@ -248,6 +261,8 @@ if ($adminEmail !== '' && $adminPassword !== '') {
     [$code, $missing] = req('guest', $base . '/invoice.php?n=MA-0000-0000&t=' . str_repeat('0', 32));
     check('an unknown invoice is a polite 404', $code === 404 && clean($missing), 'HTTP ' . $code);
 }
+
+}   // end of the tests that write
 
 // Clean up everything this test created.
 $pdo = db();
