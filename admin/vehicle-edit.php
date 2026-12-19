@@ -48,6 +48,12 @@ if (is_post() && $vehicle && input('action') === 'unsell') {
 
 if (is_post()) {
     require_csrf();
+    // "Delete the repeated photos": only those go, nothing else on the form is saved.
+    if ($vehicle && input('delete_repeats') !== '') {
+        $gone = photo_delete((int) $vehicle['id'], array_keys(photo_repeats([(int) $vehicle['id']])[(int) $vehicle['id']] ?? []));
+        flash($gone ? 'success' : 'info', $gone ? $gone . ' repeated photo(s) deleted. The other photos stay — check the vehicle and save or approve it.' : 'No repeated photos to delete.');
+        redirect(url('admin/vehicle-edit.php', ['id' => (int) $vehicle['id']]) . '#photos');
+    }
 
     $highlights = [];
     foreach (preg_split('/\R/', input('highlights')) ?: [] as $line) {
@@ -81,7 +87,6 @@ if (is_post()) {
         'lot_number'        => input('lot_number') !== '' ? (int) input('lot_number') : null,
         'starting_bid'      => $money(input('starting_bid')) ?? 0,
         'reserve_price'     => $money(input('reserve_price')),
-        'price'             => $money(input('price')),
         'buy_now_enabled'   => isset($_POST['buy_now_enabled']) ? 1 : 0,
         'auction_starts_at' => $toDateTime(input('auction_starts_at')),
         'auction_ends_at'   => $toDateTime(input('auction_ends_at')),
@@ -126,10 +131,10 @@ if (is_post()) {
     if ($data['auction_starts_at'] && $data['auction_ends_at'] && strtotime($data['auction_ends_at']) <= strtotime($data['auction_starts_at'])) {
         $errors['auction_ends_at'] = 'Closing time must be after the opening time.';
     }
-    // An auction lot's Cash Deal is its opening bid (pre_auction_offer()), so only stock with no
-    // opening bid needs a Cash Deal price of its own.
-    if ($data['buy_now_enabled'] && $data['price'] === null && empty($data['starting_bid'])) {
-        $errors['price'] = 'Set a Cash Deal price or untick Cash Deal.';
+    // One price: a Cash Deal is always at the opening bid (what buyers see and pay), never a separate figure.
+    $data['price'] = $data['buy_now_enabled'] && (float) $data['starting_bid'] > 0 ? (float) $data['starting_bid'] : null;
+    if ($data['buy_now_enabled'] && $data['price'] === null) {
+        $errors['starting_bid'] = 'Set the opening bid — a Cash Deal is at the opening bid — or untick Cash Deal.';
     }
 
     // A vehicle that is already on the site (same VIN or stock code, or same year, make, model and km)
@@ -213,6 +218,12 @@ if (is_post()) {
 }
 
 $images = $id > 0 ? vehicle_images($id) : [];
+// Photos already on another vehicle, or twice on this one (the same check as Approve new stock).
+$photoRepeats = [];
+if ($id > 0 && $images && photo_fp_ready()) {
+    photo_fp_fill(60, 8.0, [$id]);
+    $photoRepeats = photo_repeats([$id])[$id] ?? [];
+}
 $value = static function (string $field, string $default = '') use ($vehicle, $assist): string {
     if (is_post()) {
         return old($field, $default);
@@ -223,7 +234,7 @@ $value = static function (string $field, string $default = '') use ($vehicle, $a
     if ($assist && $field === 'description' && ($assist['description'] ?? '') !== '') {
         return (string) $assist['description'];
     }
-    if ($assist && $field === 'price' && !empty($assist['buy_now']) && !empty($assist['price'])) {
+    if ($assist && $field === 'starting_bid' && !empty($assist['buy_now']) && !empty($assist['price'])) {
         return (string) (int) $assist['price'];
     }
     return $vehicle !== null && $vehicle[$field] !== null ? (string) $vehicle[$field] : $default;
@@ -264,9 +275,9 @@ require APP_ROOT . '/includes/admin-header.php';
         <ul class="mb-0">
             <li><strong><?= (int) $assist['found'] ?> detail<?= (int) $assist['found'] === 1 ? '' : 's' ?> read.</strong> The partner's company details were left out. Nothing is saved until you press Save.</li>
             <?php if ($assistCheck): ?><li><strong>Look twice at: <?= e(implode(', ', $assistCheck)) ?></strong> (marked in gold below). Compare with the screenshot, character by character for the VIN.</li><?php endif; ?>
-            <?php if (!empty($assist['price']) && !empty($assist['buy_now'])): ?><li>Cash Deal price filled in as given: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. Change it under Auction if you need to.</li>
+            <?php if (!empty($assist['price']) && !empty($assist['buy_now'])): ?><li>Opening bid (= Cash Deal price) filled in as given: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. Change it under Auction if you need to.</li>
             <?php elseif (!empty($assist['price'])): ?><li>Price in the details: <strong><?= e(format_rand((float) $assist['price'])) ?></strong>. It is not filled in anywhere — set your own opening bid and reserve.</li>
-            <?php elseif (!empty($assist['buy_now'])): ?><li><strong>No price was found.</strong> Type the Cash Deal price under Auction.</li><?php endif; ?>
+            <?php elseif (!empty($assist['buy_now'])): ?><li><strong>No price was found.</strong> Type the opening bid (= Cash Deal price) under Auction.</li><?php endif; ?>
             <?php if (($assist['description'] ?? '') !== '' && !empty($assist['rewritten'])): ?><li><strong>The description is written in Momentum's words</strong><?= $assist['rewritten'] === 'ai' ? '' : ' (standard wording — the AI was not available)' ?> from the vehicle's facts. Read it once and change anything you like.</li>
             <?php elseif (($assist['description'] ?? '') !== ''): ?><li>The description is kept as written, with the partner's lines taken out. Read it once to be sure.</li><?php endif; ?>
             <?php if (!empty($assist['photos'])): ?><li><strong><?= count($assist['photos']) ?> photo<?= count($assist['photos']) === 1 ? '' : 's' ?> ready</strong> — attached when you save. You can add more at the bottom.
@@ -408,8 +419,7 @@ if (!$vehicle && function_exists('vehicle_matches_html')) {
                         <?= $err('starting_bid') ?></div>
                     <div class="field"><label for="reserve_price">Reserve price (R)</label><input class="input" id="reserve_price" name="reserve_price" inputmode="decimal" value="<?= e($value('reserve_price')) ?>"><span class="help">Leave blank if there is none.</span></div>
                     <?php if (has_column('vehicles', 'no_reserve')): ?><label class="check field-full"><input type="checkbox" name="no_reserve" value="1"<?= $checked('no_reserve', false) ?>> <strong>No reserve</strong> — sells to the highest bid. Shown to buyers as a "No reserve" badge, which draws more bids.</label><?php endif; ?>
-                    <div class="field<?= isset($errors['price']) ? ' field-error' : '' ?>"><label for="price">Cash Deal price (R)</label><input class="input" id="price" name="price" inputmode="decimal" value="<?= e($value('price')) ?>"><?= $err('price') ?></div>
-                    <label class="check field-full"><input type="checkbox" name="buy_now_enabled" value="1"<?= $checked('buy_now_enabled', true) ?>> Allow Cash Deal requests</label>
+                    <label class="check field-full"><input type="checkbox" name="buy_now_enabled" value="1"<?= $checked('buy_now_enabled', true) ?>> Allow Cash Deal requests <span class="help">— at the opening bid, while the lot has no bids</span></label>
                     <div class="field"><label for="auction_starts_at">Bidding opens</label><input class="input" id="auction_starts_at" name="auction_starts_at" type="datetime-local" value="<?= e($dateValue('auction_starts_at')) ?>"></div>
                     <div class="field<?= isset($errors['auction_ends_at']) ? ' field-error' : '' ?>"><label for="auction_ends_at">Bidding closes</label><input class="input" id="auction_ends_at" name="auction_ends_at" type="datetime-local" value="<?= e($dateValue('auction_ends_at')) ?>"><?= $err('auction_ends_at') ?></div>
                 </div>
@@ -417,10 +427,32 @@ if (!$vehicle && function_exists('vehicle_matches_html')) {
 
             <div class="admin-card" id="photos">
                 <h2 class="form-section-title">Photos</h2>
+                <?php if ($photoRepeats):
+                    $others = [];
+                    $twice = 0;
+                    foreach ($photoRepeats as $on) {
+                        if ($on['self']) {
+                            $twice++;
+                        } else {
+                            $others[$on['vehicle_id']] = $on;
+                        }
+                    }
+                    $keep = count($images) - count($photoRepeats); ?>
+                    <div class="approve-dupe sure approve-repeats mb-1"><i class="fa-solid fa-images"></i>
+                        <strong><?= count($photoRepeats) ?> of <?= count($images) ?> photos <?= count($photoRepeats) === 1 ? 'is a repeat' : 'are repeats' ?></strong> (marked in red below):
+                        <?php if ($others): ?>already on
+                            <?php foreach (array_slice(array_values($others), 0, 3) as $k => $on): ?><?= $k ? ', ' : '' ?><a href="<?= e($on['edit']) ?>" target="_blank" rel="noopener"><?= e($on['title']) ?></a> (<?= e(['sold' => 'SOLD', 'active' => 'on auction', 'coming_soon' => 'coming soon', 'draft' => 'draft', 'ended' => 'closed', 'withdrawn' => 'withdrawn'][$on['status']] ?? $on['status']) ?>)<?php endforeach; ?><?= count($others) > 3 ? ' and ' . (count($others) - 3) . ' more' : '' ?><?= $twice ? '; ' : '.' ?>
+                        <?php endif; ?>
+                        <?= $twice ? $twice . ' ' . ($twice === 1 ? 'is a second copy' : 'are extra copies') . ' of a photo on this vehicle.' : '' ?>
+                        <br><button class="btn btn-outline btn-sm mt-1" type="submit" name="delete_repeats" value="1" formnovalidate data-confirm="Delete the <?= count($photoRepeats) ?> repeated photo(s)?<?= $keep ? ' The other ' . $keep . ' stay.' : ' It will have no photos left — add its own.' ?> Nothing else on this page is saved."><i class="fa-solid fa-trash"></i> <?= $keep ? 'Delete these ' . count($photoRepeats) . ', keep the other ' . $keep : 'Delete all ' . count($photoRepeats) . ' (no photos of its own)' ?></button>
+                        <span class="help">Then check the vehicle and approve it as usual.</span>
+                    </div>
+                <?php endif; ?>
                 <?php if ($images): ?>
                     <div class="image-admin-grid">
-                        <?php foreach ($images as $image): ?>
-                            <div class="image-admin-item" style="position:relative">
+                        <?php foreach ($images as $image): $on = $photoRepeats[(int) $image['id']] ?? null; ?>
+                            <div class="image-admin-item<?= $on ? ' is-repeat' : '' ?>" style="position:relative"<?= $on ? ' title="' . ($on['self'] ? 'This photo is on this vehicle already' : 'Already on ' . e($on['title'])) . '"' : '' ?>>
+                                <?php if ($on): ?><span class="repeat-badge"><i class="fa-solid fa-clone"></i> <?= $on['self'] ? 'Same photo twice' : 'On another vehicle' ?></span><?php endif; ?>
                                 <img src="<?= e(media($image['thumb_path'] ?: $image['path'])) ?>" alt="" loading="lazy" data-photo-id="<?= (int) $image['id'] ?>">
                                 <button type="button" class="photo-edit-btn" data-photo-edit="<?= (int) $image['id'] ?>"><i class="fa-solid fa-pen"></i> Edit</button>
                                 <div class="meta">
@@ -431,6 +463,11 @@ if (!$vehicle && function_exists('vehicle_matches_html')) {
                         <?php endforeach; ?>
                     </div>
                     <p class="help">The lowest number is the cover photo.</p>
+                    <?php if ($photoRepeats): ?><style>
+                        .image-admin-item.is-repeat { outline: 4px solid #d92d20; outline-offset: -4px; }
+                        .image-admin-item.is-repeat img { opacity: .55; }
+                        .image-admin-item .repeat-badge { position: absolute; left: 6px; bottom: 44px; z-index: 2; padding: .2rem .5rem; border-radius: 999px; background: #d92d20; color: #fff; font-size: .72rem; font-weight: 600; }
+                    </style><?php endif; ?>
                 <?php endif; ?>
                 <label class="file-drop mt-1" data-file-drop="adminPreviews">
                     <i class="fa-solid fa-cloud-arrow-up"></i>
