@@ -4,4 +4,6 @@ deployment:
     - export DEPLOYPATH=/home/momentumauctions/public_html/
     - /bin/cp -Rf admin ajax assets database includes scripts $DEPLOYPATH
     - /bin/cp -f *.php robots.txt .htaccess .user.ini logo.png logo-rectangle.png $DEPLOYPATH
+    # cp never deletes: files taken out of the code are removed here (-f: no error once gone)
+    - /bin/rm -f $DEPLOYPATH/includes/currency.php $DEPLOYPATH/includes/delivery-calc.php $DEPLOYPATH/assets/img/sold-sticker.webp
     - /bin/mkdir -p $DEPLOYPATH/uploads/vehicles $DEPLOYPATH/uploads/enquiries $DEPLOYPATH/uploads/finance $DEPLOYPATH/uploads/payments $DEPLOYPATH/storage/logs
