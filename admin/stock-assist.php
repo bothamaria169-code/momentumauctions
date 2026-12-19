@@ -35,7 +35,7 @@ if (is_post()) {
     if (input('go') === 'quick') {
         // Quick: saved at once, the assistant tidies it in the background (no waiting here).
         $saved = stock_assist_quick_save($text, $text === '' ? uploaded_files('screenshots') : [], input('sell') !== 'auction', input('rewrite') !== '',
-            stock_assist_photo_files(), input('not_duplicate') !== '');
+            stock_assist_photo_files(), false);
         if ($saved['ok']) {
             $_SESSION['assist_drafts'][] = ['id' => $saved['id'], 'title' => $saved['message']];
             unset($_SESSION['assist_text']);
@@ -68,7 +68,7 @@ if (is_post()) {
         if (input('go') === 'draft') {
             // Quick: straight in as a draft (never public), duplicate-checked, then the next one.
             $photos = stock_assist_stash_photos(stock_assist_photo_files());
-            $saved = stock_assist_save_draft($result, input('sell') !== 'auction', $photos, input('not_duplicate') !== '');
+            $saved = stock_assist_save_draft($result, input('sell') !== 'auction', $photos, false);
             if ($saved['ok']) {
                 $_SESSION['assist_drafts'][] = ['id' => $saved['id'], 'title' => $saved['message']];
                 unset($_SESSION['assist_text']);
@@ -148,9 +148,9 @@ $prefill = (string) ($_SESSION['assist_text'] ?? ''); unset($_SESSION['assist_te
     </div>
 
     <?php if ($dupes): ?>
-        <div class="approve-dupe sure"><i class="fa-solid fa-clone"></i> <strong>Already on the site?</strong>
+        <div class="approve-dupe sure"><i class="fa-solid fa-clone"></i> <strong>Already on the site — not added.</strong>
             <?php foreach (array_slice($dupes, 0, 3) as $m): ?><a href="<?= e($m['edit']) ?>" target="_blank" rel="noopener"><?= e($m['title']) ?></a> (<?= e($m['status']) ?> · <?= e($m['reason']) ?>) <?php endforeach; ?>
-            <label class="check mt-1"><input type="checkbox" name="not_duplicate" value="1"> It is a different vehicle — save it anyway</label>
+            <span class="help" style="display:block">Open it and update it there. If it really is another vehicle, the details that differ (kilometres, year, stock code) must say so.</span>
         </div>
     <?php endif; ?>
     <div class="row" style="gap:.6rem;flex-wrap:wrap">

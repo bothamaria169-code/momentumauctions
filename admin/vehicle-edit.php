@@ -130,13 +130,16 @@ if (is_post()) {
         $errors['price'] = 'Set a Cash Deal price or untick Cash Deal.';
     }
 
-    // A new vehicle that is already on the site (same VIN or stock code, or same year, model and km):
-    // not saved until the office ticks that it is a different vehicle.
+    // A vehicle that is already on the site (same VIN or stock code, or same year, make, model and km)
+    // is never saved a second time, new or edited into a copy: the office updates the one that is there.
     $dupMatches = [];
-    if (!$vehicle && function_exists('vehicle_find_matches')) {
-        $dupMatches = vehicle_find_matches($data + ['vin' => input('vin')]);
-        if (array_filter($dupMatches, static fn($m) => $m['sure']) && !isset($_POST['not_duplicate'])) {
-            $errors['duplicate'] = 'This looks like a vehicle that is already on the site — see the list at the top.';
+    $identity = static fn(array $r): string => implode('|', [vehicle_make_key((string) ($r['make'] ?? '')), vehicle_model_key((string) ($r['model'] ?? '')),
+        (int) ($r['year'] ?? 0), (int) ($r['mileage'] ?? 0), strtoupper(trim((string) ($r['stock_code'] ?? '')))]);
+    $identityChanged = !$vehicle || $identity($vehicle) !== $identity($data);   // a price or date edit is never blocked
+    if ($identityChanged && function_exists('vehicle_find_matches')) {
+        $dupMatches = vehicle_find_matches($data + ['vin' => input('vin')], $vehicle ? (int) $vehicle['id'] : 0);
+        if (array_filter($dupMatches, static fn($m) => $m['sure'])) {
+            $errors['duplicate'] = 'This vehicle is already on the site — see the list at the top. Update that one instead.';
         }
     }
 

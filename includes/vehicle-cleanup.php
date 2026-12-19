@@ -237,11 +237,34 @@ function dealer_skipped_refs(int $dealerId): array
     return array_fill_keys(array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN)), true);
 }
 
+/** A make written the way the comparison wants it: "VW" and "Volkswagen", "Mercedes Benz" and "MERCEDES-BENZ" are one make. */
+function vehicle_make_key(string $make): string
+{
+    $m = preg_replace('~[^A-Z0-9]~', '', mb_strtoupper($make));
+    return match ($m) {
+        'VW', 'VOLKSWAGON' => 'VOLKSWAGEN',
+        'MERCEDES', 'MERC', 'MB', 'MERCEDESBENZ', 'BENZ' => 'MERCEDESBENZ',
+        'LANDROVER', 'RANGEROVER' => 'LANDROVER',
+        'CHEV', 'CHEVY' => 'CHEVROLET',
+        'UDTRUCKS', 'NISSANUD', 'NISSANDIESEL' => 'UD',
+        'MAHINDRAMAHINDRA' => 'MAHINDRA',
+        default => (string) $m,
+    };
+}
+
+/** The first word of a model, letters and digits only: "HILUX 2.4GD-6" → HILUX, "A250 AMG" → A250. */
+function vehicle_model_key(string $model): string
+{
+    $first = preg_split('~[\s/,(]+~', trim(mb_strtoupper($model)))[0] ?? '';
+    return (string) preg_replace('~[^A-Z0-9]~', '', $first);
+}
+
 /**
  * Vehicles already on the site that look like this one, for Add stock and the vehicle form, so the
  * same vehicle is not listed twice. $f: make, model, year, mileage, vin, stock_code (any may be empty).
- * "sure" matches (same VIN or stock code, or same year, make, model and km within 500) block saving
- * until the office ticks that it is a different vehicle.
+ * "sure" matches (same VIN or stock code, or same year, make, model and km within 500, sold ones
+ * included) stop the save outright: the office opens the vehicle already there instead. Makes are
+ * compared by vehicle_make_key(), so "VW" finds "Volkswagen".
  * @return list<array{id: int, title: string, status: string, url: string, edit: string, reason: string, sure: bool}>
  */
 function vehicle_find_matches(array $f, int $excludeId = 0): array
@@ -273,16 +296,19 @@ function vehicle_find_matches(array $f, int $excludeId = 0): array
             $add($v, 'same stock code', true);
         }
     }
-    $make = mb_strtoupper(trim((string) ($f['make'] ?? '')));
+    $makeKey = vehicle_make_key((string) ($f['make'] ?? ''));
     $year = (int) ($f['year'] ?? 0);
-    $model = mb_strtoupper(trim((string) ($f['model'] ?? '')));
-    if ($make !== '' && $year > 0 && $model !== '') {
-        // The first word of the model ("HILUX", "POLO", "QUANTUM") must match; versions are written many ways.
-        $first = preg_split('~[\s/]+~', $model)[0] ?? $model;
+    $modelKey = vehicle_model_key((string) ($f['model'] ?? ''));
+    if ($makeKey !== '' && $year > 0 && $modelKey !== '') {
+        // Same year, same make however it is spelt, and the same first word of the model ("HILUX",
+        // "POLO", "QUANTUM"); versions are written many ways, so the km decides between those.
         $km = (int) preg_replace('~\D~', '', (string) ($f['mileage'] ?? ''));
-        $q = $pdo->prepare("SELECT {$cols} FROM vehicles WHERE year = ? AND UPPER(TRIM(make)) = ? AND UPPER(model) LIKE ? AND status <> 'withdrawn' ORDER BY id DESC LIMIT 30");
-        $q->execute([$year, $make, $first . '%']);
+        $q = $pdo->prepare("SELECT {$cols} FROM vehicles WHERE year = ? AND status <> 'withdrawn' ORDER BY id DESC");
+        $q->execute([$year]);
         foreach ($q->fetchAll() as $v) {
+            if (vehicle_make_key((string) $v['make']) !== $makeKey || vehicle_model_key((string) $v['model']) !== $modelKey) {
+                continue;
+            }
             $vkm = (int) $v['mileage'];
             if ($km > 1000 && $vkm > 1000) {
                 if (abs($km - $vkm) <= 500) {
@@ -315,7 +341,8 @@ function vehicle_matches_html(array $matches, bool $askToConfirm): string
     }
     $html .= '</ul>';
     if ($askToConfirm && $sure) {
-        $html .= '<label class="check mt-1"><input type="checkbox" name="not_duplicate" value="1" form="vehicle-form"> I checked: this is a different vehicle — save it anyway</label>';
+        $html .= '<p class="mb-0"><strong>It cannot be saved as a new vehicle.</strong> Open the one already on the site and update it there. '
+            . 'If it really is another vehicle, correct the details that differ (the kilometres, the year or the stock code) and save again.</p>';
     }
     return $html . '</div>';
 }

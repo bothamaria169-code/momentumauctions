@@ -483,10 +483,12 @@ function stock_assist_save_draft(array $result, bool $buyNow, array $photos, boo
     $vin = strtoupper(preg_replace('/[\s-]+/', '', (string) ($f['vin'] ?? '')));
     $matches = function_exists('vehicle_find_matches') ? vehicle_find_matches(['make' => $make, 'model' => $model, 'year' => $f['year'] ?? null,
         'mileage' => $f['mileage'] ?? null, 'vin' => $vin, 'stock_code' => '']) : [];
+    // A duplicate is never saved. $notDuplicate only skips the check for a placeholder draft whose
+    // details are still being read; stock_assist_tidy() checks it once they are, and removes it then.
     $sure = array_values(array_filter($matches, static fn($m) => $m['sure']));
     if ($sure && !$notDuplicate) {
-        return ['ok' => false, 'matches' => $sure, 'message' => 'Not saved — this looks like ' . $sure[0]['title'] . ' (' . $sure[0]['status'] . ', ' . $sure[0]['reason']
-            . '), which we already have. Tick "It is a different vehicle" only if you are sure.'];
+        return ['ok' => false, 'matches' => $sure, 'message' => 'Not saved — this is ' . $sure[0]['title'] . ' (' . $sure[0]['status'] . ', ' . $sure[0]['reason']
+            . '), which is already on the site. Open that one and update it instead.'];
     }
     $data = stock_assist_draft_data($result, $buyNow, $make, $model) + ['status' => 'draft', 'starting_bid' => 0];
     $price = $data['price'];
@@ -602,7 +604,7 @@ function stock_assist_quick_save(string $text, array $screenshots, bool $buyNow,
         $result['fields']['model'] = !empty($result['fields']['model']) ? $result['fields']['model'] : 'VEHICLE (BEING READ)';
     }
     $photos = stock_assist_stash_photos($photoFiles);
-    $saved = stock_assist_save_draft($result, $buyNow, $photos, $notDuplicate || $placeholder);
+    $saved = stock_assist_save_draft($result, $buyNow, $photos, $placeholder);
     if (!$saved['ok']) {
         stock_assist_discard_photos($photos);
         return $saved;
@@ -693,9 +695,12 @@ function stock_assist_tidy(array $a): array
     $note = '';
     if (function_exists('vehicle_find_matches')) {
         $sure = array_values(array_filter(vehicle_find_matches(['make' => $make, 'model' => $model, 'year' => $new['year'], 'mileage' => $new['mileage'],
-            'vin' => (string) ($new['vin'] ?? ''), 'stock_code' => '']), static fn($m) => $m['sure'] && (int) $m['id'] !== $id));
+            'vin' => (string) ($new['vin'] ?? ''), 'stock_code' => ''], $id), static fn($m) => $m['sure']));
         if ($sure) {
-            $note = ' ⚠ Check before approving: it looks like ' . $sure[0]['title'] . ' (' . $sure[0]['status'] . ', ' . $sure[0]['reason'] . ').';
+            // Read at last and it is a vehicle we already have: the draft goes (it was never public).
+            vehicle_delete([$id]);
+            return [false, 'Removed the new draft ' . $title . ': it is ' . $sure[0]['title'] . ' (' . $sure[0]['status'] . ', ' . $sure[0]['reason']
+                . '), which is already on the site. Update that one instead.', $sure[0]['edit']];
         }
     }
     return [$note === '', 'Tidied ' . $title . ': ' . ($set ? count($set) . ' detail(s) filled in' : 'nothing needed changing')
