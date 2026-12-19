@@ -252,7 +252,7 @@ function auctionhub_import(PDO $ahg, array $o, callable $say): array
         )) . '.');
     }
     if (!$pretend && $out['added'] > 0 && $newStatus === 'coming_soon') {
-        $say('They are Upcoming, not on auction. Vehicles & lots → "Put all upcoming on auction" starts them when you are ready.');
+        $say('They are Upcoming, not on auction. Vehicles & lots → "Put on auction" starts them (all, or a random share) when you are ready.');
     }
     return $out;
 }

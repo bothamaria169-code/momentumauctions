@@ -126,7 +126,7 @@ require APP_ROOT . '/includes/admin-header.php';
 <div class="admin-card">
     <h2>Afterwards</h2>
     <ul class="mb-0">
-        <li>They come in as <strong>Upcoming</strong>. Vehicles &amp; lots → <strong>Put all upcoming on auction</strong> starts them.</li>
+        <li>They come in as <strong>Upcoming</strong>. Vehicles &amp; lots → <strong>Put on auction</strong> starts them (all, or a random share).</li>
         <li>The photos are served from the same picture service as the rest of the site, so nothing is uploaded here.</li>
         <li>Prices and closing times are Auction Hub's. Fix them in bulk from <strong>List &amp; bulk actions</strong>.</li>
     </ul>

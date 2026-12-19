@@ -178,11 +178,20 @@ if (is_post()) {
     }
 
     if (input('open_upcoming') !== '') {
-        // Every upcoming lot on auction now: stock and lot numbers, a new auction for N days.
+        // Upcoming lots on auction now: stock and lot numbers, a new auction for N days. "How many"
+        // below the total picks that many at random and leaves the rest Upcoming, so the office
+        // can split the stock between this week's auction and the next.
         $ids = $pdo->query("SELECT id FROM vehicles WHERE status = 'coming_soon'")->fetchAll(PDO::FETCH_COLUMN);
+        $howMany = trim(input('open_count')) === '' ? count($ids) : max(0, (int) input('open_count'));
+        if ($howMany < count($ids)) {
+            shuffle($ids);
+            $ids = array_slice($ids, 0, $howMany);
+        }
         $done = auction_open_lots($ids, (int) input('open_days', '7'));
+        $left = (int) $pdo->query("SELECT COUNT(*) FROM vehicles WHERE status = 'coming_soon'")->fetchColumn();
         flash($done['opened'] ? 'success' : 'info', $done['opened']
             ? $done['opened'] . ' upcoming lot(s) are live in "' . $done['event']['title'] . '" — lot 1 closes ' . format_datetime($done['event']['ends_at']) . ', the rest a few minutes apart.'
+                . ($left ? ' ' . $left . ' stay Upcoming.' : '')
             : 'There are no upcoming lots to put on auction.');
         redirect(url('admin/vehicles.php'));
     }
@@ -459,11 +468,13 @@ $stateTag = static fn(string $state): string => match ($state) {
     <?= csrf_field() ?>
     <div style="flex:1;min-width:240px">
         <strong><?= number_format($upcomingCount) ?> upcoming lot<?= $upcomingCount === 1 ? '' : 's' ?> not on auction yet.</strong>
-        <span class="help">Put them all live now: each gets a stock number (if missing) and a lot number, in a new auction. Lot 1 closes at the end, the rest a few minutes apart.</span>
+        <span class="help">Put them live now: each gets a stock number (if missing) and a lot number, in a new auction. Lot 1 closes at the end, the rest a few minutes apart. Fewer than all are picked at random; the rest stay Upcoming.</span>
     </div>
+    <div class="field" style="min-width:130px;margin:0"><label for="open_count">How many go live</label>
+        <input class="input" id="open_count" name="open_count" type="number" min="1" max="<?= $upcomingCount ?>" value="<?= (int) ceil($upcomingCount / 2) ?>"></div>
     <div class="field" style="min-width:130px;margin:0"><label for="open_days">Auction runs (days)</label>
         <input class="input" id="open_days" name="open_days" type="number" min="1" max="30" value="7"></div>
-    <button class="btn btn-brand" type="submit" name="open_upcoming" value="1" data-confirm="Put all <?= $upcomingCount ?> upcoming lots on auction now?"><i class="fa-solid fa-gavel"></i> Put all upcoming on auction</button>
+    <button class="btn btn-brand" type="submit" name="open_upcoming" value="1" data-confirm="Put the chosen number of the <?= $upcomingCount ?> upcoming lots on auction now? The rest stay Upcoming."><i class="fa-solid fa-gavel"></i> Put on auction</button>
 </form>
 <?php endif; ?>
 
