@@ -602,6 +602,14 @@ function migrations(): array
             return true;
         },
         'page_views table — Admin → Traffic' => static fn(PDO $pdo): bool => migration_create($pdo, 'page_views'),
+        'vehicle_images.fingerprint — new stock: photos already on another vehicle' => static function (PDO $pdo): bool {
+            if (migration_column($pdo, 'vehicle_images', 'fingerprint') !== null) {
+                return false;
+            }
+            $pdo->exec("ALTER TABLE vehicle_images ADD COLUMN fingerprint CHAR(16) NULL
+                COMMENT 'Difference hash of the picture, to spot the same photo on two vehicles' AFTER source_url");
+            return true;
+        },
     ];
 }
 

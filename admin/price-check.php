@@ -23,6 +23,18 @@ if (is_post()) {
     $rows = (array) ($_POST['lot'] ?? []);
     $only = (int) input('approve');            // one row's button, or 0 for "approve all"
     $ticked = input('approve_ticked') !== '';  // only the rows with their box ticked
+    // Photos already on another vehicle: delete them from one lot, or from every lot shown.
+    if (input('delete_repeats') !== '') {
+        $lotIds = input('delete_repeats') === 'all'
+            ? array_map('intval', array_keys($rows))
+            : [(int) input('delete_repeats')];
+        $gone = 0;
+        foreach (photo_repeats($lotIds) as $vehicleId => $photos) {
+            $gone += photo_delete((int) $vehicleId, array_keys($photos));
+        }
+        flash($gone ? 'success' : 'info', $gone ? $gone . ' repeated photo(s) deleted. The other photos stay — approve the lot when you are happy.' : 'No repeated photos to delete.');
+        redirect(url('admin/price-check.php', ['from' => input('from'), 'group' => input('group')]));
+    }
     if (input('delete') !== '' || input('delete_ticked') !== '') {
         $ids = input('delete') !== '' ? [(int) input('delete')]
             : array_keys(array_filter($rows, static fn($row) => !empty($row['tick'])));
@@ -120,6 +132,29 @@ require APP_ROOT . '/includes/admin-header.php';
         <button class="btn btn-outline" type="submit" name="delete_ticked" value="1" data-confirm="Delete the ticked vehicles for good?"><i class="fa-solid fa-trash"></i> Delete ticked</button>
     </div>
     <?php
+    // Photos already on another vehicle: work out the fingerprints these lots still need (a few
+    // seconds at most; the rest of the site's photos are done by a background job), then mark them.
+    $lotIds = array_map(static fn($v) => (int) $v['id'], $lots);
+    photo_fp_fill(120, 12.0, $lotIds);
+    $repeats = photo_repeats($lotIds);
+    $fpLeft = photo_fp_waiting();
+    if ($fpLeft > 0) {
+        job_queue('photo_fingerprints', [], 'Check photos for repeats');
+    }
+    $repeatCount = array_sum(array_map('count', $repeats));
+    ?>
+    <?php if ($repeatCount || $fpLeft): ?>
+        <div class="approve-repeats-bar">
+            <?php if ($repeatCount): ?>
+                <span><i class="fa-solid fa-images"></i> <strong><?= $repeatCount ?> repeated photo<?= $repeatCount === 1 ? '' : 's' ?></strong> (already on another vehicle, or twice on the same lot), on <?= count($repeats) ?> lot<?= count($repeats) === 1 ? '' : 's' ?> — marked in red below.</span>
+                <button class="btn btn-outline btn-sm" type="submit" name="delete_repeats" value="all" data-confirm="Delete the <?= $repeatCount ?> repeated photo(s) from the lots shown? Their other photos stay."><i class="fa-solid fa-trash"></i> Delete all <?= $repeatCount ?> repeated photos</button>
+            <?php endif; ?>
+            <?php if ($fpLeft): ?>
+                <span class="help"><i class="fa-solid fa-hourglass-half"></i> Still checking <?= number_format($fpLeft) ?> older photo<?= $fpLeft === 1 ? '' : 's' ?> on the site for repeats — more marks may appear when you reload.</span>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <?php
     // Every photo of each lot (up to 30), to scroll through before approving.
     $photoSql = db()->query('SELECT id, vehicle_id, COALESCE(thumb_path, path) AS src, path FROM vehicle_images WHERE vehicle_id IN ('
         . implode(',', array_map(static fn($v) => (int) $v['id'], $lots)) . ') ORDER BY vehicle_id, sort_order, id');
@@ -135,6 +170,7 @@ require APP_ROOT . '/includes/admin-header.php';
             $opening = price_check_opening($v);
             $name = 'lot[' . (int) $v['id'] . ']';
             $photos = $lotPhotos[(int) $v['id']] ?? [];
+            $lotRepeats = $repeats[(int) $v['id']] ?? [];
             // Already on the site, or already sold? (VIN, stock code, or same year/make/model with the km within 500)
             $dupes = vehicle_find_matches(['make' => $v['make'], 'model' => $v['model'], 'year' => $v['year'], 'mileage' => $v['mileage'],
                 'vin' => $v['vin'] ?? '', 'stock_code' => $v['stock_code'] ?? ''], (int) $v['id']);
@@ -144,7 +180,8 @@ require APP_ROOT . '/includes/admin-header.php';
                     <?php if ($photos): ?>
                         <div class="approve-strip" data-strip>
                             <?php foreach ($photos as $i => $photo): ?>
-                                <a href="<?= e(media($photo['full'])) ?>" target="_blank" rel="noopener" title="Open full size" data-photo-id="<?= $photo['id'] ?>"><img src="<?= e(media($photo['src'])) ?>" alt="<?= e(vehicle_title($v)) ?> — photo <?= $i + 1 ?>" loading="lazy" data-photo-id="<?= $photo['id'] ?>"></a>
+                                <?php $on = $lotRepeats[$photo['id']] ?? null; ?>
+                                <a href="<?= e(media($photo['full'])) ?>" target="_blank" rel="noopener" title="<?= $on ? ($on['self'] ? 'This photo is on this lot already' : 'Already on ' . e($on['title'])) : 'Open full size' ?>" data-photo-id="<?= $photo['id'] ?>"<?= $on ? ' class="is-repeat"' : '' ?>><img src="<?= e(media($photo['src'])) ?>" alt="<?= e(vehicle_title($v)) ?> — photo <?= $i + 1 ?>" loading="lazy" data-photo-id="<?= $photo['id'] ?>"><?php if ($on): ?><span class="repeat-badge"><i class="fa-solid fa-clone"></i> <?= $on['self'] ? 'Same photo twice' : 'Already on another vehicle' ?></span><?php endif; ?></a>
                             <?php endforeach; ?>
                         </div>
                         <button type="button" class="photo-edit-btn" data-photo-edit-strip><i class="fa-solid fa-pen"></i> Edit photo</button>
@@ -168,6 +205,32 @@ require APP_ROOT . '/includes/admin-header.php';
                         <label>Reserve (R)<input class="input" name="<?= $name ?>[reserve]" inputmode="decimal" value="<?= $v['reserve_price'] !== null ? e((string) (int) $v['reserve_price']) : '' ?>" placeholder="none"></label>
                     </div>
                     <?php if ($opening <= 0): ?><span class="help" style="color:var(--live)">No price came with this one — enter the opening bid.</span><?php endif; ?>
+                    <?php if ($lotRepeats):
+                        $numbers = [];
+                        foreach ($photos as $i => $photo) {
+                            if (isset($lotRepeats[$photo['id']])) {
+                                $numbers[] = $i + 1;
+                            }
+                        }
+                        $others = [];
+                        $twice = 0;
+                        foreach ($lotRepeats as $on) {
+                            if ($on['self']) {
+                                $twice++;
+                            } else {
+                                $others[$on['vehicle_id']] = $on;
+                            }
+                        } ?>
+                        <div class="approve-dupe sure approve-repeats"><i class="fa-solid fa-images"></i>
+                            <strong><?= count($lotRepeats) ?> of <?= count($photos) ?> photos <?= count($lotRepeats) === 1 ? 'is a repeat' : 'are repeats' ?></strong>
+                            <?= $numbers ? '(photo ' . implode(', ', $numbers) . ')' : '' ?>:
+                            <?php if ($others): ?>already on
+                                <?php foreach (array_slice(array_values($others), 0, 3) as $k => $on): ?><?= $k ? ', ' : '' ?><a href="<?= e($on['edit']) ?>" target="_blank" rel="noopener"><?= e($on['title']) ?></a> (<?= e(['sold' => 'SOLD', 'active' => 'on auction', 'coming_soon' => 'coming soon', 'draft' => 'draft', 'ended' => 'closed', 'withdrawn' => 'withdrawn'][$on['status']] ?? $on['status']) ?>)<?php endforeach; ?><?= count($others) > 3 ? ' and ' . (count($others) - 3) . ' more' : '' ?><?= $twice ? '; ' : '.' ?>
+                            <?php endif; ?>
+                            <?= $twice ? $twice . ' ' . ($twice === 1 ? 'is a second copy' : 'are extra copies') . ' of a photo on this lot.' : '' ?>
+                            <button class="btn btn-outline btn-sm mt-1" type="submit" name="delete_repeats" value="<?= (int) $v['id'] ?>" <?php $keep = count($photos) - count($lotRepeats); ?>data-confirm="Delete the <?= count($lotRepeats) ?> repeated photo(s) from <?= e(vehicle_title($v)) ?>?<?= $keep ? ' The other ' . $keep . ' stay.' : ' It will have no photos left — add its own before approving.' ?>"><i class="fa-solid fa-trash"></i> <?= $keep ? 'Delete these ' . count($lotRepeats) . ', keep the other ' . $keep : 'Delete all ' . count($lotRepeats) . ' (no photos of its own)' ?></button>
+                        </div>
+                    <?php endif; ?>
                     <?php if ($dupes): ?>
                         <div class="approve-dupe<?= $sureDupe ? ' sure' : '' ?>"><i class="fa-solid fa-clone"></i>
                             <?= $sureDupe ? '<strong>Duplicate?</strong> This looks like a vehicle we already have:' : 'Similar to:' ?>
@@ -212,5 +275,12 @@ require APP_ROOT . '/includes/admin-header.php';
 </script>
 <?php endif; ?>
 
+<style>
+.approve-repeats-bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0 1rem; padding: .7rem .9rem; border-radius: 10px; background: #fdecec; border: 1px solid #f3b4b4; }
+.approve-strip a.is-repeat { position: relative; outline: 4px solid #d92d20; outline-offset: -4px; }
+.approve-strip a.is-repeat img { opacity: .55; }
+.repeat-badge { position: absolute; left: 8px; bottom: 8px; padding: .25rem .55rem; border-radius: 999px; background: #d92d20; color: #fff; font-size: .78rem; font-weight: 600; }
+.approve-repeats .btn { display: inline-flex; }
+</style>
 <script src="<?= asset('js/photo-editor.js') ?>" data-endpoint="<?= url('admin/photo-edit.php') ?>" data-token="<?= e(csrf_token()) ?>"></script>
 <?php require APP_ROOT . '/includes/admin-footer.php'; ?>

@@ -398,8 +398,10 @@ function stock_assist_attach_photos(int $vehicleId, array $photos): int
             continue;
         }
         $name = basename((string) $photo['path']);
+        $fp = photo_fp_ready() ? photo_fp_bytes((string) file_get_contents($from)) : null;
         if (imagekit_ready() && ($up = imagekit_upload($from, $name, 'vehicles/' . $vehicleId)) !== null) {
             $insert->execute([$vehicleId, imagekit_variant($up['url'], IMAGEKIT_FULL), imagekit_variant($up['url'], IMAGEKIT_THUMB), $order++]);
+            photo_fp_note((int) db()->lastInsertId(), $fp);
             $added++;
             continue;
         }
@@ -410,6 +412,7 @@ function stock_assist_attach_photos(int $vehicleId, array $photos): int
         if (@rename($from, APP_ROOT . "/{$dir}/{$name}")) {
             $thumb = $thumbName !== '' && @rename(APP_ROOT . '/' . $photo['thumb_path'], APP_ROOT . "/{$dir}/{$thumbName}") ? "{$dir}/{$thumbName}" : "{$dir}/{$name}";
             $insert->execute([$vehicleId, "{$dir}/{$name}", $thumb, $order++]);
+            photo_fp_note((int) db()->lastInsertId(), $fp);
             $added++;
         }
     }

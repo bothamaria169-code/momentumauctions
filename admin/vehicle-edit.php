@@ -200,6 +200,8 @@ if (is_post()) {
             $stored = store_uploaded_image($file, 'uploads/vehicles/' . $id);
             if ($stored) {
                 $insertImage->execute([$id, $stored['path'], $stored['thumb_path'], $order++]);
+                photo_fp_note((int) $pdo->lastInsertId(), photo_fp_ready() && is_file(APP_ROOT . '/' . $stored['path'])
+                    ? photo_fp_bytes((string) file_get_contents(APP_ROOT . '/' . $stored['path'])) : null);
                 $added++;
             }
         }

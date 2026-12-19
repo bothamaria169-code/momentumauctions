@@ -2682,6 +2682,7 @@ require_once __DIR__ . '/today.php';
 require_once __DIR__ . '/growth.php';
 require_once __DIR__ . '/dealer-names.php';
 require_once __DIR__ . '/vehicle-cleanup.php';
+require_once __DIR__ . '/photo-repeats.php';
 require_once __DIR__ . '/google-login.php';
 require_once __DIR__ . '/jobs.php';
 require_once __DIR__ . '/lead-sources.php';

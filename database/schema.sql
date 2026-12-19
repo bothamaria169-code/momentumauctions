@@ -124,6 +124,7 @@ CREATE TABLE IF NOT EXISTS vehicle_images (
     path         VARCHAR(255) NOT NULL,
     thumb_path   VARCHAR(255) NULL,
     source_url   VARCHAR(500) NULL,
+    fingerprint  CHAR(16)     NULL COMMENT 'Difference hash of the picture, to spot the same photo on two vehicles',
     sort_order   INT          NOT NULL DEFAULT 0,
     created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_images_vehicle (vehicle_id, sort_order),
