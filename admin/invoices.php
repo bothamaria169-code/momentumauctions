@@ -137,8 +137,20 @@ if (is_post()) {
         $done = invoice_transfer($id, (int) input('move_to'), (int) $me['id']);
         flash($done['ok'] ? 'success' : 'error', $done['message']);
     } elseif ($id > 0 && $action === 'delete') {
-        $pdo->prepare("DELETE FROM invoices WHERE id = ? AND status = 'draft'")->execute([$id]);
-        flash('success', 'Draft invoice deleted.');
+        // A draft goes straight away; an expired or cancelled one goes when no money sits on it.
+        $invoice = find_invoice($id);
+        if ($invoice && $invoice['status'] === 'draft') {
+            $pdo->prepare("DELETE FROM invoices WHERE id = ? AND status = 'draft'")->execute([$id]);
+            flash('success', 'Draft invoice ' . $invoice['invoice_number'] . ' deleted.');
+        } elseif ($invoice && invoice_delete($id)) {
+            flash('success', 'Invoice ' . $invoice['invoice_number'] . ' deleted.');
+        } elseif ($invoice && in_array($invoice['status'], ['sent', 'deposit_paid', 'paid'], true)) {
+            flash('error', $invoice['status'] === 'sent'
+                ? 'Invoice ' . $invoice['invoice_number'] . ' is still open. Press Cancel on it first, then Delete.'
+                : 'Invoice ' . $invoice['invoice_number'] . ' has money on it, so it is kept.');
+        } else {
+            flash('error', $invoice ? 'Invoice ' . $invoice['invoice_number'] . ' had a payment moved on or off it, so it is kept.' : 'That invoice is already gone.');
+        }
     }
     redirect(url('admin/invoices.php', ['status' => input('status_filter')]));
 }
@@ -296,6 +308,8 @@ require APP_ROOT . '/includes/admin-header.php';
                         <?php endif; ?>
                         <?php if ($row['status'] === 'draft'): ?>
                             <button class="btn btn-outline btn-sm" name="action" value="delete" data-confirm="Delete this draft?">Delete</button>
+                        <?php elseif (invoice_can_delete($row)): ?>
+                            <button class="btn btn-outline btn-sm danger" name="action" value="delete" data-confirm="Delete invoice <?= e($row['invoice_number']) ?>? It has no money on it."><i class="fa-regular fa-trash-can"></i> Delete</button>
                         <?php endif; ?>
                     </form>
                     <?php if (invoice_can_move($row)): $targets = invoice_transfer_targets($row); ?>
@@ -324,6 +338,8 @@ require APP_ROOT . '/includes/admin-header.php';
     </table>
     <p class="help mt-1 mb-0">The buyer opens their invoice with the link in the email — no account needed — and
        uploads proof of payment against it. Anything they send lands in <strong>Admin → Payments</strong>.</p>
+    <p class="help mt-1 mb-0"><strong>Delete</strong> shows on drafts and on expired or cancelled invoices with no money on them.
+       A sent invoice: press <strong>Cancel</strong> first, then Delete. A paid invoice is always kept.</p>
 </div>
 
 <?php require APP_ROOT . '/includes/admin-footer.php'; ?>
