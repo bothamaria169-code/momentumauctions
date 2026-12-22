@@ -137,20 +137,31 @@ if (is_post()) {
         $done = invoice_transfer($id, (int) input('move_to'), (int) $me['id']);
         flash($done['ok'] ? 'success' : 'error', $done['message']);
     } elseif ($id > 0 && $action === 'delete') {
-        // A draft goes straight away; an expired or cancelled one goes when no money sits on it.
+        // Any invoice can go. One with money on it needs DELETE typed in the box that pops up.
         $invoice = find_invoice($id);
-        if ($invoice && $invoice['status'] === 'draft') {
-            $pdo->prepare("DELETE FROM invoices WHERE id = ? AND status = 'draft'")->execute([$id]);
-            flash('success', 'Draft invoice ' . $invoice['invoice_number'] . ' deleted.');
-        } elseif ($invoice && invoice_delete($id)) {
-            flash('success', 'Invoice ' . $invoice['invoice_number'] . ' deleted.');
-        } elseif ($invoice && in_array($invoice['status'], ['sent', 'deposit_paid', 'paid'], true)) {
-            flash('error', $invoice['status'] === 'sent'
-                ? 'Invoice ' . $invoice['invoice_number'] . ' is still open. Press Cancel on it first, then Delete.'
-                : 'Invoice ' . $invoice['invoice_number'] . ' has money on it, so it is kept.');
-        } else {
-            flash('error', $invoice ? 'Invoice ' . $invoice['invoice_number'] . ' had a payment moved on or off it, so it is kept.' : 'That invoice is already gone.');
+        $number = $invoice['invoice_number'] ?? '';
+        $done = invoice_delete_any($id, trim(input('confirm_word')) === 'DELETE');
+        flash($done === 'deleted' ? 'success' : 'error', match ($done) {
+            'deleted' => 'Invoice ' . $number . ' deleted.',
+            'money'   => 'Invoice ' . $number . ' has money on it. Press Delete again and type DELETE in capitals to remove it.',
+            'blocked' => 'Invoice ' . $number . ' could not be deleted: the database refused. Tell Claude the invoice number.',
+            default   => 'That invoice is already gone.',
+        });
+    } elseif ($action === 'delete_ticked') {
+        $withMoney = trim(input('confirm_word')) === 'DELETE';
+        $gone = 0;
+        $kept = [];
+        foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])))) as $one) {
+            $invoice = find_invoice($one);
+            $done = invoice_delete_any($one, $withMoney);
+            if ($done === 'deleted') {
+                $gone++;
+            } elseif ($invoice && $done !== 'gone') {
+                $kept[] = $invoice['invoice_number'];
+            }
         }
+        flash($gone ? 'success' : 'error', $gone . ' invoice' . ($gone === 1 ? '' : 's') . ' deleted.'
+            . ($kept ? ' Kept because money is on them: ' . implode(', ', $kept) . '. Tick them again and type DELETE to remove them.' : ''));
     }
     redirect(url('admin/invoices.php', ['status' => input('status_filter')]));
 }
@@ -248,11 +259,23 @@ require APP_ROOT . '/includes/admin-header.php';
             <a class="cat-pill<?= $filter === $key ? ' active' : '' ?>" href="<?= url('admin/invoices.php', ['status' => $key]) ?>"><?= e($label) ?> (<?= (int) ($counts[$key] ?? 0) ?>)</a>
         <?php endforeach; ?>
     </div>
+    <form method="post" id="inv-bulk" class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:1rem">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="delete_ticked">
+        <input type="hidden" name="confirm_word" value="">
+        <input type="hidden" name="status_filter" value="<?= e($filter === 'all' ? '' : $filter) ?>">
+        <?php if (isset($desk)): ?><input type="hidden" name="kind_filter" value="<?= e($desk === 'all' ? '' : $desk) ?>"><?php endif; ?>
+        <label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-inv-all> <strong>Tick all on this page</strong></label>
+        <button class="btn btn-outline btn-sm danger" type="button" data-inv-bulk><i class="fa-regular fa-trash-can"></i> Delete ticked (<span data-inv-count>0</span>)</button>
+        <span class="help">Tick the invoices you want gone, then press Delete ticked.</span>
+    </form>
     <table class="table">
-        <thead><tr><th>Invoice</th><th>Buyer</th><th>Vehicle</th><th>Money</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Invoice</th><th>Buyer</th><th>Vehicle</th><th>Money</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($invoices as $row): ?>
+            <?php $hasMoney = invoice_has_money($row); ?>
             <tr>
+                <td><input type="checkbox" name="ids[]" value="<?= (int) $row['id'] ?>" form="inv-bulk" data-inv-tick data-money="<?= $hasMoney ? '1' : '0' ?>" aria-label="Tick invoice <?= e($row['invoice_number']) ?>"></td>
                 <td>
                     <strong><?= e($row['invoice_number']) ?></strong><br>
                     <span class="help">
@@ -306,11 +329,8 @@ require APP_ROOT . '/includes/admin-header.php';
                             <button class="btn btn-outline btn-sm" name="action" value="remind_email" title="A gentle reminder tailored to this invoice"><i class="fa-solid fa-envelope"></i> Remind</button>
                             <button class="btn btn-sm" style="background:#25d366;color:#fff;border-color:#25d366" name="action" value="remind_wa" formtarget="_blank"><i class="fa-brands fa-whatsapp"></i> Remind</button>
                         <?php endif; ?>
-                        <?php if ($row['status'] === 'draft'): ?>
-                            <button class="btn btn-outline btn-sm" name="action" value="delete" data-confirm="Delete this draft?">Delete</button>
-                        <?php elseif (invoice_can_delete($row)): ?>
-                            <button class="btn btn-outline btn-sm danger" name="action" value="delete" data-confirm="Delete invoice <?= e($row['invoice_number']) ?>? It has no money on it."><i class="fa-regular fa-trash-can"></i> Delete</button>
-                        <?php endif; ?>
+                        <input type="hidden" name="confirm_word" value="">
+                        <button class="btn btn-outline btn-sm danger" name="action" value="delete" data-inv-delete="<?= e($row['invoice_number']) ?>" data-money="<?= $hasMoney ? '1' : '0' ?>" data-status="<?= e(INVOICE_STATUSES[$row['status']] ?? $row['status']) ?>"><i class="fa-regular fa-trash-can"></i> Delete</button>
                     </form>
                     <?php if (invoice_can_move($row)): $targets = invoice_transfer_targets($row); ?>
                         <form method="get" action="<?= url('admin/client.php') ?>#review" class="inline-form inv-move" title="The client switched? Move what they paid onto their new invoice — no second payment, no refund wait.">
@@ -333,13 +353,59 @@ require APP_ROOT . '/includes/admin-header.php';
                 </td>
             </tr>
         <?php endforeach; ?>
-        <?php if (!$invoices): ?><tr><td colspan="6" class="text-muted">No invoices yet.</td></tr><?php endif; ?>
+        <?php if (!$invoices): ?><tr><td colspan="7" class="text-muted">No invoices yet.</td></tr><?php endif; ?>
         </tbody>
     </table>
     <p class="help mt-1 mb-0">The buyer opens their invoice with the link in the email — no account needed — and
        uploads proof of payment against it. Anything they send lands in <strong>Admin → Payments</strong>.</p>
-    <p class="help mt-1 mb-0"><strong>Delete</strong> shows on drafts and on expired or cancelled invoices with no money on them.
-       A sent invoice: press <strong>Cancel</strong> first, then Delete. A paid invoice is always kept.</p>
+    <p class="help mt-1 mb-0"><strong>Delete</strong> is on every invoice. One with money on it (paid, reservation paid, or a payment moved)
+       asks you to type DELETE first. To clear several, tick them and press <strong>Delete ticked</strong>.</p>
+    <script>
+    // Invoices: Delete on every row, and Delete ticked. Money on an invoice means DELETE must be typed.
+    (function () {
+        var ticks = function () { return Array.prototype.slice.call(document.querySelectorAll('[data-inv-tick]')); };
+        var count = document.querySelector('[data-inv-count]');
+        var all = document.querySelector('[data-inv-all]');
+        var sync = function () { if (count) count.textContent = ticks().filter(function (t) { return t.checked; }).length; };
+        document.addEventListener('change', function (e) {
+            if (e.target === all) ticks().forEach(function (t) { t.checked = all.checked; });
+            if (e.target === all || e.target.matches('[data-inv-tick]')) sync();
+        });
+        document.addEventListener('click', function (e) {
+            var one = e.target.closest('[data-inv-delete]');
+            if (one) {
+                var word = one.form.querySelector('input[name="confirm_word"]');
+                if (one.dataset.money === '1') {
+                    var typed = window.prompt('Invoice ' + one.dataset.invDelete + ' (' + one.dataset.status + ') has money on it.\nDeleting it removes the record of that payment and cannot be undone.\n\nType DELETE in capitals to delete it.');
+                    if (typed === null || typed.trim() !== 'DELETE') { e.preventDefault(); if (typed !== null) window.alert('Not deleted: the word was not DELETE.'); return; }
+                    word.value = 'DELETE';
+                } else if (!window.confirm('Delete invoice ' + one.dataset.invDelete + ' (' + one.dataset.status + ') for good?')) {
+                    e.preventDefault();
+                }
+                return;
+            }
+            var bulk = e.target.closest('[data-inv-bulk]');
+            if (!bulk) return;
+            var picked = ticks().filter(function (t) { return t.checked; });
+            var money = picked.filter(function (t) { return t.dataset.money === '1'; }).length;
+            if (!picked.length) { window.alert('Nothing is ticked yet. Tick the invoices you want gone, then press the button again.'); return; }
+            var form = document.getElementById('inv-bulk');
+            var word = form.querySelector('input[name="confirm_word"]');
+            word.value = '';
+            if (money) {
+                var typed = window.prompt(picked.length + ' ticked, and ' + money + ' of them ' + (money === 1 ? 'has' : 'have') + ' money on ' + (money === 1 ? 'it' : 'them') + '.\n\nType DELETE in capitals to delete all ' + picked.length + '.\nLeave it empty and press OK to delete only the ' + (picked.length - money) + ' with no money.');
+                if (typed === null) return;
+                if (typed.trim() === 'DELETE') word.value = 'DELETE';
+                else if (typed.trim() !== '') { window.alert('Nothing deleted: the word was not DELETE.'); return; }
+                else if (picked.length === money) { window.alert('Nothing deleted: every ticked invoice has money on it.'); return; }
+            } else if (!window.confirm('Delete ' + picked.length + ' ticked invoice' + (picked.length === 1 ? '' : 's') + ' for good? This cannot be undone.')) {
+                return;
+            }
+            form.submit();
+        });
+        sync();
+    })();
+    </script>
 </div>
 
 <?php require APP_ROOT . '/includes/admin-footer.php'; ?>

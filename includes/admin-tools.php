@@ -227,6 +227,40 @@ function invoice_can_delete(array $inv): bool
         && invoice_paid_amount($inv) <= 0 && !invoice_credits((int) $inv['id']) && !invoice_moved((int) $inv['id']);
 }
 
+/** Money sits on this invoice: something was paid on it, moved onto it or moved off it. */
+function invoice_has_money(array $inv): bool
+{
+    return invoice_paid_amount($inv) > 0 || invoice_credits((int) $inv['id']) || invoice_moved((int) $inv['id']);
+}
+
+/**
+ * Admin → Invoices: delete any invoice, whatever its status. One with money on it only goes when the
+ * admin typed DELETE ($withMoney). Returns 'deleted', 'money' (kept), 'gone' or 'blocked'.
+ */
+function invoice_delete_any(int $id, bool $withMoney = false): string
+{
+    $inv = find_invoice($id);
+    if (!$inv) {
+        return 'gone';
+    }
+    $money = invoice_has_money($inv);
+    if ($money && !$withMoney) {
+        return 'money';
+    }
+    try {
+        db()->prepare('DELETE FROM invoices WHERE id = ?')->execute([$id]);
+        db()->prepare('DELETE FROM settings WHERE name IN (?, ?)')->execute(['invoice_credit_' . $id, 'invoice_moved_' . $id]);
+        settings_all(true);
+    } catch (PDOException $e) {
+        error_log('Could not delete invoice ' . $inv['invoice_number'] . ': ' . $e->getMessage());
+        return find_invoice($id) ? 'blocked' : 'deleted';
+    }
+    if ($money) {
+        error_log('Invoice ' . $inv['invoice_number'] . ' (' . $inv['status'] . ', ' . $inv['total_price'] . ') was deleted with money on it.');
+    }
+    return 'deleted';
+}
+
 function invoice_delete(int $id): bool
 {
     $inv = find_invoice($id);
