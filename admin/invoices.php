@@ -39,10 +39,18 @@ if (is_post()) {
             $lot = find_vehicle(trim(input('lot')));
         }
         $price = (float) preg_replace('/[^\d.]/', '', input('total_price'));
+        $isWin = input('kind') === 'purchase';
         if ($price <= 0 && $lot) {
-            $offer = pre_auction_offer($lot);
-            $price = $offer['price'];
+            // Won at auction: the price the lot sold for. Anything else: its Cash Deal price.
+            $price = $isWin ? (float) (($lot['sold_price'] ?? 0) ?: ($lot['current_bid'] ?? 0)) : (float) pre_auction_offer($lot)['price'];
         }
+        // Won at auction: what was typed (or filled in) is the winning bid; premium, admin fee and VAT go on top.
+        $winBid = 0.0;
+        if ($isWin && $price > 0) {
+            $winBid = $price;
+            $price = auction_win_charges($winBid)['total'];
+        }
+        $dueNow = (float) preg_replace('/[^\d.]/', '', input('deposit_amount'));
         if (trim(input('buyer_name')) === '') {
             flash('error', 'The invoice needs a buyer name.');
         } elseif ($price <= 0) {
@@ -59,10 +67,13 @@ if (is_post()) {
                 'buyer_address'   => input('buyer_address'),
                 'vehicle_summary' => $lot ? trim(vehicle_title($lot) . ($lot['stock_code'] ? ' (' . $lot['stock_code'] . ')' : '')) : input('vehicle_summary'),
                 'total_price'     => $price,
-                'deposit_amount'  => (float) preg_replace('/[^\d.]/', '', input('deposit_amount')),
+                'deposit_amount'  => $dueNow > 0 ? $dueNow : ($isWin ? $price : 0.0),   // a won lot is due in full unless a part is typed
                 'notes'           => input('notes'),
                 'valid_days'      => (int) input('valid_days', '7'),
             ], (int) $me['id']);
+            if ($winBid > 0) {
+                set_setting('invoice_bid_' . (int) $made['id'], (string) $winBid);   // the invoice shows bid, premium, fee and VAT
+            }
             // Drafted from an enquiry: that enquiry is now being handled.
             if ((int) input('enquiry_id') > 0) {
                 $pdo->prepare("UPDATE enquiries SET status = 'in_progress' WHERE id = ? AND status = 'new'")->execute([(int) input('enquiry_id')]);
@@ -104,6 +115,14 @@ if (is_post()) {
     } elseif ($id > 0 && in_array($action, ['deposit_paid', 'paid', 'cancelled'], true)) {
         set_invoice_status($id, $action, (int) $me['id']);
         $invoice = find_invoice($id);
+        // Cancelled with a reason: it is kept on the invoice and the client is told why.
+        if ($action === 'cancelled' && $invoice && ($reason = mb_substr(trim(input('cancel_reason')), 0, 300)) !== '') {
+            $pdo->prepare('UPDATE invoices SET notes = ? WHERE id = ?')->execute([mb_substr('Cancelled: ' . $reason, 0, 500), $id]);
+            $told = mail_invoice_cancelled($invoice, $reason);
+            flash($told ? 'success' : 'info', 'Invoice ' . $invoice['invoice_number'] . ' cancelled. '
+                . ($told ? 'The reason was emailed to ' . $invoice['buyer_email'] . '.' : 'The reason is saved, but no email went out: check the email address, and Admin → Email.'));
+            redirect(url('admin/invoices.php', ['status' => input('status_filter')]));
+        }
         // A paid registration invoice issues the bidder number, exactly like Registration paid on Bidders.
         if ($invoice && $invoice['kind'] === 'deposit' && $action !== 'cancelled' && !empty($invoice['user_id'])) {
             $userId = (int) $invoice['user_id'];
@@ -175,6 +194,9 @@ $invoices = $pdo->query("SELECT i.*, v.slug, u.bidder_number FROM invoices i
 $counts = $pdo->query('SELECT status, COUNT(*) n FROM invoices GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
 $lots = $pdo->query("SELECT slug, stock_code, year, make, model, starting_bid, current_bid, status
     FROM vehicles WHERE status IN ('active','coming_soon','ended') ORDER BY auction_ends_at LIMIT 80")->fetchAll();
+if (trim(input('lot')) !== '' && !in_array(input('lot'), array_column($lots, 'slug'), true) && ($picked = find_vehicle(trim(input('lot'))))) {
+    array_unshift($lots, $picked);   // a lot that has sold: "Make the invoice" on a won lot lands here
+}
 $bidders = $pdo->query("SELECT id, first_name, last_name, bidder_number, email FROM users
     WHERE role = 'bidder' ORDER BY bidder_number LIMIT 400")->fetchAll();
 
@@ -245,7 +267,9 @@ require APP_ROOT . '/includes/admin-header.php';
         var reg = kind.value === 'deposit';
         ['lot', 'deposit_amount'].forEach(function (id) { var f = document.getElementById(id); if (f) f.closest('.field').hidden = reg; });
         var total = document.querySelector('label[for="total_price"]');
-        if (total) total.textContent = reg ? 'Registration deposit (R)' : 'Total price (R)';
+        if (total) total.textContent = reg ? 'Registration deposit (R)' : (kind.value === 'purchase' ? 'Winning bid (R): premium, fee and VAT are added' : 'Total price (R)');
+        var due = document.querySelector('label[for="deposit_amount"]');
+        if (due) due.textContent = kind.value === 'purchase' ? 'Amount due now (R): leave empty for the full total' : 'Reservation amount (R)';
     };
     kind.addEventListener('change', sync); sync();
 })();
@@ -323,13 +347,13 @@ require APP_ROOT . '/includes/admin-header.php';
                         <?php endif; ?>
                         <?php if (in_array($row['status'], ['sent', 'deposit_paid'], true)): ?>
                             <button class="btn btn-outline btn-sm" name="action" value="paid">Paid in full</button>
-                            <button class="btn btn-outline btn-sm" name="action" value="cancelled" data-confirm="Cancel this invoice?">Cancel</button>
+                            <button class="btn btn-outline btn-sm" name="action" value="cancelled" data-inv-cancel="<?= e($row['invoice_number']) ?>">Cancel</button>
                         <?php endif; ?>
                         <?php if ($row['status'] === 'sent' || ($row['status'] === 'deposit_paid' && (float) $row['balance'] > 0 && $row['kind'] === 'purchase')): ?>
                             <button class="btn btn-outline btn-sm" name="action" value="remind_email" title="A gentle reminder tailored to this invoice"><i class="fa-solid fa-envelope"></i> Remind</button>
                             <button class="btn btn-sm" style="background:#25d366;color:#fff;border-color:#25d366" name="action" value="remind_wa" formtarget="_blank"><i class="fa-brands fa-whatsapp"></i> Remind</button>
                         <?php endif; ?>
-                        <input type="hidden" name="confirm_word" value="">
+                        <input type="hidden" name="confirm_word" value=""><input type="hidden" name="cancel_reason" value="">
                         <button class="btn btn-outline btn-sm danger" name="action" value="delete" data-inv-delete="<?= e($row['invoice_number']) ?>" data-money="<?= $hasMoney ? '1' : '0' ?>" data-status="<?= e(INVOICE_STATUSES[$row['status']] ?? $row['status']) ?>"><i class="fa-regular fa-trash-can"></i> Delete</button>
                     </form>
                     <?php if (invoice_can_move($row)): $targets = invoice_transfer_targets($row); ?>
@@ -359,7 +383,8 @@ require APP_ROOT . '/includes/admin-header.php';
     <p class="help mt-1 mb-0">The buyer opens their invoice with the link in the email — no account needed — and
        uploads proof of payment against it. Anything they send lands in <strong>Admin → Payments</strong>.</p>
     <p class="help mt-1 mb-0"><strong>Delete</strong> is on every invoice. One with money on it (paid, reservation paid, or a payment moved)
-       asks you to type DELETE first. To clear several, tick them and press <strong>Delete ticked</strong>.</p>
+       asks you to type DELETE first. To clear several, tick them and press <strong>Delete ticked</strong>.
+       <strong>Cancel</strong> asks for a reason and emails it to the client.</p>
     <script>
     // Invoices: Delete on every row, and Delete ticked. Money on an invoice means DELETE must be typed.
     (function () {
@@ -372,6 +397,13 @@ require APP_ROOT . '/includes/admin-header.php';
             if (e.target === all || e.target.matches('[data-inv-tick]')) sync();
         });
         document.addEventListener('click', function (e) {
+            var stop = e.target.closest('[data-inv-cancel]');
+            if (stop) {
+                var why = window.prompt('Cancel invoice ' + stop.dataset.invCancel + '?\n\nType the reason. It is saved on the invoice and emailed to the client.\nLeave it empty and press OK to cancel without an email.');
+                if (why === null) { e.preventDefault(); return; }
+                stop.form.querySelector('input[name="cancel_reason"]').value = why.trim();
+                return;
+            }
             var one = e.target.closest('[data-inv-delete]');
             if (one) {
                 var word = one.form.querySelector('input[name="confirm_word"]');

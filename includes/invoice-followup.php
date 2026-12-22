@@ -368,3 +368,23 @@ function followup_admin_html(array $app, string $hidden): string
     }
     return $out . '</select><button class="btn btn-' . (!empty($state['ask']) ? 'brand' : 'outline') . ' btn-sm" name="action" value="fu_time">Give more time</button></form></div></div>';
 }
+
+/** Tells the client their invoice was cancelled, and why. Sent only when the office typed a reason. */
+function mail_invoice_cancelled(array $invoice, string $reason): bool
+{
+    $email = (string) ($invoice['buyer_email'] ?? '');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || trim($reason) === '') {
+        return false;
+    }
+    $name = (string) ($invoice['buyer_name'] ?? '');
+    $what = trim((string) ($invoice['vehicle_summary'] ?? '')) ?: (INVOICE_KINDS[$invoice['kind']] ?? 'your invoice');
+    $dept = ['finance' => 'finance', 'pre_auction' => 'pre_auction', 'purchase' => 'auction'][$invoice['kind']] ?? '';
+    $body = '<p>' . mail_finance_greeting($name) . '</p>'
+        . '<p>We are sorry to let you know that invoice <strong>' . e((string) $invoice['invoice_number']) . '</strong> for ' . e($what) . ' has been cancelled.</p>'
+        . mail_rows(['Invoice' => (string) $invoice['invoice_number'], 'For' => $what, 'Reason' => trim($reason)])
+        . '<p><strong>Please do not pay this invoice.</strong> If you have already paid anything on it, reply to this email with your proof of payment and we will arrange your refund.</p>'
+        . '<p>If you would still like to buy, reply to this email or call us on ' . e(COMPANY_PHONE_LINES) . ' and we will help you with another option.</p>';
+    return mail_send($email, $name, 'Your invoice ' . $invoice['invoice_number'] . ' has been cancelled',
+        mail_template('Your invoice has been cancelled', $body, '', '', $dept),
+        ['kind' => $dept === 'finance' ? 'finance' : ($dept === 'pre_auction' ? 'pre_auction' : 'invoice')]);
+}

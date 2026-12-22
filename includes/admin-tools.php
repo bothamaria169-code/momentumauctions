@@ -249,7 +249,7 @@ function invoice_delete_any(int $id, bool $withMoney = false): string
     }
     try {
         db()->prepare('DELETE FROM invoices WHERE id = ?')->execute([$id]);
-        db()->prepare('DELETE FROM settings WHERE name IN (?, ?)')->execute(['invoice_credit_' . $id, 'invoice_moved_' . $id]);
+        db()->prepare('DELETE FROM settings WHERE name IN (?, ?, ?)')->execute(['invoice_credit_' . $id, 'invoice_moved_' . $id, 'invoice_bid_' . $id]);
         settings_all(true);
     } catch (PDOException $e) {
         error_log('Could not delete invoice ' . $inv['invoice_number'] . ': ' . $e->getMessage());

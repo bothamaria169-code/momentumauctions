@@ -85,6 +85,34 @@ function buyer_code_unique(): string
     throw new RuntimeException('Could not find a free Buyer\'s Code.');
 }
 
+/** The winning bid a "Won at auction" invoice was worked out from (0 when it carries no breakdown). */
+function invoice_win_bid(int $invoiceId): float
+{
+    return (float) setting('invoice_bid_' . $invoiceId, '0');
+}
+
+/**
+ * The lines of a "Won at auction" invoice. Made from a winning bid, it shows the bid, buyer's premium,
+ * admin fee and VAT that add up to the total: the same figures the winner saw on their win page.
+ * @return list<array{0: string, 1: float, 2?: bool}>
+ */
+function invoice_purchase_lines(array $invoice, string $item, float $total, float $due, float $balance): array
+{
+    $bid = !empty($invoice['id']) ? invoice_win_bid((int) $invoice['id']) : 0.0;
+    $charges = $bid > 0 && function_exists('auction_win_charges') ? auction_win_charges($bid) : null;
+    if (!$charges || abs($charges['total'] - $total) > 0.01) {
+        return [[$item . ' — winning bid', $total], ['Amount due now', $due, true], ['Balance before collection', $balance]];
+    }
+    $lines = [];
+    foreach ($charges['lines'] as $i => [$label, $amount]) {
+        $lines[] = [$i === 0 ? $item . ' — winning bid' : $label, (float) $amount];
+    }
+    $lines[] = ['Total', $total];
+    $lines[] = ['Amount due now', $due, true];
+    $lines[] = ['Balance before collection', $balance];
+    return $lines;
+}
+
 function create_invoice(array $data, ?int $adminId = null): array
 {
     $price = round((float) ($data['total_price'] ?? 0), 2);
@@ -260,7 +288,7 @@ function invoice_layout(array $invoice): array
         'purchase' => [
             'title'     => 'Auction purchase invoice',
             'party'     => 'Buyer',
-            'lines'     => [[$item . ' — winning bid', $total], ['Amount due now', $due, true], ['Balance before collection', $balance]],
+            'lines'     => invoice_purchase_lines($invoice, $item, $total, $due, $balance),
             'due_label' => 'Amount due',
             'code'      => ['label' => 'Your collection code', 'ready' => 'Quote it at the gate when you collect.'] + $buyerCode,
             'steps'     => [

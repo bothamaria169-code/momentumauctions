@@ -40,18 +40,30 @@ if (is_post()) {
         }
         $money = static fn(string $v): float => round((float) preg_replace('/[^\d.]/', '', $v), 2);
         $total = $money(input('total_price'));
-        $due = $isReg ? $total : min($money(input('deposit_amount')), $total);   // a registration is paid in one go
+        $winBid = $invoice['kind'] === 'purchase' ? invoice_win_bid($id) : 0.0;
+        $dueIn = $money(input('deposit_amount'));
+        if ($winBid > 0 && $total > 0) {
+            // A won lot: the box holds the winning bid, and premium, admin fee and VAT are worked out again.
+            $wasFull = (float) $invoice['deposit_amount'] >= (float) $invoice['total_price'];
+            $newBid = $total;
+            $total = auction_win_charges($newBid)['total'];
+            $dueIn = $wasFull && abs($dueIn - (float) $invoice['deposit_amount']) < 0.01 ? $total : $dueIn;
+            set_setting('invoice_bid_' . $id, (string) $newBid);
+        }
+        $due = $isReg ? $total : min($dueIn, $total);   // a registration is paid in one go
         if ($total <= 0 || trim(input('buyer_name')) === '') {
             flash('error', 'The invoice needs a name and a total above R0.');
             redirect($self());
         }
         $expires = strtotime(input('expires_at'));
-        $pdo->prepare('UPDATE invoices SET buyer_name = ?, buyer_email = ?, buyer_phone = ?, vehicle_summary = ?,
+        $pdo->prepare('UPDATE invoices SET buyer_name = ?, buyer_email = ?, buyer_phone = ?, buyer_id_number = ?, buyer_address = ?, vehicle_summary = ?,
                 total_price = ?, deposit_amount = ?, balance = ?, notes = ?, expires_at = ? WHERE id = ?')
             ->execute([
                 mb_substr(trim(input('buyer_name')), 0, 150),
                 mb_substr(trim(input('buyer_email')), 0, 190) ?: null,
                 mb_substr(trim(input('buyer_phone')), 0, 40) ?: null,
+                mb_substr(trim(input('buyer_id_number')), 0, 30) ?: null,
+                mb_substr(trim(input('buyer_address')), 0, 255) ?: null,
                 mb_substr(trim(input('vehicle_summary')), 0, 255) ?: null,
                 $total, $due, round($total - $due, 2),
                 mb_substr(trim(input('notes')), 0, 500) ?: null,
@@ -119,11 +131,13 @@ require APP_ROOT . '/includes/admin-header.php';
                 <div class="field"><label>Email</label><input class="input" type="email" name="buyer_email" value="<?= e((string) $invoice['buyer_email']) ?>"></div>
                 <div class="field"><label>Phone</label><input class="input" name="buyer_phone" value="<?= e((string) $invoice['buyer_phone']) ?>"></div>
                 <div class="field"><label>Valid until</label><input class="input" type="date" name="expires_at" value="<?= e($invoice['expires_at'] ? date('Y-m-d', strtotime((string) $invoice['expires_at'])) : '') ?>"></div>
+                <div class="field"><label>ID or passport</label><input class="input" name="buyer_id_number" maxlength="30" value="<?= e((string) ($invoice['buyer_id_number'] ?? '')) ?>"></div>
+                <div class="field field-full"><label>Address</label><input class="input" name="buyer_address" maxlength="255" value="<?= e((string) ($invoice['buyer_address'] ?? '')) ?>"></div>
                 <div class="field field-full"><label><?= $isReg ? 'Registration for' : 'Vehicle' ?></label><input class="input" name="vehicle_summary" value="<?= e((string) $invoice['vehicle_summary']) ?>"></div>
                 <?php if ($isReg): ?>
                     <div class="field"><label>Registration deposit (R)</label><input class="input" name="total_price" inputmode="decimal" value="<?= e((string) (0 + $invoice['total_price'])) ?>"></div>
                 <?php else: ?>
-                    <div class="field"><label><?= $invoice['kind'] === 'purchase' ? 'Winning bid (R)' : 'Vehicle price (R)' ?></label><input class="input" name="total_price" inputmode="decimal" value="<?= e((string) (0 + $invoice['total_price'])) ?>"></div>
+                    <div class="field"><label><?= $invoice['kind'] === 'purchase' ? 'Winning bid (R)' : 'Vehicle price (R)' ?></label><input class="input" name="total_price" inputmode="decimal" value="<?= e((string) (0 + ($invoice['kind'] === 'purchase' && invoice_win_bid($id) > 0 ? invoice_win_bid($id) : $invoice['total_price']))) ?>"><?= $invoice['kind'] === 'purchase' && invoice_win_bid($id) > 0 ? '<span class="help">Premium, admin fee and VAT are added: total ' . e(format_rand((float) $invoice['total_price'])) . '.</span>' : '' ?></div>
                     <div class="field"><label><?= ['finance' => 'Approval deposit (R)', 'purchase' => 'Amount due now (R)'][$invoice['kind']] ?? 'Reservation amount (R)' ?></label><input class="input" name="deposit_amount" inputmode="decimal" value="<?= e((string) (0 + $invoice['deposit_amount'])) ?>"></div>
                 <?php endif; ?>
                 <div class="field field-full"><label>Note on the invoice</label><textarea class="textarea" name="notes" rows="2"><?= e((string) $invoice['notes']) ?></textarea></div>
