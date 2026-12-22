@@ -58,10 +58,10 @@ $payer = (int) ($invoice['user_id'] ?: ($user['id'] ?? 0));
 
 if (is_post() && input('action') === 'proof') {
     require_csrf();
-    if ($payer <= 0) {
-        flash('error', 'Please sign in first, or email the slip to ' . company_email() . ' with your invoice number.');
+    if (in_array($invoice['status'], ['paid', 'cancelled', 'expired'], true)) {
+        flash('error', 'This invoice is closed, so it cannot take a slip. Please contact the office.');
     } else {
-        $stored = store_payment_proof($_FILES['proof'] ?? [], $payer);
+        $stored = store_payment_proof($_FILES['proof'] ?? [], $payer);   // no account: the slip is kept under 0, against the invoice
         if (isset($stored['error'])) {
             flash('error', $stored['error']);
         } else {
@@ -73,7 +73,8 @@ if (is_post() && input('action') === 'proof') {
                 'file_path'  => $stored['path'],
                 'file_type'  => $stored['type'],
             ];
-            create_payment($payer, $payment);
+            $paymentId = $payer > 0 ? create_payment($payer, $payment) : 0;
+            invoice_slip_save((int) $invoice['id'], $payment + ['payment_id' => $paymentId]);   // shows on the invoice's row in admin
             if (!$invoice['user_id'] && $payer > 0) {
                 db()->prepare('UPDATE invoices SET user_id = ? WHERE id = ?')->execute([$payer, $invoice['id']]);
             }
@@ -82,6 +83,9 @@ if (is_post() && input('action') === 'proof') {
             $owner = $lookup->fetch();
             if ($owner) {
                 mail_after_response(static fn() => mail_payment_uploaded($payment, $owner));
+            } else {
+                $guest = ['first_name' => (string) $invoice['buyer_name'], 'last_name' => '', 'bidder_number' => 'invoice ' . $invoice['invoice_number']];
+                mail_after_response(static fn() => mail_payment_uploaded($payment, $guest));
             }
             flash('success', 'Thank you — your slip is with our accounts team. We will confirm it by email.');
         }
@@ -223,11 +227,11 @@ require APP_ROOT . '/includes/header.php';
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="proof">
                     <h3>Send your proof of payment</h3>
-                    <?php if ($payer <= 0): ?>
-                        <p class="mb-0">Email the slip to <a href="mailto:<?= e(company_email()) ?>"><?= e(company_email()) ?></a>
-                           quoting <strong><?= e($invoice['invoice_number']) ?></strong>, send it on WhatsApp, or
-                           <a href="<?= e(url('login.php')) ?>">sign in</a> to upload it here.</p>
-                    <?php else: ?>
+                    <?php if ($mySlip = invoice_slip((int) $invoice['id'])): ?>
+                        <p class="help"><strong><?= ['pending' => 'We have your slip', 'approved' => 'Your payment is confirmed', 'declined' => 'Your slip was not accepted'][$mySlip['status']] ?? 'We have your slip' ?></strong>
+                            <?= $mySlip['status'] === 'pending' ? '— sent ' . e(format_datetime($mySlip['at'], 'j M Y, H:i')) . '. Our accounts team will confirm it by email. Send another only if this one was wrong.' : '' ?>
+                            <?= $mySlip['status'] === 'declined' ? '— ' . e((string) $mySlip['note']) . ' Please upload the correct one below.' : '' ?></p>
+                    <?php endif; ?>
                         <div class="form-grid">
                             <div class="field">
                                 <label for="amount">Amount paid (R)</label>
@@ -244,8 +248,14 @@ require APP_ROOT . '/includes/header.php';
                             </div>
                         </div>
                         <button class="btn btn-brand mt-2" type="submit"><i class="fa-solid fa-upload"></i> Upload the slip</button>
-                    <?php endif; ?>
                 </form>
+            <?php endif; ?>
+
+            <?php if (!$isFinance && ($sig = invoice_signature()) !== ''): ?>
+                <div class="invoice-signature" style="margin-top:1.25rem">
+                    <img src="<?= e(url($sig)) ?>" alt="Authorised signature" style="max-height:70px;max-width:220px;display:block">
+                    <span class="help" style="border-top:1px solid #c9d1cc;display:inline-block;padding-top:4px;min-width:200px">Authorised signature · <?= e(COMPANY_LEGAL_NAME) ?></span>
+                </div>
             <?php endif; ?>
 
             <div class="invoice-actions">

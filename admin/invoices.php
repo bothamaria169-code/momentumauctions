@@ -93,6 +93,44 @@ if (is_post()) {
         redirect(safe_redirect(input('back'), url('admin/invoices.php')));
     }
 
+    // A slip on the invoice. Approving it marks the invoice paid exactly as the Paid buttons do;
+    // declining needs a reason, and the client is told.
+    if ($id > 0 && in_array($action, ['slip_approve', 'slip_decline'], true)) {
+        $slipInvoice = find_invoice($id);
+        $slip = $slipInvoice ? invoice_slip($id) : null;
+        $here = url('admin/invoices.php', ['status' => input('status_filter')]);
+        if (!$slip || $slip['status'] !== 'pending') {
+            flash('error', 'That slip has already been dealt with.');
+            redirect($here);
+        }
+        if ($action === 'slip_decline') {
+            $why = mb_substr(trim(input('slip_reason')), 0, 255);
+            if ($why === '') {
+                flash('error', 'Not declined: type the reason, so the client knows what to fix.');
+                redirect($here);
+            }
+            invoice_slip_save($id, ['status' => 'declined', 'note' => $why] + $slip);
+            $told = !empty($slip['payment_id'])
+                ? decide_payment((int) $slip['payment_id'], 'rejected', $why, (int) $me['id'])
+                : mail_invoice_slip_declined($slipInvoice, $why);
+            flash($told ? 'success' : 'info', 'Slip on invoice ' . $slipInvoice['invoice_number'] . ' declined. '
+                . ($told ? 'The client has been told why.' : 'No email went out: check the email address, and Admin → Email.'));
+            redirect($here);
+        }
+        if (!in_array($slipInvoice['status'], ['draft', 'sent', 'expired', 'deposit_paid'], true)) {
+            flash('error', 'Invoice ' . $slipInvoice['invoice_number'] . ' is ' . strtolower(INVOICE_STATUSES[$slipInvoice['status']] ?? $slipInvoice['status']) . ', so its slip cannot be approved.');
+            redirect($here);
+        }
+        invoice_slip_save($id, ['status' => 'approved'] + $slip);
+        if (!empty($slip['payment_id'])) {
+            $pdo->prepare("UPDATE payments SET status = 'approved', decided_at = NOW(), decided_by = ? WHERE id = ? AND status = 'pending'")
+                ->execute([(int) $me['id'], (int) $slip['payment_id']]);
+        }
+        // From here it is the same as pressing the Paid button: a registration issues the bidder number, and so on.
+        $settles = $slipInvoice['kind'] !== 'deposit' && ($slipInvoice['status'] === 'deposit_paid' || (float) $slipInvoice['balance'] <= 0);
+        $action = $settles ? 'paid' : 'deposit_paid';
+    }
+
     if ($id > 0 && in_array($action, ['send', 'send_bank', 'bank_only'], true)) {
         $invoice = find_invoice($id);
         if (!$invoice || !filter_var($invoice['buyer_email'] ?? '', FILTER_VALIDATE_EMAIL)) {
@@ -328,6 +366,8 @@ require APP_ROOT . '/includes/admin-header.php';
                     </span>
                 </td>
                 <td><span class="status-tag <?= ['draft' => '', 'sent' => 'yellow', 'deposit_paid' => 'navy', 'paid' => 'green', 'cancelled' => 'red', 'expired' => 'red'][$row['status']] ?? '' ?>"><?= e(INVOICE_STATUSES[$row['status']] ?? $row['status']) ?></span><?php if ($mv = invoice_moved((int) $row['id'])): ?><br><span class="help">Payment of <?= e(format_rand((float) $mv['amount'])) ?> moved to <strong><?= e((string) $mv['to']) ?></strong><?= (float) $mv['left'] > 0 ? '<br><strong>Refund ' . e(format_rand((float) $mv['left'])) . ' to the client</strong>' : '' ?></span><?php endif; ?>
+                    <?php if ($rowSlip = invoice_slip((int) $row['id'])): ?><br><span class="help"><strong><i class="fa-solid fa-receipt"></i> <?= ['pending' => 'Slip received', 'approved' => 'Slip approved', 'declined' => 'Slip declined'][$rowSlip['status']] ?? 'Slip' ?></strong>
+                        <?= e(format_datetime($rowSlip['at'], 'j M, H:i')) ?><?= $rowSlip['amount'] ? ' · ' . e(format_rand((float) $rowSlip['amount'])) : '' ?><?= $rowSlip['status'] === 'declined' && $rowSlip['note'] !== '' ? '<br>' . e($rowSlip['note']) : '' ?></span><?php endif; ?>
                     <?php foreach (invoice_credits((int) $row['id']) as $cr): ?><br><span class="help"><?= e(format_rand((float) $cr['amount'])) ?> moved in from <?= e((string) $cr['from']) ?></span><?php endforeach; ?></td>
                 <td>
                     <form method="post" class="inline-form">
@@ -353,7 +393,14 @@ require APP_ROOT . '/includes/admin-header.php';
                             <button class="btn btn-outline btn-sm" name="action" value="remind_email" title="A gentle reminder tailored to this invoice"><i class="fa-solid fa-envelope"></i> Remind</button>
                             <button class="btn btn-sm" style="background:#25d366;color:#fff;border-color:#25d366" name="action" value="remind_wa" formtarget="_blank"><i class="fa-brands fa-whatsapp"></i> Remind</button>
                         <?php endif; ?>
-                        <input type="hidden" name="confirm_word" value=""><input type="hidden" name="cancel_reason" value="">
+                        <?php if ($rowSlip): ?>
+                            <a class="btn btn-outline btn-sm" href="<?= e(url('admin/proof.php', ['invoice' => $row['id']])) ?>" target="_blank"><i class="fa-solid fa-receipt"></i> View slip</a>
+                            <?php if ($rowSlip['status'] === 'pending'): ?>
+                                <button class="btn btn-brand btn-sm" name="action" value="slip_approve" data-confirm="Approve this slip and mark invoice <?= e($row['invoice_number']) ?> as paid?"><i class="fa-solid fa-check"></i> Approve slip</button>
+                                <button class="btn btn-outline btn-sm danger" name="action" value="slip_decline" data-inv-slip-decline="<?= e($row['invoice_number']) ?>">Decline slip</button>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                        <input type="hidden" name="confirm_word" value=""><input type="hidden" name="cancel_reason" value=""><input type="hidden" name="slip_reason" value="">
                         <button class="btn btn-outline btn-sm danger" name="action" value="delete" data-inv-delete="<?= e($row['invoice_number']) ?>" data-money="<?= $hasMoney ? '1' : '0' ?>" data-status="<?= e(INVOICE_STATUSES[$row['status']] ?? $row['status']) ?>"><i class="fa-regular fa-trash-can"></i> Delete</button>
                     </form>
                     <?php if (invoice_can_move($row)): $targets = invoice_transfer_targets($row); ?>
@@ -397,6 +444,13 @@ require APP_ROOT . '/includes/admin-header.php';
             if (e.target === all || e.target.matches('[data-inv-tick]')) sync();
         });
         document.addEventListener('click', function (e) {
+            var no = e.target.closest('[data-inv-slip-decline]');
+            if (no) {
+                var reason = window.prompt('Decline the slip on invoice ' + no.dataset.invSlipDecline + '?\n\nType the reason. The client is emailed it so they can send the right slip.');
+                if (reason === null || reason.trim() === '') { e.preventDefault(); if (reason !== null) window.alert('Not declined: a reason is needed.'); return; }
+                no.form.querySelector('input[name="slip_reason"]').value = reason.trim();
+                return;
+            }
             var stop = e.target.closest('[data-inv-cancel]');
             if (stop) {
                 var why = window.prompt('Cancel invoice ' + stop.dataset.invCancel + '?\n\nType the reason. It is saved on the invoice and emailed to the client.\nLeave it empty and press OK to cancel without an email.');

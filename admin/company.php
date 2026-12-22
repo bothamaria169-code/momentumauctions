@@ -14,6 +14,12 @@ if (is_post()) {
         flash('success', $changed
             ? 'Banking details saved (' . implode(', ', array_keys($changed)) . '). Every email and invoice uses them from now on; the office has been emailed about the change.'
             : 'Nothing changed.');
+    } elseif (input('action') === 'signature') {
+        $done = invoice_signature_store($_FILES['signature'] ?? []);
+        flash($done['ok'] ? 'success' : 'error', $done['message']);
+    } elseif (input('action') === 'signature_remove') {
+        invoice_signature_remove();
+        flash('success', 'Signature removed. Invoices no longer show one.');
     } elseif (input('action') === 'verify') {
         foreach (array_keys(company_verify_fields()) as $key) {
             set_setting($key, mb_substr(trim(input($key)), 0, 190));
@@ -73,6 +79,26 @@ require APP_ROOT . '/includes/admin-header.php';
         </div>
         <button class="btn btn-brand mt-1" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save company details</button>
     </form>
+</div>
+
+<div class="admin-card" id="signature">
+    <h2 class="mb-0"><i class="fa-solid fa-signature"></i> Authorised signature on invoices</h2>
+    <p class="help">One picture of the signature, shown at the bottom of every invoice and invoice PDF. PNG, JPG or WebP, up to 500 KB. A PNG or JPG also shows on the PDF.</p>
+    <?php $sigNow = invoice_signature(); ?>
+    <?php if ($sigNow !== ''): ?>
+        <p><img src="<?= e(url($sigNow)) ?>" alt="The signature on invoices now" style="max-height:80px;max-width:260px;background:#fff;border:1px solid #d9dfdb;padding:6px"></p>
+    <?php else: ?>
+        <p class="text-muted">No signature loaded yet.</p>
+    <?php endif; ?>
+    <form method="post" enctype="multipart/form-data" class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+        <?= csrf_field() ?><input type="hidden" name="action" value="signature">
+        <input class="input" type="file" name="signature" accept="image/png,image/jpeg,image/webp" required style="max-width:20rem">
+        <button class="btn btn-brand" type="submit"><i class="fa-solid fa-upload"></i> <?= $sigNow !== '' ? 'Replace the signature' : 'Load the signature' ?></button>
+    </form>
+    <?php if ($sigNow !== ''): ?>
+        <form method="post" class="mt-1"><?= csrf_field() ?><input type="hidden" name="action" value="signature_remove">
+            <button class="btn btn-outline btn-sm danger" data-confirm="Remove the signature from every invoice?"><i class="fa-regular fa-trash-can"></i> Remove the signature</button></form>
+    <?php endif; ?>
 </div>
 
 <div class="admin-card">

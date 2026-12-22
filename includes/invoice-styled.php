@@ -108,5 +108,12 @@ extract(invoice_styled_data($invoice));
         </div>
     </div>
 
+    <?php if (($sig = invoice_signature()) !== ''): ?>
+        <div class="invoice-signature" style="padding:0 1.5rem 1rem">
+            <img src="<?= e(url($sig)) ?>" alt="Authorised signature" style="max-height:70px;max-width:220px;display:block">
+            <span style="border-top:1px solid #c9d1cc;display:inline-block;padding-top:4px;min-width:200px;font-size:.8rem;color:#5f6b64">Authorised signature · <?= e(COMPANY_LEGAL_NAME) ?></span>
+        </div>
+    <?php endif; ?>
+
     <footer class="mi-foot">Thank you for choosing <?= e(SITE_NAME) ?> <i>·</i> <?= e(COMPANY_LEGAL_NAME) ?> <i>·</i> <?= e($finSite) ?></footer>
 </div>

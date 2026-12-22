@@ -85,6 +85,82 @@ function buyer_code_unique(): string
     throw new RuntimeException('Could not find a free Buyer\'s Code.');
 }
 
+/**
+ * The proof of payment a client uploaded from their invoice link, kept against the invoice itself:
+ * ['file_path', 'file_type', 'amount', 'reference', 'at', 'status' => pending|approved|declined, 'note', 'payment_id'].
+ * payment_id is set when the client has an account (the slip is then also under Payments).
+ */
+function invoice_slip(int $invoiceId): ?array
+{
+    $row = json_decode(setting('invoice_slip_' . $invoiceId, ''), true);
+    return is_array($row) && !empty($row['file_path']) ? $row : null;
+}
+
+function invoice_slip_save(int $invoiceId, array $slip): void
+{
+    $old = invoice_slip($invoiceId);
+    // A guest's earlier slip is replaced by the new one (an account holder's stays under Payments).
+    if ($old && empty($old['payment_id']) && $old['file_path'] !== ($slip['file_path'] ?? '') && str_starts_with((string) $old['file_path'], 'uploads/payments/0/')) {
+        @unlink(APP_ROOT . '/' . $old['file_path']);
+    }
+    set_setting('invoice_slip_' . $invoiceId, (string) json_encode([
+        'file_path'  => (string) ($slip['file_path'] ?? ''),
+        'file_type'  => (string) ($slip['file_type'] ?? ''),
+        'amount'     => isset($slip['amount']) && $slip['amount'] !== null && $slip['amount'] !== '' ? round((float) $slip['amount'], 2) : null,
+        'reference'  => mb_substr((string) ($slip['reference'] ?? ''), 0, 60),
+        'at'         => (string) ($slip['at'] ?? date('Y-m-d H:i:s')),
+        'status'     => in_array($slip['status'] ?? '', ['approved', 'declined'], true) ? $slip['status'] : 'pending',
+        'note'       => mb_substr((string) ($slip['note'] ?? ''), 0, 255),
+        'payment_id' => (int) ($slip['payment_id'] ?? 0),
+    ]));
+}
+
+/** The authorised signature shown on every invoice: its path under the site, or '' when none is loaded. */
+function invoice_signature(): string
+{
+    $path = setting('invoice_signature', '');
+    return $path !== '' && str_starts_with($path, 'uploads/branding/') && is_file(APP_ROOT . '/' . $path) ? $path : '';
+}
+
+/**
+ * Saves an uploaded signature image (PNG, JPG or WebP, up to 500 KB) and makes it the one on invoices.
+ * @return array{ok: bool, message: string}
+ */
+function invoice_signature_store(array $file): array
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
+        return ['ok' => false, 'message' => 'Choose the signature image first.'];
+    }
+    if (($file['size'] ?? 0) > 500 * 1024) {
+        return ['ok' => false, 'message' => 'That image is over 500 KB. Crop it to just the signature and try again.'];
+    }
+    $type = (string) (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$type] ?? '';
+    if ($ext === '' || !@getimagesize($file['tmp_name'])) {
+        return ['ok' => false, 'message' => 'Use a PNG, JPG or WebP picture of the signature.'];
+    }
+    $dir = APP_ROOT . '/uploads/branding';
+    if (!is_dir($dir) && !mkdir($dir, 0775, true)) {
+        return ['ok' => false, 'message' => 'The upload folder could not be created.'];
+    }
+    $relative = 'uploads/branding/signature-' . bin2hex(random_bytes(5)) . '.' . $ext;
+    if (!move_uploaded_file($file['tmp_name'], APP_ROOT . '/' . $relative)) {
+        return ['ok' => false, 'message' => 'The image could not be saved. Please try again.'];
+    }
+    invoice_signature_remove();
+    set_setting('invoice_signature', $relative);
+    return ['ok' => true, 'message' => 'Signature saved. It now shows on every invoice and invoice PDF.'];
+}
+
+function invoice_signature_remove(): void
+{
+    $old = setting('invoice_signature', '');
+    if ($old !== '' && str_starts_with($old, 'uploads/branding/signature-')) {
+        @unlink(APP_ROOT . '/' . $old);
+    }
+    set_setting('invoice_signature', '');
+}
+
 /** The winning bid a "Won at auction" invoice was worked out from (0 when it carries no breakdown). */
 function invoice_win_bid(int $invoiceId): float
 {

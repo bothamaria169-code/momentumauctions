@@ -8,9 +8,16 @@ require_once dirname(__DIR__) . '/config.php';
 $user = require_login();
 $id = (int) input('id');
 
-$stmt = db()->prepare('SELECT user_id, file_path, file_type FROM payments WHERE id = ?');
-$stmt->execute([$id]);
-$payment = $stmt->fetch();
+if ((int) input('invoice') > 0) {
+    // The slip a client uploaded from their invoice link (they may have no account): staff only.
+    $slip = ($user['role'] ?? '') === 'admin' ? invoice_slip((int) input('invoice')) : null;
+    $payment = $slip ? ['user_id' => (int) $user['id'], 'file_path' => $slip['file_path'], 'file_type' => $slip['file_type']] : null;
+    $id = (int) input('invoice');
+} else {
+    $stmt = db()->prepare('SELECT user_id, file_path, file_type FROM payments WHERE id = ?');
+    $stmt->execute([$id]);
+    $payment = $stmt->fetch();
+}
 
 if (!$payment || ((int) $payment['user_id'] !== (int) $user['id'] && ($user['role'] ?? '') !== 'admin')) {
     http_response_code(404);

@@ -436,6 +436,18 @@ class InvoicePdf extends FPDF
             $colY[$c] += $th + 3;
         }
         $y = max($colY) + 12;
+        // ── Authorised signature (loaded under Company & banking details) ──
+        $sig = function_exists('invoice_signature') ? invoice_signature() : '';
+        if ($sig !== '' && !str_ends_with($sig, '.webp')) {   // FPDF reads PNG and JPG
+            try {
+                $y = $this->room($y, 66);
+                $this->Image(APP_ROOT . '/' . $sig, $M, $y, 0, 40);
+                $this->put($M, $y + 44, 220, 'Authorised signature · ' . COMPANY_LEGAL_NAME, 7, '', self::MUTED);
+                $y += 62;
+            } catch (Throwable $e) {
+                error_log('Invoice signature could not be drawn: ' . $e->getMessage());
+            }
+        }
         $y = $this->room($y, 20);
         $this->put($M, $y, $W, 'Thank you for choosing ' . SITE_NAME . '. Excellence, honesty and integrity since ' . COMPANY_FOUNDED . '.', 8, 'B', self::DEEP, 0, 'C');
 

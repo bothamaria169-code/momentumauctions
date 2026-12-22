@@ -388,3 +388,23 @@ function mail_invoice_cancelled(array $invoice, string $reason): bool
         mail_template('Your invoice has been cancelled', $body, '', '', $dept),
         ['kind' => $dept === 'finance' ? 'finance' : ($dept === 'pre_auction' ? 'pre_auction' : 'invoice')]);
 }
+
+/** Tells a client (who has no account) that the slip they uploaded on their invoice was not accepted, and why. */
+function mail_invoice_slip_declined(array $invoice, string $reason): bool
+{
+    $email = (string) ($invoice['buyer_email'] ?? '');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+    $name = (string) ($invoice['buyer_name'] ?? '');
+    $dept = ['finance' => 'finance', 'pre_auction' => 'pre_auction', 'purchase' => 'auction'][$invoice['kind']] ?? '';
+    $body = '<p>' . mail_finance_greeting($name) . '</p>'
+        . '<p>Thank you for sending your proof of payment for invoice <strong>' . e((string) $invoice['invoice_number']) . '</strong>. '
+        . 'Unfortunately our accounts team could not accept it.</p>'
+        . mail_rows(['Invoice' => (string) $invoice['invoice_number'], 'Reason' => trim($reason)])
+        . '<p>Please upload the correct proof of payment on your invoice, or reply to this email if you need help.</p>'
+        . '<p style="font-size:13px;color:#5f6b64">Please pay only into the account on your official invoice. Our banking details never change by email, SMS or WhatsApp.</p>';
+    return mail_send($email, $name, 'Your proof of payment for invoice ' . $invoice['invoice_number'],
+        mail_template('We could not accept your proof of payment', $body, 'Open your invoice', invoice_link($invoice), $dept),
+        ['kind' => $dept === 'finance' ? 'finance' : ($dept === 'pre_auction' ? 'pre_auction' : 'invoice')]);
+}
