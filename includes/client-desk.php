@@ -500,3 +500,62 @@ function application_tools(array $row, string $view, int $count): string
         . ($count > 1 ? '<a class="app-dupe" href="' . e(client_file_url((string) $row['email'], (string) $row['phone'])) . '"><i class="fa-solid fa-clone"></i> ' . $count . ' applications — client file</a>' : '')
         . '</div>';
 }
+
+/**
+ * Deletes a whole client file: every application and invoice in it (paid or not), their refund
+ * requests and uploaded documents, and — only when $withAccount — their website/bidder account with
+ * its bids (the lots they bid on are recalculated). Staff accounts are never deleted here.
+ * @return array{ok: bool, message: string}
+ */
+function client_file_delete(string $q, bool $withAccount = false): array
+{
+    $file = client_file($q);
+    if (!$file['found']) {
+        return ['ok' => false, 'message' => 'No client file found for that search.'];
+    }
+    $pdo = db();
+    $invs = 0;
+    foreach ($file['invoices'] as $inv) {
+        if (invoice_delete((int) $inv['id'], true)) {
+            $invs++;
+        }
+    }
+    $apps = 0;
+    foreach ($file['applications'] as $row) {
+        $dir = APP_ROOT . '/uploads/finance/' . (int) $row['id'];
+        if (is_dir($dir)) {
+            foreach (glob($dir . '/*') ?: [] as $f) {
+                @unlink($f);
+            }
+            @rmdir($dir);
+        }
+        $pdo->prepare('DELETE FROM enquiries WHERE id = ?')->execute([(int) $row['id']]);
+        $apps++;
+    }
+    foreach ($file['refunds'] as $r) {
+        $pdo->prepare('DELETE FROM refund_requests WHERE id = ?')->execute([(int) $r['id']]);
+    }
+    $account = '';
+    $user = $file['user'];
+    if ($user && $withAccount) {
+        if (($user['role'] ?? '') !== 'bidder') {
+            $account = ' Their account was kept: it is a staff account.';
+        } else {
+            $uid = (int) $user['id'];
+            $lots = $pdo->prepare('SELECT DISTINCT vehicle_id FROM bids WHERE user_id = ?');
+            $lots->execute([$uid]);
+            $touched = $lots->fetchAll(PDO::FETCH_COLUMN);
+            $pdo->prepare('DELETE FROM bids WHERE user_id = ?')->execute([$uid]);
+            $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
+            if ($touched) {
+                require_once APP_ROOT . '/includes/assisted-bidders.php';
+                assisted_recalculate(array_map('intval', $touched));
+            }
+            $account = ' Their website account' . (!empty($user['bidder_number']) ? ' (bidder ' . $user['bidder_number'] . ')' : '') . ' and its bids were deleted too.';
+        }
+    } elseif ($user) {
+        $account = ' Their website account was kept.';
+    }
+    $name = $file['name'] !== '' ? $file['name'] : $q;
+    return ['ok' => true, 'message' => 'Deleted the client file of ' . $name . ': ' . $apps . ' application(s), ' . $invs . ' invoice(s) and ' . count($file['refunds']) . ' refund request(s).' . $account];
+}

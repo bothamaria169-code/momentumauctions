@@ -29,6 +29,16 @@ if (is_post()) {
     } elseif ($action === 'inv_delete') {
         $ok = invoice_delete((int) input('id'), true);
         flash($ok ? 'success' : 'error', $ok ? 'Invoice deleted.' : 'That invoice was already deleted.');
+    } elseif ($action === 'file_delete') {
+        if (strtoupper(trim((string) input('confirm_word'))) !== 'DELETE') {
+            flash('error', 'Nothing deleted: type DELETE in the box to confirm.');
+        } else {
+            $done = client_file_delete($q, input('with_account') === '1');
+            flash($done['ok'] ? 'success' : 'error', $done['message']);
+            if ($done['ok']) {
+                redirect(url('admin/client.php'));
+            }
+        }
     } elseif ($action === 'clear_dead') {
         // Expired and cancelled: the applications that went nowhere and their empty invoices.
         $file = client_file($q);
@@ -275,6 +285,18 @@ $statusTag = ['draft' => '', 'sent' => 'yellow', 'deposit_paid' => 'navy', 'paid
         </ul>
     </section>
     <?php endif; ?>
+
+    <section class="admin-card" style="border-left:4px solid #b42318">
+        <h2>Delete this client file</h2>
+        <p class="help">Deletes everything above for <?= e($file['name'] !== '' ? $file['name'] : $q) ?>: <?= count($file['applications']) ?> application(s), <?= count($file['invoices']) ?> invoice(s)<?= $paidTotal > 0 ? ' (including what is marked paid: ' . e(format_rand($paidTotal)) . ')' : '' ?> and <?= count($file['refunds']) ?> refund request(s). This cannot be undone.</p>
+        <form method="post" class="inline-form" style="flex-wrap:wrap;gap:.6rem;align-items:center"><?= csrf_field() ?><input type="hidden" name="action" value="file_delete">
+            <?php if ($file['user'] && ($file['user']['role'] ?? '') === 'bidder'): ?>
+                <label><input type="checkbox" name="with_account" value="1"> Also delete their website account<?= !empty($file['user']['bidder_number']) ? ' (bidder ' . e((string) $file['user']['bidder_number']) . ')' : '' ?> and its bids</label>
+            <?php endif; ?>
+            <input class="input" name="confirm_word" placeholder="Type DELETE" autocomplete="off" required style="max-width:10rem">
+            <button class="btn btn-sm danger" style="background:#b42318;color:#fff;border-color:#b42318" data-confirm="Delete this whole client file for good?"><i class="fa-regular fa-trash-can"></i> Delete client file</button>
+        </form>
+    </section>
 <?php endif; ?>
 
 <?php require APP_ROOT . '/includes/admin-footer.php'; ?>

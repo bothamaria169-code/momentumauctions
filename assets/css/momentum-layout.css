@@ -216,3 +216,97 @@
     .fq-steps li::after { top: 0; }
 }
 .step > .step-num { display: none; }
+
+/* ════════════════════════════════════════════════════════════════
+   Momentum's own chrome (header, ticker, banners, footer…)
+   Style only: no wording or information changes.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Header: two rows on wide screens — logo, help line and account on top,
+   the menu on its own full-width navy bar underneath. */
+@media (min-width: 1261px) {
+    .site-header { box-shadow: none; border-bottom: 0; }
+    .header-inner { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "brand help actions" "nav nav nav"; column-gap: 1.6rem; row-gap: 0; min-height: 0; padding-top: .7rem; }
+    .header-inner > .brand { grid-area: brand; }
+    .header-inner > .header-help { grid-area: help; display: flex; justify-self: end; border-left: 0; border-right: 1px solid var(--mom-line); padding: 0 1.4rem 0 0; }
+    .header-inner > .header-actions { grid-area: actions; }
+    .header-inner > .main-nav { grid-area: nav; margin: .7rem 0 0; justify-content: flex-start; gap: 0; background: var(--brand-deep); box-shadow: 0 0 0 100vmax var(--brand-deep); clip-path: inset(0 -100vmax); }
+    .header-inner > .main-nav a { color: #fff; padding: .85rem 1.15rem; border-bottom: 0; border-right: 1px solid rgba(255, 255, 255, .12); }
+    .header-inner > .main-nav a:first-child { border-left: 1px solid rgba(255, 255, 255, .12); }
+    .header-inner > .main-nav a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+    .header-inner > .main-nav a.active { background: var(--accent); color: #fff; }
+}
+.header-help i { color: var(--accent); }
+
+/* Live ticker: a slim, light text line instead of photo cards. */
+.live-ticker { background: #f4f5fb; color: var(--brand-deep); border-bottom: 1px solid var(--mom-line); border-top: 1px solid var(--mom-line); }
+.ticker-label { flex-direction: row; align-items: center; gap: .8rem; background: var(--accent); padding: 0 1rem; }
+.ticker-live { font-size: .85rem; }
+.ticker-viewport { padding: .4rem 0; }
+.ticker-track { gap: 0; padding-left: 0; }
+.ticker-item { display: inline-flex; align-items: center; width: auto; max-width: 460px; padding: .25rem 1.2rem; border-radius: 0; background: transparent; box-shadow: none; border-left: 0; border-right: 1px solid var(--mom-line); color: var(--brand-deep); }
+.ticker-item:hover { transform: none; color: var(--accent); }
+.ticker-media { display: none; }
+.ticker-body { display: flex; align-items: center; gap: .6rem; }
+.ticker-who { font-size: .66rem; color: var(--accent) !important; }
+.ticker-title { font-size: .84rem; max-width: 220px; }
+.ticker-foot { margin: 0; }
+.ticker-amount { background: transparent !important; color: var(--brand-deep); padding: 0; font-size: .92rem; border-radius: 0; }
+.ticker-cta { background: var(--brand-deep); color: #fff; font-size: .8rem; }
+.ticker-cta:hover { background: var(--accent); color: #fff; }
+@media (max-width: 640px) { .ticker-item { width: auto; padding: .2rem .9rem; } .ticker-title { max-width: 160px; } }
+
+/* Page banners with a photo: light panel on the left, photo fading in on the right. */
+.page-banner-image { padding: 3rem 0 2.8rem; border-bottom: 4px solid var(--accent); }
+.page-banner-image::before { background: linear-gradient(90deg, #fff 0%, #fff 38%, rgba(255, 255, 255, .82) 60%, rgba(255, 255, 255, .15) 100%) !important; }
+.page-banner-image, .page-banner-image h1, .page-banner-image .eyebrow, .page-banner-image .breadcrumbs a, .page-banner-image .breadcrumbs { color: var(--brand-deep) !important; text-shadow: none; }
+.page-banner-image p, .page-banner-image .lead { color: #3d4170 !important; max-width: 640px; }
+.page-banner-image h1 { border-left: 6px solid var(--accent); padding-left: .9rem; }
+.page-banner-image .btn-outline, .page-banner-image .btn-ghost { color: var(--brand-deep); border-color: var(--brand-deep); }
+@media (max-width: 720px) { .page-banner-image::before { background: rgba(255, 255, 255, .9) !important; } }
+
+/* Stats strip: light, with big red figures and thin dividers. */
+.trust-strip { background: #fff; color: var(--brand-deep); border-top: 1px solid var(--mom-line); border-bottom: 1px solid var(--mom-line); }
+.trust-strip strong { color: var(--accent); font-family: var(--font-display); }
+.trust-strip span { color: #4a4e72; }
+.trust-strip i { color: var(--brand-deep); }
+.trust-strip .eyebrow { color: var(--brand-deep); }
+
+/* Category tabs: underlined tab row, not tiles. */
+.group-tabs { gap: 0; border-bottom: 2px solid var(--mom-line); }
+.group-tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -2px; background: transparent; box-shadow: none; }
+.group-tab:hover { border-color: transparent; border-bottom-color: var(--brand-deep); }
+.group-tab.active { background: transparent; color: var(--brand-deep); border-bottom-color: var(--accent); }
+.group-tab.active i { color: var(--accent); }
+.group-tab small { border-radius: 3px; }
+
+/* Make / category chips: square outlined tags. */
+.cat-pill { background: #fff; color: var(--brand-deep); border: 1px solid var(--brand-deep); border-radius: 3px; }
+.cat-pill:hover { background: var(--brand-deep); color: #fff; }
+.cat-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* FAQ: plain list with lines and a +/– sign. */
+.faq-item { border: 0; border-bottom: 1px solid var(--mom-line); border-radius: 0; background: transparent; }
+.faq-item:first-child { border-top: 1px solid var(--mom-line); }
+.faq-item summary { padding: 1.05rem 0; color: var(--brand-deep); }
+.faq-item summary::after { content: "+"; font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; line-height: 1; color: var(--accent); transform: none !important; }
+.faq-item[open] summary::after { content: "–"; }
+.faq-item > div { padding: 0 0 1.1rem; }
+
+/* Footer: stays dark (the logo is white), but navy with a red top edge,
+   no corner chevron, and column titles with a short red bar. */
+.site-footer { background: var(--brand-deep); border-top: 5px solid var(--accent); color: #c9cbe8; }
+.footer-chevron { display: none; }
+.site-footer h4 { border-bottom: 0; padding: 0 0 0 .7rem; border-left: 3px solid var(--accent); font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; }
+.footer-bottom { border-top-color: rgba(255, 255, 255, .14); color: #a9acd0; }
+.footer-links a:hover { color: #fff; text-decoration: underline; }
+.footer-contact i { color: #fff; }
+
+/* Login / register: the navy panel on the left (narrower), the form on the right. */
+@media (min-width: 901px) {
+    .auth-wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .auth-wrap > .auth-side { order: -1; border-right: 5px solid var(--accent); }
+}
+.page-banner-image .crumbs, .page-banner-image .crumbs a, .page-banner-image .crumbs span,
+.page-banner:not(.page-banner-image) .crumbs, .page-banner:not(.page-banner-image) .crumbs a, .page-banner:not(.page-banner-image) .crumbs span { color: #5a5e88 !important; }
+.page-banner .crumbs a:hover { color: var(--accent) !important; }
