@@ -227,13 +227,49 @@ function invoice_can_delete(array $inv): bool
         && invoice_paid_amount($inv) <= 0 && !invoice_credits((int) $inv['id']) && !invoice_moved((int) $inv['id']);
 }
 
-function invoice_delete(int $id): bool
+/**
+ * Deletes an invoice. Without $force only an empty expired or cancelled one goes (the bulk clean-ups);
+ * with $force (the office's own Delete button) any invoice goes, whatever its status. Either way what
+ * pointed at it is tidied: refunds keep their record (the database sets invoice_id to NULL), Cash Deal
+ * requests forget the invoice so a new one can be drafted, and moved-payment notes are removed.
+ */
+function invoice_delete(int $id, bool $force = false): bool
 {
     $inv = find_invoice($id);
-    if (!$inv || !invoice_can_delete($inv)) {
+    if (!$inv || (!$force && !invoice_can_delete($inv))) {
         return false;
     }
-    db()->prepare('DELETE FROM invoices WHERE id = ?')->execute([$id]);
+    $pdo = db();
+    $pdo->prepare('DELETE FROM invoices WHERE id = ?')->execute([$id]);
+    try {
+        $pdo->prepare('DELETE FROM settings WHERE name IN (?, ?)')->execute(['invoice_moved_' . $id, 'invoice_credit_' . $id]);
+        settings_all(true);
+    } catch (PDOException $e) {
+        // No settings table yet: nothing to tidy.
+    }
+    try {
+        $find = $pdo->prepare("SELECT id, details FROM enquiries WHERE type = 'offer' AND details LIKE ?");
+        $find->execute(['%invoice_id":' . $id . '%']);
+        $save = $pdo->prepare('UPDATE enquiries SET details = ? WHERE id = ?');
+        foreach ($find->fetchAll() as $row) {
+            $details = json_decode((string) $row['details'], true);
+            if (!is_array($details) || empty($details['bn'])) {
+                continue;
+            }
+            $changed = false;
+            foreach (['invoice_id', 'balance_invoice_id'] as $key) {
+                if ((int) ($details['bn'][$key] ?? 0) === $id) {
+                    unset($details['bn'][$key]);
+                    $changed = true;
+                }
+            }
+            if ($changed) {
+                $save->execute([json_encode($details, JSON_UNESCAPED_UNICODE), (int) $row['id']]);
+            }
+        }
+    } catch (PDOException $e) {
+        // No enquiries table yet: nothing to tidy.
+    }
     return true;
 }
 

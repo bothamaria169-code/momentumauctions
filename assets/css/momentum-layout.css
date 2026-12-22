@@ -215,3 +215,4 @@
     .fq-steps li::before { display: none; }
     .fq-steps li::after { top: 0; }
 }
+.step > .step-num { display: none; }

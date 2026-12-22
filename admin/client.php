@@ -27,8 +27,8 @@ if (is_post()) {
     } elseif ($action === 'app_keep_only') {
         flash('success', 'Kept this one; ' . enquiry_keep_only((int) input('app_id')) . ' other application(s) of the same kind marked done.');
     } elseif ($action === 'inv_delete') {
-        $ok = invoice_delete((int) input('id'));
-        flash($ok ? 'success' : 'error', $ok ? 'Invoice deleted.' : 'Only an expired or cancelled invoice with no money on it can be deleted.');
+        $ok = invoice_delete((int) input('id'), true);
+        flash($ok ? 'success' : 'error', $ok ? 'Invoice deleted.' : 'That invoice was already deleted.');
     } elseif ($action === 'clear_dead') {
         // Expired and cancelled: the applications that went nowhere and their empty invoices.
         $file = client_file($q);
@@ -173,10 +173,9 @@ $statusTag = ['draft' => '', 'sent' => 'yellow', 'deposit_paid' => 'navy', 'paid
                     <td>
                         <a class="btn btn-outline btn-sm" href="<?= e(url('invoice.php', ['n' => $row['invoice_number'], 't' => $row['access_token']])) ?>" target="_blank">View</a>
                         <a class="btn btn-outline btn-sm" href="<?= e(url('invoice.php', ['n' => $row['invoice_number'], 't' => $row['access_token'], 'pdf' => 1])) ?>" target="_blank" title="Open the invoice PDF — save it or send it on WhatsApp"><i class="fa-solid fa-file-pdf"></i> PDF</a>
-                        <?php if (invoice_can_delete($row)): ?>
-                            <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="inv_delete"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
-                                <button class="btn btn-outline btn-sm danger" data-confirm="Delete invoice <?= e($row['invoice_number']) ?>? It has no money on it."><i class="fa-regular fa-trash-can"></i> Delete</button></form>
-                        <?php endif; ?>
+                        <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="inv_delete"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                            <button class="btn btn-outline btn-sm danger" data-confirm="<?= e(invoice_can_delete($row) ? 'Delete invoice ' . $row['invoice_number'] . '? It has no money on it.'
+                                : 'Delete invoice ' . $row['invoice_number'] . ' for good? It is ' . strtoupper(INVOICE_STATUSES[$row['status']] ?? $row['status']) . (invoice_paid_amount($row) > 0 ? ' and has money paid on it: that payment record will be gone' : '') . '. This cannot be undone.') ?>"><i class="fa-regular fa-trash-can"></i> Delete</button></form>
                         <?php if (in_array($row['status'], ['draft', 'sent', 'expired'], true)): ?>
                             <a class="btn btn-outline btn-sm" href="<?= e(url('admin/invoice-review.php', ['id' => $row['id'], 'mode' => 'invoice_bank', 'back' => url('admin/client.php', ['q' => $q])])) ?>">Review &amp; send</a>
                         <?php endif; ?>

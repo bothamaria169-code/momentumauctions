@@ -137,8 +137,8 @@ if (is_post()) {
         $done = invoice_transfer($id, (int) input('move_to'), (int) $me['id']);
         flash($done['ok'] ? 'success' : 'error', $done['message']);
     } elseif ($id > 0 && $action === 'delete') {
-        $pdo->prepare("DELETE FROM invoices WHERE id = ? AND status = 'draft'")->execute([$id]);
-        flash('success', 'Draft invoice deleted.');
+        $gone = find_invoice($id);
+        flash(invoice_delete($id, true) ? 'success' : 'error', $gone ? 'Invoice ' . $gone['invoice_number'] . ' deleted.' : 'That invoice was already deleted.');
     }
     redirect(url('admin/invoices.php', ['status' => input('status_filter')]));
 }
@@ -294,9 +294,9 @@ require APP_ROOT . '/includes/admin-header.php';
                             <button class="btn btn-outline btn-sm" name="action" value="remind_email" title="A gentle reminder tailored to this invoice"><i class="fa-solid fa-envelope"></i> Remind</button>
                             <button class="btn btn-sm" style="background:#25d366;color:#fff;border-color:#25d366" name="action" value="remind_wa" formtarget="_blank"><i class="fa-brands fa-whatsapp"></i> Remind</button>
                         <?php endif; ?>
-                        <?php if ($row['status'] === 'draft'): ?>
-                            <button class="btn btn-outline btn-sm" name="action" value="delete" data-confirm="Delete this draft?">Delete</button>
-                        <?php endif; ?>
+                        <button class="btn btn-outline btn-sm" style="color:#b42318;border-color:#b42318" name="action" value="delete" data-confirm="<?= e(in_array($row['status'], ['deposit_paid', 'paid'], true)
+                            ? 'Delete invoice ' . $row['invoice_number'] . '? It is marked as PAID: the payment record on it will be gone for good. This cannot be undone.'
+                            : 'Delete invoice ' . $row['invoice_number'] . ' for good? This cannot be undone.') ?>"><i class="fa-solid fa-trash"></i> Delete</button>
                     </form>
                     <?php if (invoice_can_move($row)): $targets = invoice_transfer_targets($row); ?>
                         <form method="get" action="<?= url('admin/client.php') ?>#review" class="inline-form inv-move" title="The client switched? Move what they paid onto their new invoice — no second payment, no refund wait.">
