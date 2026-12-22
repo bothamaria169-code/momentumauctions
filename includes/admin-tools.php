@@ -272,6 +272,79 @@ function invoice_delete(int $id): bool
 }
 
 /**
+ * What deleting this client's whole file would remove, and anything that stops it.
+ * @return array{invoices: int, money: int, applications: int, account: bool, refunds: int, blocked: string}
+ */
+function client_file_delete_preview(array $file): array
+{
+    $user = $file['user'];
+    $blocked = '';
+    if ($user && $user['role'] !== 'bidder') {
+        $blocked = $file['name'] . ' is a staff account. Staff are removed under Settings & Staff, not here.';
+    } elseif ($user) {
+        $bids = db()->prepare('SELECT COUNT(*) FROM bids WHERE user_id = ?');
+        $bids->execute([(int) $user['id']]);
+        if (($n = (int) $bids->fetchColumn()) > 0) {
+            $blocked = $file['name'] . ' has placed ' . $n . ' bid' . ($n === 1 ? '' : 's') . '. Those bids are part of the auction record, so the file is kept.';
+        }
+    }
+    return [
+        'invoices'     => count($file['invoices']),
+        'money'        => count(array_filter($file['invoices'], 'invoice_has_money')),
+        'applications' => count($file['applications']),
+        'account'      => (bool) $user,
+        'refunds'      => count($file['refunds']),
+        'blocked'      => $blocked,
+    ];
+}
+
+/**
+ * Deletes one client's whole file: every invoice, application and enquiry, refund request and their
+ * website account. Staff accounts and anyone who has placed a bid are refused.
+ * @return array{ok: bool, message: string}
+ */
+function client_file_delete(string $q, ?int $adminId = null): array
+{
+    $file = client_file($q);
+    if (!$file['found']) {
+        return ['ok' => false, 'message' => 'Nobody found for that email or cellphone number.'];
+    }
+    $plan = client_file_delete_preview($file);
+    if ($plan['blocked'] !== '') {
+        return ['ok' => false, 'message' => 'Not deleted: ' . $plan['blocked']];
+    }
+    $pdo = db();
+    $name = $file['name'] !== '' ? $file['name'] : $q;
+    foreach ($file['invoices'] as $inv) {
+        invoice_delete_any((int) $inv['id'], true);
+    }
+    foreach ($file['applications'] as $row) {
+        enquiry_delete((int) $row['id'], $adminId);
+    }
+    foreach ($file['refunds'] as $row) {
+        $pdo->prepare('DELETE FROM refund_requests WHERE id = ?')->execute([(int) $row['id']]);
+    }
+    if ($file['user']) {
+        $uid = (int) $file['user']['id'];
+        foreach (['max_bids', 'viewing_bookings'] as $table) {   // no foreign key of their own
+            try {
+                $pdo->prepare("DELETE FROM {$table} WHERE user_id = ?")->execute([$uid]);
+            } catch (PDOException) {
+                // the table arrives with a later database update
+            }
+        }
+        $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'bidder'")->execute([$uid]);
+    }
+    error_log('Client file deleted: ' . $name . ' (' . $plan['invoices'] . ' invoices, ' . $plan['applications'] . ' applications, account ' . ($plan['account'] ? 'yes' : 'no') . ') by admin ' . (int) $adminId);
+    $left = client_file($q);
+    if ($left['found']) {
+        return ['ok' => false, 'message' => 'Part of ' . $name . '\'s file could not be deleted. Open it again to see what is left.'];
+    }
+    return ['ok' => true, 'message' => 'Deleted ' . $name . '\'s client file: ' . $plan['invoices'] . ' invoice' . ($plan['invoices'] === 1 ? '' : 's') . ', '
+        . $plan['applications'] . ' application' . ($plan['applications'] === 1 ? '' : 's') . ($plan['account'] ? ' and the website account.' : '.')];
+}
+
+/**
  * An application that went nowhere: its invoices all expired or were cancelled (or it never got one) and
  * it is done, declined, cancelled or expired. Paid ones are never offered for deleting.
  */

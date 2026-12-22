@@ -29,6 +29,17 @@ if (is_post()) {
     } elseif ($action === 'inv_delete') {
         $ok = invoice_delete((int) input('id'));
         flash($ok ? 'success' : 'error', $ok ? 'Invoice deleted.' : 'Only an expired or cancelled invoice with no money on it can be deleted.');
+    } elseif ($action === 'file_delete') {
+        // The whole file: invoices, applications, refund requests and the website account. DELETE must be typed.
+        if (trim(input('confirm_word')) !== 'DELETE') {
+            flash('error', 'Not deleted: type DELETE in capitals in the box to remove a whole client file.');
+        } else {
+            $done = client_file_delete($q, (int) $me['id']);
+            flash($done['ok'] ? 'success' : 'error', $done['message']);
+            if ($done['ok']) {
+                redirect(url('admin/client.php'));
+            }
+        }
     } elseif ($action === 'clear_dead') {
         // Expired and cancelled: the applications that went nowhere and their empty invoices.
         $file = client_file($q);
@@ -133,6 +144,24 @@ $statusTag = ['draft' => '', 'sent' => 'yellow', 'deposit_paid' => 'navy', 'paid
             <form method="post" class="mt-1"><?= csrf_field() ?><input type="hidden" name="action" value="clear_dead">
                 <button class="btn btn-outline btn-sm danger" data-confirm="Delete <?= count($deadApps) ?> application(s) and <?= count($deadInvs) ?> invoice(s) that expired or were cancelled? Anything with money on it is kept.">
                     <i class="fa-solid fa-broom"></i> Clear expired &amp; cancelled (<?= count($deadApps) ?> application<?= count($deadApps) === 1 ? '' : 's' ?>, <?= count($deadInvs) ?> invoice<?= count($deadInvs) === 1 ? '' : 's' ?>)</button></form>
+        <?php endif; ?>
+        <?php $wipe = client_file_delete_preview($file); ?>
+        <?php if ($wipe['blocked'] !== ''): ?>
+            <p class="help mt-1 mb-0"><i class="fa-solid fa-lock"></i> This client file cannot be deleted: <?= e($wipe['blocked']) ?></p>
+        <?php else: ?>
+            <form method="post" class="mt-1" data-file-delete="<?= e($file['name']) ?>"
+                  data-what="<?= e($wipe['invoices'] . ' invoice' . ($wipe['invoices'] === 1 ? '' : 's') . ($wipe['money'] ? ' (' . $wipe['money'] . ' with money on ' . ($wipe['money'] === 1 ? 'it' : 'them') . ')' : '') . ', ' . $wipe['applications'] . ' application' . ($wipe['applications'] === 1 ? '' : 's') . ($wipe['account'] ? ' and the website account' : '')) ?>">
+                <?= csrf_field() ?><input type="hidden" name="action" value="file_delete"><input type="hidden" name="confirm_word" value="">
+                <button class="btn btn-outline btn-sm danger"><i class="fa-regular fa-trash-can"></i> Delete this client file</button>
+                <span class="help">Removes every invoice, application and their website account. Cannot be undone.</span>
+            </form>
+            <script>
+            document.querySelector('[data-file-delete]').addEventListener('submit', function (e) {
+                var typed = window.prompt('Delete the whole client file of ' + this.dataset.fileDelete + '?\n\nThis removes ' + this.dataset.what + '. It cannot be undone.\n\nType DELETE in capitals to go ahead.');
+                if (typed === null || typed.trim() !== 'DELETE') { e.preventDefault(); if (typed !== null) window.alert('Not deleted: the word was not DELETE.'); return; }
+                this.querySelector('input[name="confirm_word"]').value = 'DELETE';
+            });
+            </script>
         <?php endif; ?>
         <form method="post" class="cf-remind mt-1"><?= csrf_field() ?><input type="hidden" name="action" value="remind"><input type="hidden" name="name" value="<?= e($file['name']) ?>">
             <i class="fa-regular fa-bell"></i>
