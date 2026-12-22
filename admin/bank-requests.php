@@ -53,10 +53,19 @@ if (is_post()) {
             if ($bidder = $who->fetch()) {
                 $released = bank_request_details(['details' => $bidder['request_details']]);
                 mail_after_response(static fn() => mail_bank_details($bidder, (string) $note, $released));
+                // Not registered yet: their registration invoice goes with the banking details, so they know what to pay.
+                if (empty($bidder['bidder_number']) && has_tables('invoices') && filter_var((string) $bidder['email'], FILTER_VALIDATE_EMAIL)) {
+                    $regInvoice = find_invoice(registration_invoice_for($bidder, 'light', (int) $me['id']));
+                    if ($regInvoice && in_array($regInvoice['status'], ['draft', 'sent'], true)) {
+                        set_invoice_status((int) $regInvoice['id'], 'sent', (int) $me['id']);
+                        mail_after_response(static fn() => mail_invoice($regInvoice, invoice_link($regInvoice), false));
+                        $sentInvoice = (string) $regInvoice['invoice_number'];
+                    }
+                }
             }
         }
         flash('success', $action === 'approve'
-            ? 'Approved — the bidder can now see the banking details on their account page.'
+            ? 'Approved — the bidder can now see the banking details on their account page.' . (isset($sentInvoice) ? ' Registration invoice ' . $sentInvoice . ' was emailed with them.' : '')
             : 'Declined. The bidder sees your note and can ask again.');
     }
     redirect(url('admin/bank-requests.php', ['status' => input('status_filter')]));

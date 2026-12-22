@@ -22,6 +22,10 @@ if (is_post()) {
     require_csrf();
     $id = (int) input('id');
     $action = input('action');
+    if ($id > 0 && $action === 'reject' && trim(input('note')) === '') {
+        flash('error', 'Not rejected: type the reason in the note box, so the bidder knows what to fix.');
+        redirect(url('admin/payments.php', ['status' => input('status_filter')]));
+    }
     if ($id > 0 && in_array($action, ['approve', 'reject'], true)) {
         $done = decide_payment($id, $action === 'approve' ? 'approved' : 'rejected', input('note'), (int) $me['id']);
         $linked = $GLOBALS['buynow_payment_linked'] ?? null;
@@ -118,7 +122,7 @@ require APP_ROOT . '/includes/admin-header.php';
                             <?= csrf_field() ?>
                             <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
                             <input type="hidden" name="status_filter" value="<?= e($filter) ?>">
-                            <input class="input" name="note" maxlength="255" placeholder="Note for the bidder (optional)">
+                            <input class="input" name="note" maxlength="255" placeholder="Note for the bidder (needed to reject)">
                             <div class="row" style="gap:.4rem">
                                 <button class="btn btn-brand btn-sm" name="action" value="approve" data-confirm="Accept this payment?">Accept</button>
                                 <button class="btn btn-outline btn-sm" name="action" value="reject" data-confirm="Reject this payment?">Reject</button>

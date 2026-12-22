@@ -22,6 +22,10 @@ if (is_post()) {
     $id = (int) input('id');
     $status = input('status');
     $refund = $id > 0 ? find_refund($id) : null;
+    if ($refund && $status === 'rejected' && trim(input('note')) === '') {
+        flash('error', 'Not declined: type the reason in the note box, so the client knows why.');
+        redirect(url('admin/refunds.php'));
+    }
     if ($refund && decide_refund($id, $status, input('note'), (int) $me['id'])) {
         $refund['status'] = $status;
         $refund['admin_note'] = input('note');
@@ -101,7 +105,7 @@ require APP_ROOT . '/includes/admin-header.php';
                     <form method="post">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
-                        <input class="input input-sm" name="note" placeholder="Note for the bidder" maxlength="255" value="<?= e((string) $row['admin_note']) ?>">
+                        <input class="input input-sm" name="note" placeholder="Note for the bidder (needed to decline)" maxlength="255" value="<?= e((string) $row['admin_note']) ?>">
                         <div class="mt-1">
                             <?php foreach (['approved' => 'Approve', 'paid' => 'Paid', 'rejected' => 'Decline'] as $key => $label): ?>
                                 <?php if ($row['status'] !== $key): ?>
