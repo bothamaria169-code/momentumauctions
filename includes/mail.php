@@ -331,6 +331,37 @@ function mail_capture(string $mode, array $message = []): array|bool|null
 }
 
 /**
+ * The office's own wording for the next email. Review & send lets staff correct the subject and the text
+ * before it goes; mail_override([...]) hands that to the very next mail_send(), which uses it once.
+ * Called with nothing, it takes the waiting wording (and clears it).
+ *
+ * @param array{subject?: string, html?: string}|null $set
+ * @return array{subject?: string, html?: string}|null
+ */
+function mail_override(?array $set = null): ?array
+{
+    static $next = null;
+    if ($set !== null) {
+        $next = $set;
+        return null;
+    }
+    $taken = $next;
+    $next = null;
+    return $taken;
+}
+
+/** Wording typed by staff, made safe to send: no scripts, frames, forms or event handlers. */
+function mail_clean_html(string $html): string
+{
+    $html = mb_substr($html, 0, 400000);
+    $html = preg_replace('~<(script|iframe|object|embed|form|style\s[^>]*src)[^>]*>.*?</\1>~is', '', $html) ?? '';
+    $html = preg_replace('~<(script|iframe|object|embed|form|input|button|textarea|select|link|meta\s+http-equiv)[^>]*>~i', '', $html) ?? '';
+    $html = preg_replace('~\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)~i', '', $html) ?? '';
+    $html = preg_replace('~(href|src)\s*=\s*(["\']?)\s*(javascript|data|vbscript):~i', '$1=$2#', $html) ?? '';
+    return str_ireplace([' contenteditable="true"', ' contenteditable=""', ' spellcheck="false"'], '', $html);
+}
+
+/**
  * Runs $job and returns the message it would have sent, without sending anything.
  *
  * @return array{to: string, name: string, subject: string, html: string, kind: string}|null
@@ -360,6 +391,11 @@ function mail_send(string $to, string $name, string $subject, string $bodyHtml, 
     if (mail_capture('offer', ['to' => $to, 'name' => $name, 'subject' => $subject,
             'html' => $bodyHtml, 'kind' => $kind]) === true) {
         return false;
+    }
+    // Wording the office corrected on Review & send replaces what was written here, for this one message.
+    if ($own = mail_override()) {
+        $subject = trim((string) ($own['subject'] ?? '')) !== '' ? trim((string) $own['subject']) : $subject;
+        $bodyHtml = trim((string) ($own['html'] ?? '')) !== '' ? (string) $own['html'] : $bodyHtml;
     }
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
         mail_log(['kind' => $kind, 'recipient' => $to, 'name' => $name, 'subject' => $subject,

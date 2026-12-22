@@ -79,6 +79,17 @@ if (is_post()) {
             flash('error', 'Add a valid email address first.');
             redirect($self());
         }
+        if (input('checked') !== '1') {
+            flash('error', 'Not sent: tick "I have checked this email" first.');
+            redirect($self());
+        }
+        // The office corrected the subject or the wording in the preview: this one email goes out their way.
+        $ownSubject = mb_substr(trim(input('mail_subject')), 0, 200);
+        $ownHtml = isset($_POST['mail_html']) && is_string($_POST['mail_html']) ? mail_clean_html($_POST['mail_html']) : '';
+        $edited = $ownHtml !== '' || ($ownSubject !== '' && $ownSubject !== input('mail_subject_was'));
+        if ($edited) {
+            mail_override(['subject' => $ownSubject, 'html' => $ownHtml]);
+        }
         if ($mode === 'bank') {
             $sent = mail_bank_details_only((string) $invoice['buyer_email'], (string) $invoice['buyer_name'],
                 invoice_payment_reference($invoice), mb_substr(trim(input('note', $bankNote)), 0, 500), invoice_link($invoice));
@@ -88,8 +99,9 @@ if (is_post()) {
                 set_invoice_status($id, 'sent', (int) $me['id']);
             }
         }
+        mail_override();   // never left waiting for another email
         flash($sent ? 'success' : 'error', $sent
-            ? ($mode === 'bank' ? 'Banking details' : 'Invoice ' . $invoice['invoice_number'] . ($mode === 'invoice_bank' ? ' with banking details' : ''))
+            ? ($edited ? 'Your wording was used. ' : '') . ($mode === 'bank' ? 'Banking details' : 'Invoice ' . $invoice['invoice_number'] . ($mode === 'invoice_bank' ? ' with banking details' : ''))
                 . ' emailed to ' . $invoice['buyer_email'] . '.'
             : 'Not sent: ' . (mail_last_error() !== '' ? mail_last_error() : 'the email did not go out.') . ' Your changes are saved — press Send again, or use WhatsApp below.');
         redirect($sent ? $back : $self());
@@ -147,9 +159,10 @@ require APP_ROOT . '/includes/admin-header.php';
         <?php endif; ?>
 
         <hr class="divider">
-        <form method="post" action="<?= e($self()) ?>">
+        <form method="post" action="<?= e($self()) ?>" id="send-form">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="send">
+            <input type="hidden" name="mail_html" value=""><input type="hidden" name="mail_subject_was" value="<?= e((string) ($preview['subject'] ?? '')) ?>">
             <?php if ($mode === 'bank'): ?>
                 <div class="field"><label>Message with the banking details</label>
                     <textarea class="textarea" name="note" rows="2" onchange="location.href='<?= e($self()) ?>&note=' + encodeURIComponent(this.value)"><?= e($note) ?></textarea>
@@ -159,6 +172,7 @@ require APP_ROOT . '/includes/admin-header.php';
                 <p class="callout callout-warn mb-1">No banking details are saved yet. Add them in <a href="<?= url('admin/company.php') ?>#banking">Admin → Company &amp; banking</a> first.</p>
             <?php endif; ?>
             <p class="mb-1">To: <strong><?= e($invoice['buyer_email'] ?: 'no email address') ?></strong></p>
+            <label class="check mb-1" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="checked" value="1" required> <strong>I have checked this email:</strong> the name, the amounts and the wording are right.</label>
             <button class="btn btn-brand btn-lg" type="submit"<?= $noBank || !$invoice['buyer_email'] ? ' disabled' : '' ?>
                     data-confirm="Send this to <?= e((string) $invoice['buyer_email']) ?>?"><i class="fa-solid fa-paper-plane"></i>
                 Send <?= e(['invoice_bank' => 'invoice + banking', 'invoice' => 'invoice', 'bank' => 'banking details'][$mode]) ?></button>
@@ -177,8 +191,38 @@ require APP_ROOT . '/includes/admin-header.php';
 
     <div class="admin-card">
         <h2 class="mb-0">What the client receives</h2>
-        <p class="help">Subject: <strong><?= e((string) ($preview['subject'] ?? '')) ?></strong></p>
-        <iframe class="review-mail" title="Email preview" sandbox="" srcdoc="<?= e((string) ($preview['html'] ?? '<p>No preview available.</p>')) ?>"></iframe>
+        <div class="field"><label for="mail_subject">Subject</label>
+            <input class="input" id="mail_subject" name="mail_subject" form="send-form" maxlength="200" value="<?= e((string) ($preview['subject'] ?? '')) ?>"></div>
+        <p class="mt-1 mb-1">
+            <button class="btn btn-outline btn-sm" type="button" data-mail-edit><i class="fa-solid fa-pen"></i> Edit the wording</button>
+            <button class="btn btn-outline btn-sm" type="button" data-mail-reset hidden><i class="fa-solid fa-rotate-left"></i> Put the original back</button>
+            <span class="help" data-mail-hint hidden>Click in the email below and type. Change amounts, names and banking details in the boxes on the left, not here: saving those boxes reloads the email and your wording is lost.</span>
+        </p>
+        <iframe class="review-mail" title="Email preview" sandbox="allow-same-origin" srcdoc="<?= e((string) ($preview['html'] ?? '<p>No preview available.</p>')) ?>"></iframe>
+        <script>
+        // Review & send: the office can correct the wording in the preview; what they see is what goes out.
+        (function () {
+            var frame = document.querySelector('iframe.review-mail'), form = document.getElementById('send-form');
+            var edit = document.querySelector('[data-mail-edit]'), reset = document.querySelector('[data-mail-reset]'), hint = document.querySelector('[data-mail-hint]');
+            if (!frame || !form || !edit) return;
+            var original = frame.getAttribute('srcdoc'), editing = false;
+            var on = function () {
+                try { frame.contentDocument.designMode = 'on'; } catch (e) { window.alert('This browser cannot edit the preview. The email will go out as shown.'); return; }
+                editing = true; frame.style.outline = '2px solid #c8102e'; reset.hidden = false; hint.hidden = false; edit.hidden = true;
+                frame.contentWindow.focus();
+            };
+            edit.addEventListener('click', on);
+            reset.addEventListener('click', function () {
+                editing = false; frame.setAttribute('srcdoc', original); frame.style.outline = ''; reset.hidden = true; hint.hidden = true; edit.hidden = false;
+                form.querySelector('input[name="mail_html"]').value = '';
+            });
+            form.addEventListener('submit', function () {
+                var box = form.querySelector('input[name="mail_html"]');
+                box.value = '';
+                if (editing) { try { box.value = '<!DOCTYPE html>' + frame.contentDocument.documentElement.outerHTML; } catch (e) { box.value = ''; } }
+            });
+        })();
+        </script>
     </div>
 </div>
 
